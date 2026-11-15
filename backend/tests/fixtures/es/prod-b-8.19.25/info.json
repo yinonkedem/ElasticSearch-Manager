@@ -1,0 +1,17 @@
+{
+ "cluster_name": "prod-b",
+ "cluster_uuid": "KwTsiTQ6SKGm7cPwNUnxDg",
+ "name": "es-prod-b",
+ "tagline": "You Know, for Search",
+ "version": {
+  "build_date": "2026-11-05T11:37:05.670595677Z",
+  "build_flavor": "default",
+  "build_hash": "104cb8651ae63460f8147c582dcdbf5c38451712",
+  "build_snapshot": false,
+  "build_type": "docker",
+  "lucene_version": "9.12.2",
+  "minimum_index_compatibility_version": "7.0.0",
+  "minimum_wire_compatibility_version": "7.17.0",
+  "number": "8.19.25"
+ }
+}

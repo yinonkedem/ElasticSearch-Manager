@@ -1,0 +1,464 @@
+"""Every Elasticsearch call ES Manager makes for collection. All are read-only, and use filter_path
+so that answers stay small even on clusters with thousands of indices."""
+
+import re
+from dataclasses import dataclass
+from typing import Any
+from urllib.parse import quote
+
+from esm.es.client import ESClient, ESError, quote_names
+
+Version = tuple[int, int, int]
+
+
+def parse_version(text: str) -> Version:
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", text or "")
+    return (int(match[1]), int(match[2]), int(match[3])) if match else (0, 0, 0)
+
+
+@dataclass(frozen=True)
+class Gates:
+    """Features that depend on the Elasticsearch version."""
+
+    version: Version
+
+    @property
+    def data_stream_lifecycle(self) -> bool:  # explain API for data stream lifecycle
+        return self.version >= (8, 11, 0)
+
+    @property
+    def query_api_keys(self) -> bool:
+        return self.version >= (7, 15, 0)
+
+    @property
+    def snapshot_sort(self) -> bool:
+        return self.version >= (7, 14, 0)
+
+
+def _fields(prefix: str, names: list[str]) -> str:
+    return ",".join(f"{prefix}.{name}" for name in names)
+
+
+async def get_or_empty(es: ESClient, path: str, **params: Any) -> Any:
+    """GET that treats 404 as 'nothing configured' (some APIs answer 404 for an empty list)."""
+    try:
+        return await es.get(path, **params) or {}
+    except ESError as exc:
+        if exc.status == 404:
+            return {}
+        raise
+
+
+# ---------------------------------------------------------------- identity and health (monitor)
+async def info(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await es.get("/")
+    return result
+
+
+async def license_info(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = (await get_or_empty(es, "/_license")).get("license", {})
+    return result
+
+
+async def authenticate(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await es.get("/_security/_authenticate")
+    return result
+
+
+async def cluster_health(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await es.get("/_cluster/health")
+    return result
+
+
+async def pending_tasks_count(es: ESClient) -> int:
+    data = await es.get("/_cluster/pending_tasks", filter_path="tasks.insert_order")
+    return len((data or {}).get("tasks", []))
+
+
+NODE_INFO = _fields(
+    "nodes.*",
+    [
+        "name",
+        "host",
+        "ip",
+        "version",
+        "roles",
+        "attributes",
+        "os.pretty_name",
+        "os.available_processors",
+        "jvm.version",
+        "jvm.mem.heap_max_in_bytes",
+    ],
+)
+
+
+async def nodes_info(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = (await es.get("/_nodes", filter_path=NODE_INFO)).get("nodes", {})
+    return result
+
+
+NODE_STATS = _fields(
+    "nodes.*",
+    [
+        "name",
+        "timestamp",
+        "jvm.uptime_in_millis",
+        "jvm.mem.heap_used_percent",
+        "jvm.mem.heap_used_in_bytes",
+        "jvm.mem.heap_max_in_bytes",
+        "os.cpu.percent",
+        "os.cpu.load_average.1m",
+        "os.mem.used_percent",
+        "process.cpu.percent",
+        "fs.total.total_in_bytes",
+        "fs.total.available_in_bytes",
+        "thread_pool.write.rejected",
+        "thread_pool.write.queue",
+        "thread_pool.search.rejected",
+        "thread_pool.search.queue",
+        "breakers.*.tripped",
+        "indices.docs.count",
+        "indices.store.size_in_bytes",
+        "indices.indexing.index_total",
+        "indices.search.query_total",
+    ],
+)
+
+
+async def nodes_stats(es: ESClient) -> dict[str, Any]:
+    data = await es.get("/_nodes/stats/jvm,os,fs,process,thread_pool,breaker,indices", filter_path=NODE_STATS)
+    result: dict[str, Any] = data.get("nodes", {})
+    return result
+
+
+async def cat_allocation(es: ESClient) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = await es.get(
+        "/_cat/allocation",
+        format="json",
+        bytes="b",
+        h="node,shards,disk.indices,disk.used,disk.avail,disk.total,disk.percent",
+    )
+    return result
+
+
+# ---------------------------------------------------------------- indices (monitor, view_index_metadata)
+CAT_INDICES_COLUMNS = (
+    "health,status,index,uuid,pri,rep,docs.count,docs.deleted,store.size,pri.store.size,creation.date"
+)
+
+
+async def cat_indices(es: ESClient) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = await es.get(
+        "/_cat/indices", format="json", bytes="b", expand_wildcards="all", h=CAT_INDICES_COLUMNS
+    )
+    return result
+
+
+INDEX_STATS = ",".join(
+    [
+        "_all.primaries.indexing.index_total",
+        "_all.total.search.query_total",
+        "_all.total.search.query_time_in_millis",
+        "indices.*.uuid",
+        "indices.*.primaries.indexing.index_total",
+        "indices.*.total.search.query_total",
+        "indices.*.total.search.query_time_in_millis",
+    ]
+)
+
+
+async def index_stats(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await es.get(
+        "/_stats/indexing,search", level="indices", expand_wildcards="open,hidden", filter_path=INDEX_STATS
+    )
+    return result
+
+
+INDEX_VERSIONS = _fields(
+    "metadata.indices.*",
+    ["state", "mapping_version", "settings_version", "aliases_version", "settings.index.uuid", "system"],
+)
+
+
+async def index_versions(es: ESClient) -> dict[str, Any]:
+    """Per index: uuid, open/close and the counters that change whenever mapping/settings/aliases change.
+    Cheap way to know which indices need their mapping fetched again."""
+    data = await es.get("/_cluster/state/metadata", filter_path=INDEX_VERSIONS)
+    result: dict[str, Any] = (data or {}).get("metadata", {}).get("indices", {})
+    return result
+
+
+def batches(names: list[str], max_url_chars: int = 3000) -> list[list[str]]:
+    """Split index names so each request URL stays short."""
+    out: list[list[str]] = []
+    current: list[str] = []
+    length = 0
+    for name in names:
+        size = len(quote(name, safe="")) + 1
+        if current and length + size > max_url_chars:
+            out.append(current)
+            current, length = [], 0
+        current.append(name)
+        length += size
+    if current:
+        out.append(current)
+    return out
+
+
+async def get_mappings(es: ESClient, names: list[str]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for batch in batches(names):
+        out.update(
+            await es.get(f"/{quote_names(batch)}/_mapping", expand_wildcards="all", ignore_unavailable=True)
+        )
+    return out
+
+
+async def get_settings(es: ESClient, names: list[str]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for batch in batches(names):
+        out.update(
+            await es.get(
+                f"/{quote_names(batch)}/_settings",
+                flat_settings=True,
+                expand_wildcards="all",
+                ignore_unavailable=True,
+            )
+        )
+    return out
+
+
+async def count_documents(es: ESClient, name: str) -> int:
+    """Top-level document count (cat/stats counts include hidden nested documents)."""
+    data = await es.get(f"/{quote(name, safe='')}/_count", expand_wildcards="all", ignore_unavailable=True)
+    return int(data.get("count", 0))
+
+
+async def cat_aliases(es: ESClient) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = await es.get(
+        "/_cat/aliases", format="json", h="alias,index,is_write_index,filter", expand_wildcards="all"
+    )
+    return result
+
+
+async def data_streams(es: ESClient) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = (await get_or_empty(es, "/_data_stream", expand_wildcards="all")).get(
+        "data_streams", []
+    )
+    return result
+
+
+async def data_stream_stats(es: ESClient) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = (
+        await get_or_empty(es, "/_data_stream/_stats", expand_wildcards="all")
+    ).get("data_streams", [])
+    return result
+
+
+ILM_EXPLAIN = _fields(
+    "indices.*",
+    [
+        "index",
+        "policy",
+        "phase",
+        "action",
+        "step",
+        "failed_step",
+        "step_info.type",
+        "step_info.reason",
+        "is_auto_retryable_error",
+        "failed_step_retry_count",
+    ],
+)
+
+
+async def ilm_explain(es: ESClient) -> dict[str, Any]:
+    # ".*" too: wildcards match hidden indices (like .ds-* backing indices) only if they start with a dot.
+    data = await get_or_empty(es, "/*,.*/_ilm/explain", only_managed=True, filter_path=ILM_EXPLAIN)
+    result: dict[str, Any] = data.get("indices", {})
+    return result
+
+
+async def data_stream_lifecycle_explain(es: ESClient) -> dict[str, Any]:
+    data = await get_or_empty(
+        es,
+        "/.ds-*/_lifecycle/explain",
+        filter_path="indices.*.index,indices.*.managed_by_lifecycle,indices.*.error",
+    )
+    result: dict[str, Any] = data.get("indices", {})
+    return result
+
+
+# ---------------------------------------------------------------- configuration objects
+async def index_templates(es: ESClient) -> dict[str, Any]:
+    data = await get_or_empty(es, "/_index_template")
+    return {t["name"]: t["index_template"] for t in data.get("index_templates", [])}
+
+
+async def component_templates(es: ESClient) -> dict[str, Any]:
+    data = await get_or_empty(es, "/_component_template")
+    return {t["name"]: t["component_template"] for t in data.get("component_templates", [])}
+
+
+async def legacy_templates(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_template")
+    return result
+
+
+async def ilm_policies(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_ilm/policy")
+    return result
+
+
+async def ingest_pipelines(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_ingest/pipeline")
+    return result
+
+
+async def cluster_settings(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await es.get("/_cluster/settings", flat_settings=True)
+    return result
+
+
+async def slm_policies(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_slm/policy")
+    return result
+
+
+async def snapshot_repositories(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_snapshot")
+    return result
+
+
+async def recent_snapshots(
+    es: ESClient, repository: str, gates: Gates, size: int = 10
+) -> list[dict[str, Any]]:
+    params: dict[str, Any] = (
+        {"sort": "start_time", "order": "desc", "size": size} if gates.snapshot_sort else {}
+    )
+    data = await get_or_empty(es, f"/_snapshot/{quote(repository, safe='')}/*", **params)
+    snapshots: list[dict[str, Any]] = data.get("snapshots", [])
+    return snapshots[:size]
+
+
+async def security_users(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_security/user")
+    return result
+
+
+async def security_roles(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_security/role")
+    return result
+
+
+async def security_role_mappings(es: ESClient) -> dict[str, Any]:
+    result: dict[str, Any] = await get_or_empty(es, "/_security/role_mapping")
+    return result
+
+
+async def security_api_keys(es: ESClient, gates: Gates) -> list[dict[str, Any]]:
+    """Active API keys (their secret values are never returned by Elasticsearch)."""
+    if gates.query_api_keys:
+        data = await es.post(
+            "/_security/_query/api_key",
+            {"size": 1000, "query": {"term": {"invalidated": False}}, "sort": ["creation"]},
+        )
+    else:
+        data = await get_or_empty(es, "/_security/api_key")
+    return [k for k in data.get("api_keys", []) if not k.get("invalidated")]
+
+
+async def unassigned_shards(es: ESClient) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = await es.get(
+        "/_cat/shards",
+        format="json",
+        h="index,shard,prirep,state,unassigned.reason,unassigned.for",
+    )
+    return [r for r in rows if r.get("state") != "STARTED"]
+
+
+async def allocation_explain(es: ESClient) -> dict[str, Any]:
+    """Why the first unassigned shard is not allocated."""
+    result: dict[str, Any] = await es.post(
+        "/_cluster/allocation/explain",
+        filter_path="index,shard,primary,current_state,unassigned_info.reason,"
+        "can_allocate,allocate_explanation,node_allocation_decisions.node_name,"
+        "node_allocation_decisions.deciders.decider,node_allocation_decisions.deciders.explanation",
+    )
+    return result
+
+
+# ---------------------------------------------------------------- what this connection may read
+@dataclass(frozen=True)
+class Capability:
+    key: str
+    label: str
+    privileges: str  # what to grant, for the setup guide
+    probes: tuple[tuple[str, dict[str, Any]], ...]
+
+
+CAPABILITIES: tuple[Capability, ...] = (
+    Capability(
+        "health",
+        "Cluster health, nodes and disk",
+        "cluster: monitor",
+        (("/_cluster/health", {}), ("/_nodes/stats/jvm", {"filter_path": "nodes.*.name"})),
+    ),
+    Capability(
+        "indices",
+        "Indices, mappings, settings and data streams",
+        "cluster: monitor; indices '*': monitor, view_index_metadata",
+        (
+            ("/_cat/indices", {"format": "json", "h": "index", "expand_wildcards": "all"}),
+            ("/_cluster/state/metadata", {"filter_path": "metadata.indices.*.state"}),
+            ("/*,.*/_mapping", {"filter_path": "*.mappings._meta"}),
+        ),
+    ),
+    Capability(
+        "templates",
+        "Index and component templates",
+        "cluster: monitor",
+        (("/_index_template", {"filter_path": "index_templates.name"}),),
+    ),
+    Capability(
+        "ilm",
+        "Lifecycle policies (ILM)",
+        "cluster: read_ilm",
+        (("/_ilm/policy", {"filter_path": "*.version"}),),
+    ),
+    Capability(
+        "snapshots",
+        "Snapshot repositories and SLM policies",
+        "cluster: monitor_snapshot, read_slm",
+        (("/_snapshot", {"filter_path": "*.type"}), ("/_slm/policy", {"filter_path": "*.version"})),
+    ),
+    Capability(
+        "pipelines",
+        "Ingest pipelines",
+        "cluster: read_pipeline",
+        (("/_ingest/pipeline", {"filter_path": "*.description"}),),
+    ),
+    Capability(
+        "security",
+        "Users, roles and API keys",
+        "cluster: read_security",
+        (("/_security/user", {"filter_path": "*.username"}),),
+    ),
+)
+
+
+async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
+    """Try one cheap read per feature. 403 = not allowed; 404 = allowed, nothing configured yet."""
+    result: dict[str, dict[str, Any]] = {}
+    for cap in CAPABILITIES:
+        ok, reason = True, None
+        for path, params in cap.probes:
+            try:
+                await es.get(path, **params)
+            except ESError as exc:
+                if exc.status == 404:
+                    continue
+                ok, reason = False, f"{exc.error_type}: {exc.reason}"[:300]
+                break
+        result[cap.key] = {"label": cap.label, "ok": ok, "needs": cap.privileges, "reason": reason}
+    return result

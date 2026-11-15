@@ -1,0 +1,20 @@
+[
+ {
+  "disk.avail": "913168527360",
+  "disk.indices": "349730",
+  "disk.percent": "6",
+  "disk.total": "977843695616",
+  "disk.used": "64675168256",
+  "node": "es-test",
+  "shards": "8"
+ },
+ {
+  "disk.avail": null,
+  "disk.indices": null,
+  "disk.percent": null,
+  "disk.total": null,
+  "disk.used": null,
+  "node": "UNASSIGNED",
+  "shards": "1"
+ }
+]

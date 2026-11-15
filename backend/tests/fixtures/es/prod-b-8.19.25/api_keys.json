@@ -1,0 +1,37 @@
+[
+ {
+  "_sort": [
+   1794478617209
+  ],
+  "creation": 1794478617209,
+  "expiration": 1802254617209,
+  "id": "jOxCz6EBF1K1xxTAspFp",
+  "invalidated": false,
+  "metadata": {
+   "project": "payments"
+  },
+  "name": "payments-ingest",
+  "realm": "default_native",
+  "realm_type": "native",
+  "role_descriptors": {},
+  "type": "rest",
+  "username": "dev-alice"
+ },
+ {
+  "_sort": [
+   1794478617752
+  ],
+  "creation": 1794478617752,
+  "id": "juxCz6EBF1K1xxTAtJGX",
+  "invalidated": false,
+  "metadata": {
+   "team": "orders"
+  },
+  "name": "orders-sync",
+  "realm": "reserved",
+  "realm_type": "reserved",
+  "role_descriptors": {},
+  "type": "rest",
+  "username": "elastic"
+ }
+]

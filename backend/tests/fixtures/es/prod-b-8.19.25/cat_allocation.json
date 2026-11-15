@@ -1,0 +1,11 @@
+[
+ {
+  "disk.avail": "913168183296",
+  "disk.indices": "525379",
+  "disk.percent": "6",
+  "disk.total": "977843695616",
+  "disk.used": "64675512320",
+  "node": "es-prod-b",
+  "shards": "19"
+ }
+]

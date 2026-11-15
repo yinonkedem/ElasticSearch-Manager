@@ -1,0 +1,74 @@
+{
+ ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "CtbKAMgvRAeKB-rRVtmnxA"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 3,
+  "settings": {
+   "index": {
+    "uuid": "9_Nw6yc8SBCqs52RQEudhQ"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".security-7": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "VcmZPWgtRm675bSUvQq7Nw"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": true
+ },
+ "broken-ilm-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "55J448FQT9SYRaSzsW9U_g"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "events-dynamic": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "YQK9CaTnRnOtDUuA0nPxNw"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "user-profiles": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "sJle1EbrTtWcGqdCvMJRJQ"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ }
+}

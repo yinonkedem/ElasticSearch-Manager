@@ -39,6 +39,12 @@ config:
   forwardedAllowIps: "*"
   extraEnv: []             # [{name: ESM_..., value: ...}]
 
+# Your organization's CA certificates (PEM). Trusted for every cluster that has no CA of its own (each
+# cluster can also carry its own CA in the portal) and for the telemetry store.
+caBundle:
+  pem: ""                  # paste the PEM here, or:
+  existingConfigMap: ""    # a ConfigMap you manage, with the key ca.crt
+
 secrets:
   # Use your own Secret instead of the generated one. Keys: ESM_DATABASE_URL, ESM_MASTER_KEYS,
   # ESM_BOOTSTRAP_ADMIN_PASSWORD and (bundled PostgreSQL only) POSTGRES_PASSWORD.

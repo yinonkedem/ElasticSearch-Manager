@@ -1,0 +1,80 @@
+{
+ "cLZtf-00Sli9qUitBUC_qw": {
+  "breakers": {
+   "eql_sequence": {
+    "tripped": 0
+   },
+   "fielddata": {
+    "tripped": 0
+   },
+   "inflight_requests": {
+    "tripped": 0
+   },
+   "model_inference": {
+    "tripped": 0
+   },
+   "parent": {
+    "tripped": 0
+   },
+   "request": {
+    "tripped": 0
+   }
+  },
+  "fs": {
+   "total": {
+    "available_in_bytes": 913168183296,
+    "total_in_bytes": 977843695616
+   }
+  },
+  "indices": {
+   "docs": {
+    "count": 3455
+   },
+   "indexing": {
+    "index_total": 1376
+   },
+   "search": {
+    "query_total": 4
+   },
+   "store": {
+    "size_in_bytes": 525379
+   }
+  },
+  "jvm": {
+   "mem": {
+    "heap_max_in_bytes": 536870912,
+    "heap_used_in_bytes": 379411520,
+    "heap_used_percent": 70
+   },
+   "uptime_in_millis": 10880050
+  },
+  "name": "es-prod-b",
+  "os": {
+   "cpu": {
+    "load_average": {
+     "1m": 0.45
+    },
+    "percent": 1
+   },
+   "mem": {
+    "used_percent": 85
+   }
+  },
+  "process": {
+   "cpu": {
+    "percent": 0
+   }
+  },
+  "thread_pool": {
+   "search": {
+    "queue": 0,
+    "rejected": 0
+   },
+   "write": {
+    "queue": 0,
+    "rejected": 0
+   }
+  },
+  "timestamp": 1794729604447
+ }
+}

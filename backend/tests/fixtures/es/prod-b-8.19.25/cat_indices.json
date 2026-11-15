@@ -1,0 +1,80 @@
+[
+ {
+  "creation.date": "1794478461563",
+  "docs.count": "3",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-ilm-history-7-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "10018",
+  "rep": "0",
+  "status": "open",
+  "store.size": "10018",
+  "uuid": "gwFoP796TqmKCQYSDdhRQA"
+ },
+ {
+  "creation.date": "1794478639825",
+  "docs.count": "60",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "tiny-shards",
+  "pri": "12",
+  "pri.store.size": "50492",
+  "rep": "0",
+  "status": "open",
+  "store.size": "50492",
+  "uuid": "iFkcXSZFRziialibEv_gzg"
+ },
+ {
+  "creation.date": "1794478456500",
+  "docs.count": "1",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "10537",
+  "rep": "0",
+  "status": "open",
+  "store.size": "10537",
+  "uuid": "plvC3TsATM-D1KxwzySzmw"
+ },
+ {
+  "creation.date": "1794478637701",
+  "docs.count": "400",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "catalog-products-v1",
+  "pri": "1",
+  "pri.store.size": "53892",
+  "rep": "0",
+  "status": "open",
+  "store.size": "53892",
+  "uuid": "OsbmznUlQ3G5i91MTJkSEA"
+ },
+ {
+  "creation.date": "1794478636600",
+  "docs.count": "2849",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "orders-prod",
+  "pri": "2",
+  "pri.store.size": "207963",
+  "rep": "0",
+  "status": "open",
+  "store.size": "207963",
+  "uuid": "pvx01vocQhCYT4tWQO9r3w"
+ },
+ {
+  "creation.date": "1794478638756",
+  "docs.count": "100",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "kb-articles",
+  "pri": "1",
+  "pri.store.size": "23002",
+  "rep": "0",
+  "status": "open",
+  "store.size": "23002",
+  "uuid": "oUjX6f6sSpqX7-iAncX8Cg"
+ }
+]

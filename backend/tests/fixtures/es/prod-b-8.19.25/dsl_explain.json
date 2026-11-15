@@ -1,0 +1,10 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "index": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+  "managed_by_lifecycle": false
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "index": ".ds-ilm-history-7-2026.11.12-000001",
+  "managed_by_lifecycle": true
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "cluster_name": "dev",
+ "cluster_uuid": "fInFtHIQQi68YbcfT7AzVw",
+ "name": "es-dev",
+ "tagline": "You Know, for Search",
+ "version": {
+  "build_date": "2026-10-28T22:37:54.387301573Z",
+  "build_flavor": "default",
+  "build_hash": "fd1e8011342a0988e432b999cea4bf884ca120ed",
+  "build_snapshot": false,
+  "build_type": "docker",
+  "lucene_version": "10.5.2",
+  "minimum_index_compatibility_version": "8.0.0",
+  "minimum_wire_compatibility_version": "8.19.0",
+  "number": "9.5.6"
+ }
+}

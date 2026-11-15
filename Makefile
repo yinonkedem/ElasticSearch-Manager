@@ -38,6 +38,15 @@ migrate: ## Apply database migrations (creates the dev admin from backend/.env)
 api: ## Run the API with auto-reload on http://localhost:8080
 	cd backend && uv run esm api --reload
 
+worker: ## Run the background worker (collects every registered cluster, writes telemetry)
+	cd backend && uv run esm worker
+
+collect: ## Collect one cluster right now and show what each job did: make collect CLUSTER=test
+	cd backend && uv run esm collect-once --cluster $(CLUSTER)
+
+e2e: ## Browser tests against the running portal (needs make api + make worker + dev stack)
+	cd frontend && npx playwright test
+
 ui: ## Run the UI dev server on http://localhost:5173 (proxies /api to :8080)
 	cd frontend && npm run dev
 
@@ -71,5 +80,5 @@ bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 airgap-smoke: ## Run the bundled amd64 image with no internet access and check it serves the portal
 	deploy/airgap/smoke-test.sh $(VERSION)
 
-.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed migrate api ui lint test test-backend \
+.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed migrate api worker collect e2e ui lint test test-backend \
         test-frontend openapi image k8s-test bundle airgap-smoke

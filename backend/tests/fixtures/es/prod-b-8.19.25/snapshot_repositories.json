@@ -1,0 +1,8 @@
+{
+ "fs-backups": {
+  "settings": {
+   "location": "/usr/share/elasticsearch/snapshots"
+  },
+  "type": "fs"
+ }
+}

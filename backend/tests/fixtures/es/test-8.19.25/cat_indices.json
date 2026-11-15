@@ -1,0 +1,93 @@
+[
+ {
+  "creation.date": "1794478461525",
+  "docs.count": "18",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-ilm-history-7-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "42215",
+  "rep": "0",
+  "status": "open",
+  "store.size": "42215",
+  "uuid": "s7TBU35sRf2ltn8RE44whA"
+ },
+ {
+  "creation.date": "1794478643148",
+  "docs.count": "0",
+  "docs.deleted": "0",
+  "health": "yellow",
+  "index": "yellow-demo",
+  "pri": "1",
+  "pri.store.size": "249",
+  "rep": "1",
+  "status": "open",
+  "store.size": "249",
+  "uuid": "NpumrQIbTtSYqYqtzUJ_yw"
+ },
+ {
+  "creation.date": "1794478456465",
+  "docs.count": "1",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "10505",
+  "rep": "0",
+  "status": "open",
+  "store.size": "10505",
+  "uuid": "3aj_YMXGSZmuJE7KK1b3ZA"
+ },
+ {
+  "creation.date": "1794478642088",
+  "docs.count": "400",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "catalog-products-v1",
+  "pri": "1",
+  "pri.store.size": "53798",
+  "rep": "0",
+  "status": "open",
+  "store.size": "53798",
+  "uuid": "qJHQtHxyRk2afWZfFW0a-Q"
+ },
+ {
+  "creation.date": "1794729588894",
+  "docs.count": "0",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-logs-payments.api-test-2026.11.15-000003",
+  "pri": "1",
+  "pri.store.size": "227",
+  "rep": "0",
+  "status": "open",
+  "store.size": "227",
+  "uuid": "vJ7pPYtiSey2vGeRRfpoig"
+ },
+ {
+  "creation.date": "1794567606852",
+  "docs.count": "300",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-logs-payments.api-test-2026.11.13-000002",
+  "pri": "1",
+  "pri.store.size": "32638",
+  "rep": "0",
+  "status": "open",
+  "store.size": "32638",
+  "uuid": "SnZllo05R469PpYKpViZlw"
+ },
+ {
+  "creation.date": "1794478641003",
+  "docs.count": "300",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-logs-payments.api-test-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "32631",
+  "rep": "0",
+  "status": "open",
+  "store.size": "32631",
+  "uuid": "bNj4ZIx-T6mUWPzkD-Qgcg"
+ }
+]

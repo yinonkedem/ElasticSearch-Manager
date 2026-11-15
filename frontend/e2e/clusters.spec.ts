@@ -1,0 +1,57 @@
+import { readFileSync } from 'node:fs'
+
+import { expect, type Page, test } from '@playwright/test'
+
+// Needs the dev stack (make dev-up && make seed), `make api` and `esm worker` running.
+// Registers the dev "prod-b" cluster (Elasticsearch 8.19, reachable from this machine on port 9202) under a
+// temporary name, waits until the worker collected it, then removes it again.
+const CA_PEM = readFileSync(new URL('../../deploy/compose/.dev/certs/ca/ca.crt', import.meta.url), 'utf8')
+const NAME = 'E2E Prod B'
+
+async function signIn(page: Page) {
+  await page.goto('/login')
+  await page.getByLabel('Username').fill(process.env.ESM_E2E_USER ?? 'admin')
+  await page.getByLabel('Password').fill(process.env.ESM_E2E_PASSWORD ?? 'admin-dev-password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Fleet overview' })).toBeVisible()
+}
+
+test('add a cluster with a connection test, see it collected, then remove it', async ({ page }) => {
+  test.setTimeout(120_000)
+  await signIn(page)
+
+  await page.goto('/admin/clusters')
+  await page.getByRole('button', { name: 'Add cluster' }).first().click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Name', { exact: true }).fill(NAME)
+  await form.getByLabel('Environment', { exact: true }).click()
+  await page.getByTitle('Production').click()
+  const hosts = form.getByLabel('Node URLs')
+  await hosts.fill('https://localhost:9202')
+  await hosts.press('Enter')
+  await form.getByLabel('Password', { exact: true }).fill('esm-monitor-pass')
+  await form.getByPlaceholder('-----BEGIN CERTIFICATE-----').fill(CA_PEM)
+
+  await form.getByRole('button', { name: 'Test connection' }).click()
+  await expect(form.getByText('Connected to "prod-b" (Elasticsearch 8.19.25)')).toBeVisible()
+  await expect(form.getByText('Users, roles and API keys')).toBeVisible()
+
+  await form.getByRole('button', { name: 'Add cluster' }).click()
+  await expect(page.getByRole('link', { name: NAME })).toBeVisible()
+
+  // The worker picks the new cluster up within ~15 seconds and collects it right away.
+  await page.goto('/')
+  const card = page.locator('.ant-card').filter({ hasText: NAME })
+  await expect(card).toBeVisible()
+  await expect(card.getByText('8.19.25')).toBeVisible({ timeout: 60_000 })
+
+  await card.click()
+  await expect(page.getByRole('heading', { name: NAME })).toBeVisible()
+  await page.getByRole('tab', { name: 'Indices' }).click()
+  await expect(page.getByText('orders-prod')).toBeVisible()
+
+  await page.goto('/admin/clusters')
+  await page.getByRole('row').filter({ hasText: NAME }).getByRole('button', { name: 'Remove' }).click()
+  await page.getByRole('tooltip').getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByRole('link', { name: NAME })).toHaveCount(0)
+})

@@ -1,7 +1,9 @@
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Boolean, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from esm.db.base import Base, created_at_column
 
@@ -17,3 +19,93 @@ class Environment(Base):
     is_production: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     sort_order: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
     created_at: Mapped[datetime] = created_at_column()
+
+
+class Collector(Base):
+    """Who polls a cluster: the central worker, or an agent inside an isolated network zone (M2)."""
+
+    __tablename__ = "collectors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    kind: Mapped[str] = mapped_column(String(16))  # central | agent
+    zone: Mapped[str | None] = mapped_column(String(64))
+    token_hash: Mapped[str | None] = mapped_column(String(128))
+    version: Mapped[str | None] = mapped_column(String(32))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class Cluster(Base):
+    __tablename__ = "clusters"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    environment_id: Mapped[int] = mapped_column(
+        ForeignKey("environments.id", ondelete="RESTRICT"), index=True
+    )
+    collector_id: Mapped[int] = mapped_column(ForeignKey("collectors.id", ondelete="RESTRICT"), index=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(128))
+    hosts: Mapped[list[str]] = mapped_column(ARRAY(String(512)))
+    kibana_url: Mapped[str | None] = mapped_column(String(512))
+    auth_type: Mapped[str] = mapped_column(String(16), default="basic", server_default="basic")
+    # Encrypted with the master key (ESM_MASTER_KEYS); never returned by the API.
+    credentials_enc: Mapped[str | None] = mapped_column(Text)
+    ca_pem: Mapped[str | None] = mapped_column(Text)
+    tls_mode: Mapped[str] = mapped_column(String(16), default="strict", server_default="strict")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+    # Filled in by collection.
+    cluster_uuid: Mapped[str | None] = mapped_column(String(64), index=True)
+    es_cluster_name: Mapped[str | None] = mapped_column(String(256))
+    version: Mapped[str | None] = mapped_column(String(32))
+    license_type: Mapped[str | None] = mapped_column(String(32))
+    license_status: Mapped[str | None] = mapped_column(String(32))
+    license_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    health: Mapped[str | None] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
+    status_message: Mapped[str | None] = mapped_column(Text)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    capabilities: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    environment: Mapped[Environment] = relationship(lazy="joined")
+    collector: Mapped[Collector] = relationship(lazy="joined")
+
+
+class ClusterState(Base):
+    """Latest summary of a cluster (health, nodes, indices), kept small for the fleet overview."""
+
+    __tablename__ = "cluster_state"
+
+    cluster_id: Mapped[int] = mapped_column(ForeignKey("clusters.id", ondelete="CASCADE"), primary_key=True)
+    summary: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # Object kinds whose first full inventory is done: later differences become change events.
+    baselines: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    jobs: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ChangeEvent(Base):
+    """One change in one cluster: index created, mapping changed, template updated, node left..."""
+
+    __tablename__ = "change_events"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    cluster_id: Mapped[int] = mapped_column(ForeignKey("clusters.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(64), index=True)
+    object_kind: Mapped[str] = mapped_column(String(32))
+    object_name: Mapped[str] = mapped_column(String(400))
+    family_key: Mapped[str | None] = mapped_column(String(400))
+    severity: Mapped[str] = mapped_column(String(16), default="info", server_default="info")
+    summary: Mapped[str] = mapped_column(Text)
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # Who did it, from the security audit logs (milestone M6).
+    actor: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

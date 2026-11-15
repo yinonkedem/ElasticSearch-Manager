@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://esm:esm@localhost:5432/esm"
     # Comma-separated Fernet keys. The first key encrypts; every key can decrypt (key rotation).
     master_keys: SecretStr | None = None
+    # Your organization's CA certificates (PEM), trusted for clusters that have no CA of their own.
+    ca_bundle: Path | None = None
 
     host: str = "0.0.0.0"  # noqa: S104 - the API listens on all interfaces inside its container
     port: int = 8080

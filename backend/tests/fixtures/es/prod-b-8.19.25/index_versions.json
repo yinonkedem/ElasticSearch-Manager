@@ -1,0 +1,86 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "plvC3TsATM-D1KxwzySzmw"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "gwFoP796TqmKCQYSDdhRQA"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".security-7": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "5eVjyjKZSS2wpDNGKtPQ_A"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": true
+ },
+ "catalog-products-v1": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "OsbmznUlQ3G5i91MTJkSEA"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "kb-articles": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "oUjX6f6sSpqX7-iAncX8Cg"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "orders-prod": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "pvx01vocQhCYT4tWQO9r3w"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "tiny-shards": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "iFkcXSZFRziialibEv_gzg"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ }
+}

@@ -15,12 +15,14 @@ from sqlalchemy.engine import URL, make_url
 
 from esm.auth.passwords import hash_password
 from esm.config import Settings
+from esm.crypto import generate_key
 from esm.db.migrate import upgrade_to_head
 from esm.db.models import User
 from esm.main import create_app
 
 ADMIN_DSN = os.environ.get("ESM_TEST_DATABASE_URL", "postgresql+asyncpg://esm:esm@localhost:5432/postgres")
 DEFAULT_PASSWORD = "correct-horse-battery"
+MASTER_KEY = generate_key()
 
 
 def _connect_args(url: URL) -> dict[str, Any]:
@@ -64,6 +66,7 @@ def settings(database_url: str) -> Settings:
         log_json=False,
         log_level="WARNING",
         login_max_failures=3,
+        master_keys=MASTER_KEY,
     )
 
 
@@ -73,8 +76,12 @@ async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     async with app.router.lifespan_context(app):
         async with app.state.engine.begin() as conn:
             await conn.execute(
-                text("TRUNCATE users, sessions, portal_audit, app_settings RESTART IDENTITY CASCADE")
+                text(
+                    "TRUNCATE users, sessions, portal_audit, app_settings, clusters, mapping_blobs "
+                    "RESTART IDENTITY CASCADE"
+                )
             )
+            await conn.execute(text("DELETE FROM environments WHERE slug NOT IN ('prod', 'test', 'dev')"))
         yield app
 
 

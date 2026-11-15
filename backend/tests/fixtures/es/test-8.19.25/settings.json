@@ -1,0 +1,105 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.codec": "best_compression",
+   "index.creation_date": "1794478456465",
+   "index.hidden": "true",
+   "index.lifecycle.name": ".deprecation-indexing-ilm-policy",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+   "index.query.default_field": [
+    "message"
+   ],
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "3aj_YMXGSZmuJE7KK1b3ZA",
+   "index.version.created": "8537000"
+  }
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.creation_date": "1794478461525",
+   "index.hidden": "true",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-ilm-history-7-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "s7TBU35sRf2ltn8RE44whA",
+   "index.version.created": "8537000"
+  }
+ },
+ ".ds-logs-payments.api-test-2026.11.12-000001": {
+  "settings": {
+   "index.creation_date": "1794478641003",
+   "index.hidden": "true",
+   "index.lifecycle.indexing_complete": "true",
+   "index.lifecycle.name": "payments-logs-30d",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-payments.api-test-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "bNj4ZIx-T6mUWPzkD-Qgcg",
+   "index.version.created": "8537000"
+  }
+ },
+ ".ds-logs-payments.api-test-2026.11.13-000002": {
+  "settings": {
+   "index.creation_date": "1794567606852",
+   "index.hidden": "true",
+   "index.lifecycle.indexing_complete": "true",
+   "index.lifecycle.name": "payments-logs-30d",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-payments.api-test-2026.11.13-000002",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "SnZllo05R469PpYKpViZlw",
+   "index.version.created": "8537000"
+  }
+ },
+ ".ds-logs-payments.api-test-2026.11.15-000003": {
+  "settings": {
+   "index.creation_date": "1794729588894",
+   "index.hidden": "true",
+   "index.lifecycle.name": "payments-logs-30d",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-payments.api-test-2026.11.15-000003",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "vJ7pPYtiSey2vGeRRfpoig",
+   "index.version.created": "8537000"
+  }
+ },
+ "catalog-products-v1": {
+  "settings": {
+   "index.creation_date": "1794478642088",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "catalog-products-v1",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "qJHQtHxyRk2afWZfFW0a-Q",
+   "index.version.created": "8537000"
+  }
+ },
+ "yellow-demo": {
+  "settings": {
+   "index.creation_date": "1794478643148",
+   "index.number_of_replicas": "1",
+   "index.number_of_shards": "1",
+   "index.provided_name": "yellow-demo",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "NpumrQIbTtSYqYqtzUJ_yw",
+   "index.version.created": "8537000"
+  }
+ }
+}

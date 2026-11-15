@@ -1,0 +1,29 @@
+{
+ "fs-backups": [
+  {
+   "data_streams": [],
+   "duration_in_millis": 0,
+   "end_time": "2026-11-12T10:17:25.393Z",
+   "end_time_in_millis": 1794478645393,
+   "failures": [],
+   "feature_states": [],
+   "include_global_state": false,
+   "indices": [
+    "catalog-products-v1"
+   ],
+   "repository": "fs-backups",
+   "shards": {
+    "failed": 0,
+    "successful": 1,
+    "total": 1
+   },
+   "snapshot": "seed-snapshot",
+   "start_time": "2026-11-12T10:17:25.393Z",
+   "start_time_in_millis": 1794478645393,
+   "state": "SUCCESS",
+   "uuid": "tYY5nWjQRJmxrY31iChS3A",
+   "version": "9.5.6",
+   "version_id": 9111002
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+[
+ {
+  "creation.date": "1794478461843",
+  "docs.count": "573",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-ilm-history-7-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "985115",
+  "rep": "0",
+  "status": "open",
+  "store.size": "985115",
+  "uuid": "9_Nw6yc8SBCqs52RQEudhQ"
+ },
+ {
+  "creation.date": "1794478645368",
+  "docs.count": "0",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "broken-ilm-000001",
+  "pri": "1",
+  "pri.store.size": "249",
+  "rep": "0",
+  "status": "open",
+  "store.size": "249",
+  "uuid": "55J448FQT9SYRaSzsW9U_g"
+ },
+ {
+  "creation.date": "1794478643211",
+  "docs.count": "1",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "events-dynamic",
+  "pri": "1",
+  "pri.store.size": "228776",
+  "rep": "0",
+  "status": "open",
+  "store.size": "228776",
+  "uuid": "YQK9CaTnRnOtDUuA0nPxNw"
+ },
+ {
+  "creation.date": "1794478644287",
+  "docs.count": "200",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "user-profiles",
+  "pri": "1",
+  "pri.store.size": "14686",
+  "rep": "0",
+  "status": "open",
+  "store.size": "14686",
+  "uuid": "sJle1EbrTtWcGqdCvMJRJQ"
+ },
+ {
+  "creation.date": "1794478456781",
+  "docs.count": "2",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
+  "pri": "1",
+  "pri.store.size": "12374",
+  "rep": "0",
+  "status": "open",
+  "store.size": "12374",
+  "uuid": "CtbKAMgvRAeKB-rRVtmnxA"
+ }
+]

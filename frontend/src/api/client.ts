@@ -2,10 +2,36 @@ import createClient, { type Middleware } from 'openapi-fetch'
 
 import type { components, paths } from './schema'
 
-export type User = components['schemas']['UserOut']
-export type AdminUser = components['schemas']['UserAdminOut']
-export type Environment = components['schemas']['EnvironmentOut']
+type Schemas = components['schemas']
+export type User = Schemas['UserOut']
+export type AdminUser = Schemas['UserAdminOut']
+export type Environment = Schemas['EnvironmentOut']
 export type Role = 'admin' | 'viewer' | 'developer'
+export type ClusterCard = Schemas['ClusterCard']
+export type EnvironmentFleet = Schemas['EnvironmentFleet']
+export type ClusterDetail = Schemas['ClusterDetail']
+export type NodeInfo = Schemas['NodeOut']
+export type IndexInfo = Schemas['IndexOut']
+export type DataStreamInfo = Schemas['DataStreamOut']
+export type EsObjectInfo = Schemas['ObjectOut']
+export type Family = Schemas['FamilyOut']
+export type FamilyDetail = Schemas['FamilyDetail']
+export type FieldHit = Schemas['FieldHit']
+export type ChangeEvent = Schemas['EventOut']
+export type ClusterAdmin = Schemas['ClusterAdminOut']
+export type ClusterCreate = Schemas['ClusterCreate']
+
+/** Answer of "Test connection" (admin). */
+export interface ConnectionCheck {
+  ok: boolean
+  error?: string
+  warnings: string[]
+  host?: string
+  cluster?: { name?: string; uuid?: string; version?: string; build_flavor?: string }
+  user?: { username?: string; roles?: string[]; realm?: string; type?: string }
+  license?: { type?: string; status?: string; expiry_date?: string } | null
+  capabilities?: Record<string, { label: string; ok: boolean; needs: string; reason: string | null }>
+}
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 

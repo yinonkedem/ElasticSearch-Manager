@@ -1,0 +1,9 @@
+{
+ "fs-backups": {
+  "settings": {
+   "location": "/usr/share/elasticsearch/snapshots"
+  },
+  "type": "fs",
+  "uuid": "IRalMPl6QmakUC4uJwLo5Q"
+ }
+}

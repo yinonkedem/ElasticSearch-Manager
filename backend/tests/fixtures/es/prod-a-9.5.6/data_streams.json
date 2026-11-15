@@ -1,0 +1,237 @@
+[
+ {
+  "_meta": {
+   "description": "default template for Stack deprecation logs index template installed by x-pack",
+   "managed": true
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": true,
+  "ilm_policy": ".deprecation-indexing-ilm-policy",
+  "index_mode": "standard",
+  "indices": [
+   {
+    "ilm_policy": ".deprecation-indexing-ilm-policy",
+    "index_mode": "standard",
+    "index_name": ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
+    "index_uuid": "D3ohkDOrTNWzAH3o6TnTFA",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "lifecycle": {
+   "data_retention": "30d",
+   "effective_retention": "30d",
+   "enabled": true,
+   "retention_determined_by": "data_stream_configuration"
+  },
+  "mappings": {},
+  "name": ".logs-elasticsearch.deprecation-default",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": ".deprecation-indexing-template-9",
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
+   "description": "index template for ILM history indices",
+   "managed": true
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": true,
+  "index_mode": "standard",
+  "indices": [
+   {
+    "index_mode": "standard",
+    "index_name": ".ds-ilm-history-7-2026.11.12-000001",
+    "index_uuid": "zfCAV-MFR7uuwsigT8Frew",
+    "managed_by": "Data stream lifecycle",
+    "prefer_ilm": true
+   }
+  ],
+  "lifecycle": {
+   "data_retention": "90d",
+   "effective_retention": "90d",
+   "enabled": true,
+   "retention_determined_by": "data_stream_configuration"
+  },
+  "mappings": {},
+  "name": "ilm-history-7",
+  "next_generation_managed_by": "Data stream lifecycle",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "ilm-history-7",
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
+   "description": "default logs template installed by x-pack",
+   "managed": true
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": true,
+   "indices": [],
+   "lifecycle": {
+    "effective_retention": "30d",
+    "enabled": true,
+    "retention_determined_by": "default_failures_retention"
+   },
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": false,
+  "ilm_policy": "logs",
+  "index_mode": "logsdb",
+  "indices": [
+   {
+    "ilm_policy": "logs",
+    "index_mode": "logsdb",
+    "index_name": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+    "index_uuid": "ov5DFkf9T127dexICBguDg",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "mappings": {},
+  "name": "logs-elasticsearch.audit-default",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "logs",
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
+   "managed_by": "esm",
+   "project": "payments",
+   "request_id": "REQ-2026-0001"
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 3,
+  "hidden": false,
+  "ilm_policy": "payments-logs-30d",
+  "index_mode": "logsdb",
+  "indices": [
+   {
+    "ilm_policy": "payments-logs-30d",
+    "index_mode": "logsdb",
+    "index_name": ".ds-logs-payments.api-prod-2026.11.12-000001",
+    "index_uuid": "3HAli0dwQWGqpkmL9D6vtg",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   },
+   {
+    "ilm_policy": "payments-logs-30d",
+    "index_mode": "logsdb",
+    "index_name": ".ds-logs-payments.api-prod-2026.11.13-000002",
+    "index_uuid": "yjU4PGpMSWmjm4VERviWrA",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   },
+   {
+    "ilm_policy": "payments-logs-30d",
+    "index_mode": "logsdb",
+    "index_name": ".ds-logs-payments.api-prod-2026.11.15-000003",
+    "index_uuid": "OP-dN7POR3iG4xwguQkxdw",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "mappings": {},
+  "name": "logs-payments.api-prod",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "payments-logs",
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": false,
+  "index_mode": "time_series",
+  "indices": [
+   {
+    "index_mode": "time_series",
+    "index_name": ".ds-metrics-iot.sensors-prod-2026.11.12-000001",
+    "index_uuid": "G8pzj39CTTKotmI0eWhkjg",
+    "managed_by": "Data stream lifecycle",
+    "prefer_ilm": true
+   }
+  ],
+  "lifecycle": {
+   "data_retention": "30d",
+   "effective_retention": "30d",
+   "enabled": true,
+   "retention_determined_by": "data_stream_configuration"
+  },
+  "mappings": {},
+  "name": "metrics-iot.sensors-prod",
+  "next_generation_managed_by": "Data stream lifecycle",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "iot-sensors",
+  "time_series": {
+   "temporal_ranges": [
+    {
+     "end": "2026-11-15T08:11:01.000Z",
+     "start": "2026-11-12T08:17:03.000Z"
+    }
+   ]
+  },
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ }
+]

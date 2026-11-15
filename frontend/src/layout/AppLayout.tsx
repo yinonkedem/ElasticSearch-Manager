@@ -3,6 +3,8 @@ import {
   BulbOutlined,
   ClusterOutlined,
   DashboardOutlined,
+  DatabaseFilled,
+  EnvironmentOutlined,
   DatabaseOutlined,
   FormOutlined,
   HistoryOutlined,
@@ -11,8 +13,8 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Avatar, Dropdown, Layout, Menu, Space, Tag, Typography, type MenuProps } from 'antd'
-import { useState } from 'react'
+import { Avatar, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
+import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
@@ -38,6 +40,8 @@ function menuItems(isAdmin: boolean): MenuItem[] {
       label: 'Admin',
       children: [
         { key: '/admin/clusters', icon: <ClusterOutlined />, label: 'Clusters' },
+        { key: '/admin/environments', icon: <EnvironmentOutlined />, label: 'Environments' },
+        { key: '/admin/telemetry', icon: <DatabaseFilled />, label: 'Telemetry store' },
         { key: '/admin/users', icon: <UserOutlined />, label: 'Users' },
       ],
     })
@@ -47,7 +51,8 @@ function menuItems(isAdmin: boolean): MenuItem[] {
 
 /** The longest menu key that prefixes the current path ("/" only matches exactly). */
 function selectedKey(pathname: string): string {
-  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/admin/clusters', '/admin/users']
+  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/admin/clusters',
+    '/admin/environments', '/admin/telemetry', '/admin/users']
   return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'
 }
 
@@ -89,7 +94,9 @@ export function AppLayout() {
           </Dropdown>
         </Header>
         <Content style={{ padding: '0 24px 24px' }}>
-          <Outlet />
+          <Suspense fallback={<Spin style={{ display: 'block', marginTop: 64 }} />}>
+            <Outlet />
+          </Suspense>
         </Content>
       </Layout>
     </Layout>

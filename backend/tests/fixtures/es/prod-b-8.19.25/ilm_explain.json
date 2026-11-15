@@ -1,0 +1,9 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "action": "rollover",
+  "index": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+  "phase": "hot",
+  "policy": ".deprecation-indexing-ilm-policy",
+  "step": "check-rollover-ready"
+ }
+}

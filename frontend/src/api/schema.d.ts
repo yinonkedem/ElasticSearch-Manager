@@ -124,10 +124,691 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/environments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Environment */
+        post: operations["create_environment_api_admin_environments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/environments/{env_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Environment */
+        delete: operations["delete_environment_api_admin_environments__env_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Environment */
+        patch: operations["update_environment_api_admin_environments__env_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Clusters */
+        get: operations["list_clusters_api_admin_clusters_get"];
+        put?: never;
+        /** Create Cluster */
+        post: operations["create_cluster_api_admin_clusters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clusters/{cluster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cluster */
+        get: operations["get_cluster_api_admin_clusters__cluster_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Cluster */
+        delete: operations["delete_cluster_api_admin_clusters__cluster_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Cluster */
+        patch: operations["update_cluster_api_admin_clusters__cluster_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/clusters/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_admin_clusters_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Telemetry */
+        get: operations["get_telemetry_api_admin_telemetry_get"];
+        /**
+         * Save Telemetry
+         * @description Test the connection, create the lifecycle policy and index templates, then save.
+         */
+        put: operations["save_telemetry_api_admin_telemetry_put"];
+        post?: never;
+        /** Disable Telemetry */
+        delete: operations["disable_telemetry_api_admin_telemetry_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fleet */
+        get: operations["fleet_api_fleet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Detail */
+        get: operations["cluster_detail_api_clusters__cluster_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Nodes */
+        get: operations["cluster_nodes_api_clusters__cluster_id__nodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/indices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Indices */
+        get: operations["cluster_indices_api_clusters__cluster_id__indices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/data-streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Data Streams */
+        get: operations["cluster_data_streams_api_clusters__cluster_id__data_streams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Objects */
+        get: operations["cluster_objects_api_clusters__cluster_id__objects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/objects/{kind}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Object */
+        get: operations["cluster_object_api_clusters__cluster_id__objects__kind___name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Metrics */
+        get: operations["cluster_metrics_api_clusters__cluster_id__metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/families": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Families */
+        get: operations["families_api_catalog_families_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/families/{family_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Family Detail */
+        get: operations["family_detail_api_catalog_families__family_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/families/{family_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Family Metrics */
+        get: operations["family_metrics_api_catalog_families__family_id__metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Field Search
+         * @description Which index families have a field with this name (or containing it), and with which type.
+         */
+        get: operations["field_search_api_catalog_fields_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activity */
+        get: operations["activity_api_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ClusterAdminOut */
+        ClusterAdminOut: {
+            /** Id */
+            id: number;
+            /** Environment Id */
+            environment_id: number;
+            /** Environment */
+            environment: string;
+            /** Collector */
+            collector: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Hosts */
+            hosts: string[];
+            /** Kibana Url */
+            kibana_url: string | null;
+            /** Auth Type */
+            auth_type: string;
+            /** Username */
+            username: string | null;
+            /** Has Secret */
+            has_secret: boolean;
+            /** Has Ca */
+            has_ca: boolean;
+            /** Tls Mode */
+            tls_mode: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /** Version */
+            version: string | null;
+            /** Es Cluster Name */
+            es_cluster_name: string | null;
+            /** Cluster Uuid */
+            cluster_uuid: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ClusterCard */
+        ClusterCard: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Environment */
+            environment: string;
+            /** Collector */
+            collector: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /** Health */
+            health: string | null;
+            /** Version */
+            version: string | null;
+            /** License Type */
+            license_type: string | null;
+            /** License Expires At */
+            license_expires_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Tls Mode */
+            tls_mode: string;
+            /** Nodes */
+            nodes?: number | null;
+            /** Data Nodes */
+            data_nodes?: number | null;
+            /** Active Shards */
+            active_shards?: number | null;
+            /** Unassigned Shards */
+            unassigned_shards?: number | null;
+            /** Pending Tasks */
+            pending_tasks?: number | null;
+            /** Indices */
+            indices?: number | null;
+            /** Docs */
+            docs?: number | null;
+            /** Store Bytes */
+            store_bytes?: number | null;
+            /** Disk Pct Max */
+            disk_pct_max?: number | null;
+            /** Heap Pct Max */
+            heap_pct_max?: number | null;
+            /** Cpu Pct Max */
+            cpu_pct_max?: number | null;
+            /** Indexing Rate */
+            indexing_rate?: number | null;
+            /** Search Rate */
+            search_rate?: number | null;
+        };
+        /** ClusterCreate */
+        ClusterCreate: {
+            /** Hosts */
+            hosts: string[];
+            /**
+             * Auth Type
+             * @default basic
+             * @enum {string}
+             */
+            auth_type: "basic" | "api_key" | "none";
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+            /** Ca Pem */
+            ca_pem?: string | null;
+            /**
+             * Tls Mode
+             * @default strict
+             * @enum {string}
+             */
+            tls_mode: "strict" | "relaxed" | "insecure";
+            /** Environment Id */
+            environment_id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Kibana Url */
+            kibana_url?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /** ClusterDetail */
+        ClusterDetail: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Environment */
+            environment: string;
+            /** Collector */
+            collector: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /** Health */
+            health: string | null;
+            /** Version */
+            version: string | null;
+            /** License Type */
+            license_type: string | null;
+            /** License Expires At */
+            license_expires_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Tls Mode */
+            tls_mode: string;
+            /** Nodes */
+            nodes?: number | null;
+            /** Data Nodes */
+            data_nodes?: number | null;
+            /** Active Shards */
+            active_shards?: number | null;
+            /** Unassigned Shards */
+            unassigned_shards?: number | null;
+            /** Pending Tasks */
+            pending_tasks?: number | null;
+            /** Indices */
+            indices?: number | null;
+            /** Docs */
+            docs?: number | null;
+            /** Store Bytes */
+            store_bytes?: number | null;
+            /** Disk Pct Max */
+            disk_pct_max?: number | null;
+            /** Heap Pct Max */
+            heap_pct_max?: number | null;
+            /** Cpu Pct Max */
+            cpu_pct_max?: number | null;
+            /** Indexing Rate */
+            indexing_rate?: number | null;
+            /** Search Rate */
+            search_rate?: number | null;
+            /** Hosts */
+            hosts: string[];
+            /** Kibana Url */
+            kibana_url: string | null;
+            /** Es Cluster Name */
+            es_cluster_name: string | null;
+            /** Cluster Uuid */
+            cluster_uuid: string | null;
+            /** Capabilities */
+            capabilities: {
+                [key: string]: unknown;
+            };
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Jobs */
+            jobs: {
+                [key: string]: unknown;
+            };
+        };
+        /** ClusterUpdate */
+        ClusterUpdate: {
+            /** Environment Id */
+            environment_id?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Hosts */
+            hosts?: string[] | null;
+            /** Auth Type */
+            auth_type?: ("basic" | "api_key" | "none") | null;
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+            /** Ca Pem */
+            ca_pem?: string | null;
+            /**
+             * Clear Ca
+             * @default false
+             */
+            clear_ca: boolean;
+            /** Tls Mode */
+            tls_mode?: ("strict" | "relaxed" | "insecure") | null;
+            /** Kibana Url */
+            kibana_url?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
+        /** ConnectionTest */
+        ConnectionTest: {
+            /** Hosts */
+            hosts: string[];
+            /**
+             * Auth Type
+             * @default basic
+             * @enum {string}
+             */
+            auth_type: "basic" | "api_key" | "none";
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+            /** Ca Pem */
+            ca_pem?: string | null;
+            /**
+             * Tls Mode
+             * @default strict
+             * @enum {string}
+             */
+            tls_mode: "strict" | "relaxed" | "insecure";
+            /** Cluster Id */
+            cluster_id?: number | null;
+        };
+        /** DataStreamOut */
+        DataStreamOut: {
+            /** Name */
+            name: string;
+            /** Ds Type */
+            ds_type: string | null;
+            /** Dataset */
+            dataset: string | null;
+            /** Namespace */
+            namespace: string | null;
+            /** Template */
+            template: string | null;
+            /** Ilm Policy */
+            ilm_policy: string | null;
+            /** Lifecycle */
+            lifecycle: {
+                [key: string]: unknown;
+            } | null;
+            /** Managed By */
+            managed_by: string | null;
+            /** Index Mode */
+            index_mode: string | null;
+            /** Generation */
+            generation: number | null;
+            /** Backing Count */
+            backing_count: number | null;
+            /** Write Index */
+            write_index: string | null;
+            /** Health */
+            health: string | null;
+            /** Hidden */
+            hidden: boolean;
+            /** System */
+            system: boolean;
+            /** Store Bytes */
+            store_bytes: number | null;
+            /** Max Timestamp */
+            max_timestamp: string | null;
+        };
+        /** EnvironmentFleet */
+        EnvironmentFleet: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Is Production */
+            is_production: boolean;
+            /** Clusters */
+            clusters: components["schemas"]["ClusterCard"][];
+        };
+        /** EnvironmentIn */
+        EnvironmentIn: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Is Production
+             * @default false
+             */
+            is_production: boolean;
+            /**
+             * Sort Order
+             * @default 100
+             */
+            sort_order: number;
+        };
         /** EnvironmentOut */
         EnvironmentOut: {
             /** Id */
@@ -141,10 +822,264 @@ export interface components {
             /** Sort Order */
             sort_order: number;
         };
+        /** EnvironmentUpdate */
+        EnvironmentUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Is Production */
+            is_production?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Id */
+            id: number;
+            /**
+             * Ts
+             * Format: date-time
+             */
+            ts: string;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Environment */
+            environment: string;
+            /** Kind */
+            kind: string;
+            /** Object Kind */
+            object_kind: string;
+            /** Object Name */
+            object_name: string;
+            /** Family Key */
+            family_key: string | null;
+            /** Severity */
+            severity: string;
+            /** Summary */
+            summary: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Actor */
+            actor: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** EventPage */
+        EventPage: {
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Next Before */
+            next_before: number | null;
+        };
+        /** FamilyDetail */
+        FamilyDetail: {
+            /** Id */
+            id: number;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Environment */
+            environment: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Pattern */
+            pattern: string;
+            /** Template */
+            template: string | null;
+            /** Index Count */
+            index_count: number;
+            /** Docs Count */
+            docs_count: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Shards */
+            shards: number;
+            /** Index Mode */
+            index_mode: string | null;
+            /** Content */
+            content: string | null;
+            /** Ds Type */
+            ds_type: string | null;
+            /** Newest Index */
+            newest_index: string | null;
+            /** Oldest Created At */
+            oldest_created_at: string | null;
+            /** Newest Created At */
+            newest_created_at: string | null;
+            /** Lifecycle Policy */
+            lifecycle_policy: string | null;
+            /** Lifecycle Errors */
+            lifecycle_errors: number;
+            /** Mapping Variants */
+            mapping_variants: number;
+            /** Max Field Count */
+            max_field_count: number | null;
+            /** Conflicts */
+            conflicts: number;
+            /** Indexing Rate */
+            indexing_rate: number | null;
+            /** Search Rate */
+            search_rate: number | null;
+            /** Indices */
+            indices: components["schemas"]["IndexOut"][];
+            /** Type Conflicts */
+            type_conflicts: {
+                [key: string]: unknown;
+            };
+            /** Template Summary */
+            template_summary: {
+                [key: string]: unknown;
+            } | null;
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** FamilyOut */
+        FamilyOut: {
+            /** Id */
+            id: number;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Environment */
+            environment: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Pattern */
+            pattern: string;
+            /** Template */
+            template: string | null;
+            /** Index Count */
+            index_count: number;
+            /** Docs Count */
+            docs_count: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Shards */
+            shards: number;
+            /** Index Mode */
+            index_mode: string | null;
+            /** Content */
+            content: string | null;
+            /** Ds Type */
+            ds_type: string | null;
+            /** Newest Index */
+            newest_index: string | null;
+            /** Oldest Created At */
+            oldest_created_at: string | null;
+            /** Newest Created At */
+            newest_created_at: string | null;
+            /** Lifecycle Policy */
+            lifecycle_policy: string | null;
+            /** Lifecycle Errors */
+            lifecycle_errors: number;
+            /** Mapping Variants */
+            mapping_variants: number;
+            /** Max Field Count */
+            max_field_count: number | null;
+            /** Conflicts */
+            conflicts: number;
+            /** Indexing Rate */
+            indexing_rate: number | null;
+            /** Search Rate */
+            search_rate: number | null;
+        };
+        /** FieldHit */
+        FieldHit: {
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Environment */
+            environment: string;
+            /** Family Id */
+            family_id: number | null;
+            /** Family */
+            family: string | null;
+            /** Indices */
+            indices: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IndexOut */
+        IndexOut: {
+            /** Uuid */
+            uuid: string;
+            /** Name */
+            name: string;
+            /** Data Stream */
+            data_stream: string | null;
+            /** Family Key */
+            family_key: string | null;
+            /** Health */
+            health: string | null;
+            /** Status */
+            status: string | null;
+            /** Hidden */
+            hidden: boolean;
+            /** System */
+            system: boolean;
+            /** Primaries */
+            primaries: number | null;
+            /** Replicas */
+            replicas: number | null;
+            /** Docs Count */
+            docs_count: number | null;
+            /** Top Level Docs */
+            top_level_docs: number | null;
+            /** Store Bytes */
+            store_bytes: number | null;
+            /** Pri Store Bytes */
+            pri_store_bytes: number | null;
+            /** Created At Es */
+            created_at_es: string | null;
+            /** Index Mode */
+            index_mode: string | null;
+            /** Content */
+            content: string | null;
+            /** Ds Type */
+            ds_type: string | null;
+            /** Aliases */
+            aliases: unknown[];
+            /** Lifecycle */
+            lifecycle: {
+                [key: string]: unknown;
+            } | null;
+            /** Lifecycle Error */
+            lifecycle_error: string | null;
+            /** Field Count */
+            field_count: number | null;
+            /** Fields Limit */
+            fields_limit: number | null;
+            /** Indexing Rate */
+            indexing_rate: number | null;
+            /** Search Rate */
+            search_rate: number | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -152,6 +1087,71 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+        };
+        /** NodeOut */
+        NodeOut: {
+            /** Node Id */
+            node_id: string;
+            /** Name */
+            name: string;
+            /** Host */
+            host: string | null;
+            /** Ip */
+            ip: string | null;
+            /** Version */
+            version: string | null;
+            /** Roles */
+            roles: string[];
+            /** Tier */
+            tier: string;
+            /** Os */
+            os: string | null;
+            /** Jvm Version */
+            jvm_version: string | null;
+            /** Cpu Count */
+            cpu_count: number | null;
+            /** Heap Max Bytes */
+            heap_max_bytes: number | null;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Left At */
+            left_at: string | null;
+        };
+        /** ObjectOut */
+        ObjectOut: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Builtin */
+            builtin: boolean;
+            /** Managed By Esm */
+            managed_by_esm: boolean;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Info */
+            info: {
+                [key: string]: unknown;
+            };
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
         };
         /** SessionOut */
         SessionOut: {
@@ -165,6 +1165,51 @@ export interface components {
             version: string;
             /** Schema Revision */
             schema_revision: string | null;
+        };
+        /** TelemetryIn */
+        TelemetryIn: {
+            /** Hosts */
+            hosts: string[];
+            /**
+             * Auth Type
+             * @default basic
+             * @enum {string}
+             */
+            auth_type: "basic" | "api_key" | "none";
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+            /** Ca Pem */
+            ca_pem?: string | null;
+            /**
+             * Tls Mode
+             * @default strict
+             * @enum {string}
+             */
+            tls_mode: "strict" | "relaxed" | "insecure";
+            /**
+             * Prefix
+             * @default esm
+             */
+            prefix: string;
+            /**
+             * Replicas
+             * @default 1
+             */
+            replicas: number;
+            /**
+             * Retention Days
+             * @default 400
+             */
+            retention_days: number;
+            /**
+             * Downsample After Days
+             * @default 30
+             */
+            downsample_after_days: number;
         };
         /** UserAdminOut */
         UserAdminOut: {
@@ -448,6 +1493,787 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+        };
+    };
+    create_environment_api_admin_environments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvironmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvironmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_environment_api_admin_environments__env_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                env_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_environment_api_admin_environments__env_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                env_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvironmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvironmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_clusters_api_admin_clusters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAdminOut"][];
+                };
+            };
+        };
+    };
+    create_cluster_api_admin_clusters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClusterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cluster_api_admin_clusters__cluster_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cluster_api_admin_clusters__cluster_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cluster_api_admin_clusters__cluster_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClusterUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_admin_clusters_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_telemetry_api_admin_telemetry_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    save_telemetry_api_admin_telemetry_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelemetryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_telemetry_api_admin_telemetry_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleet_api_fleet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvironmentFleet"][];
+                };
+            };
+        };
+    };
+    cluster_detail_api_clusters__cluster_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_nodes_api_clusters__cluster_id__nodes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_indices_api_clusters__cluster_id__indices_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                include_hidden?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_data_streams_api_clusters__cluster_id__data_streams_get: {
+        parameters: {
+            query?: {
+                include_hidden?: boolean;
+            };
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataStreamOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_objects_api_clusters__cluster_id__objects_get: {
+        parameters: {
+            query: {
+                kind: string;
+                include_builtin?: boolean;
+            };
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_object_api_clusters__cluster_id__objects__kind___name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_metrics_api_clusters__cluster_id__metrics_get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+            };
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    families_api_catalog_families_get: {
+        parameters: {
+            query?: {
+                environment?: string | null;
+                cluster_id?: number | null;
+                kind?: string | null;
+                index_mode?: string | null;
+                content?: string | null;
+                q?: string | null;
+                include_hidden?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_detail_api_catalog_families__family_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_metrics_api_catalog_families__family_id__metrics_get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+            };
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    field_search_api_catalog_fields_get: {
+        parameters: {
+            query: {
+                name: string;
+                exact?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_api_activity_get: {
+        parameters: {
+            query?: {
+                cluster_id?: number | null;
+                environment?: string | null;
+                kind?: string | null;
+                severity?: ("info" | "warning" | "critical") | null;
+                q?: string | null;
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

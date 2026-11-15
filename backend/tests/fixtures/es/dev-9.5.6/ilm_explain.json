@@ -1,0 +1,21 @@
+{
+ ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001": {
+  "action": "rollover",
+  "index": ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
+  "phase": "hot",
+  "policy": ".deprecation-indexing-ilm-policy",
+  "step": "check-rollover-ready"
+ },
+ "broken-ilm-000001": {
+  "action": "rollover",
+  "failed_step": "check-rollover-ready",
+  "index": "broken-ilm-000001",
+  "phase": "hot",
+  "policy": "broken-rollover",
+  "step": "ERROR",
+  "step_info": {
+   "reason": "setting [index.lifecycle.rollover_alias] for index [broken-ilm-000001] is empty or not defined",
+   "type": "illegal_argument_exception"
+  }
+ }
+}

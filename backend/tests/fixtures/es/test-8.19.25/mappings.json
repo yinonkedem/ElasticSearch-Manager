@@ -1,0 +1,531 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "date_detection": false,
+   "dynamic_templates": [
+    {
+     "strings_as_keyword": {
+      "mapping": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      },
+      "match_mapping_type": "string"
+     }
+    }
+   ],
+   "properties": {
+    "@timestamp": {
+     "type": "date"
+    },
+    "data_stream": {
+     "properties": {
+      "dataset": {
+       "type": "constant_keyword",
+       "value": "deprecation.elasticsearch"
+      },
+      "namespace": {
+       "type": "constant_keyword",
+       "value": "default"
+      },
+      "type": {
+       "type": "constant_keyword",
+       "value": "logs"
+      }
+     }
+    },
+    "ecs": {
+     "properties": {
+      "version": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    },
+    "elasticsearch": {
+     "properties": {
+      "cluster": {
+       "properties": {
+        "name": {
+         "ignore_above": 1024,
+         "type": "keyword"
+        },
+        "uuid": {
+         "ignore_above": 1024,
+         "type": "keyword"
+        }
+       }
+      },
+      "event": {
+       "properties": {
+        "category": {
+         "ignore_above": 1024,
+         "type": "keyword"
+        }
+       }
+      },
+      "node": {
+       "properties": {
+        "id": {
+         "ignore_above": 1024,
+         "type": "keyword"
+        },
+        "name": {
+         "ignore_above": 1024,
+         "type": "keyword"
+        }
+       }
+      }
+     }
+    },
+    "event": {
+     "properties": {
+      "code": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      },
+      "dataset": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    },
+    "host": {
+     "properties": {
+      "ip": {
+       "type": "ip"
+      }
+     }
+    },
+    "log": {
+     "properties": {
+      "level": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      },
+      "logger": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    },
+    "message": {
+     "type": "text"
+    },
+    "process": {
+     "properties": {
+      "thread": {
+       "properties": {
+        "name": {
+         "ignore_above": 1024,
+         "type": "keyword"
+        }
+       }
+      }
+     }
+    },
+    "service": {
+     "properties": {
+      "name": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    }
+   }
+  }
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "format": "epoch_millis",
+     "type": "date"
+    },
+    "error_details": {
+     "type": "text"
+    },
+    "index": {
+     "type": "keyword"
+    },
+    "index_age": {
+     "type": "long"
+    },
+    "policy": {
+     "type": "keyword"
+    },
+    "state": {
+     "dynamic": "true",
+     "properties": {
+      "action": {
+       "type": "keyword"
+      },
+      "action_time": {
+       "format": "epoch_millis",
+       "type": "date"
+      },
+      "creation_date": {
+       "format": "epoch_millis",
+       "type": "date"
+      },
+      "failed_step": {
+       "type": "keyword"
+      },
+      "is_auto-retryable_error": {
+       "type": "keyword"
+      },
+      "phase": {
+       "type": "keyword"
+      },
+      "phase_definition": {
+       "type": "text"
+      },
+      "phase_time": {
+       "format": "epoch_millis",
+       "type": "date"
+      },
+      "previous_step_info": {
+       "fields": {
+        "keyword": {
+         "ignore_above": 256,
+         "type": "keyword"
+        }
+       },
+       "type": "text"
+      },
+      "step": {
+       "type": "keyword"
+      },
+      "step_info": {
+       "type": "text"
+      },
+      "step_time": {
+       "format": "epoch_millis",
+       "type": "date"
+      }
+     }
+    },
+    "success": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ ".ds-logs-payments.api-test-2026.11.12-000001": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "_meta": {
+    "managed_by": "esm",
+    "project": "payments",
+    "request_id": "REQ-2026-0001"
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "ignore_malformed": false,
+     "type": "date"
+    },
+    "event": {
+     "properties": {
+      "duration": {
+       "type": "long"
+      }
+     }
+    },
+    "host": {
+     "properties": {
+      "name": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    },
+    "http": {
+     "properties": {
+      "request": {
+       "properties": {
+        "method": {
+         "type": "keyword"
+        }
+       }
+      },
+      "response": {
+       "properties": {
+        "status_code": {
+         "type": "long"
+        }
+       }
+      }
+     }
+    },
+    "log": {
+     "properties": {
+      "level": {
+       "type": "keyword"
+      }
+     }
+    },
+    "message": {
+     "type": "match_only_text"
+    },
+    "service": {
+     "properties": {
+      "name": {
+       "type": "keyword"
+      }
+     }
+    },
+    "trace": {
+     "properties": {
+      "id": {
+       "type": "keyword"
+      }
+     }
+    },
+    "url": {
+     "properties": {
+      "path": {
+       "type": "keyword"
+      }
+     }
+    },
+    "user": {
+     "properties": {
+      "id": {
+       "type": "keyword"
+      }
+     }
+    }
+   }
+  }
+ },
+ ".ds-logs-payments.api-test-2026.11.13-000002": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "_meta": {
+    "managed_by": "esm",
+    "project": "payments",
+    "request_id": "REQ-2026-0001"
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "ignore_malformed": false,
+     "type": "date"
+    },
+    "event": {
+     "properties": {
+      "duration": {
+       "type": "long"
+      }
+     }
+    },
+    "host": {
+     "properties": {
+      "name": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    },
+    "http": {
+     "properties": {
+      "request": {
+       "properties": {
+        "method": {
+         "type": "keyword"
+        }
+       }
+      },
+      "response": {
+       "properties": {
+        "status_code": {
+         "type": "long"
+        }
+       }
+      }
+     }
+    },
+    "log": {
+     "properties": {
+      "level": {
+       "type": "keyword"
+      }
+     }
+    },
+    "message": {
+     "type": "match_only_text"
+    },
+    "service": {
+     "properties": {
+      "name": {
+       "type": "keyword"
+      }
+     }
+    },
+    "trace": {
+     "properties": {
+      "id": {
+       "type": "keyword"
+      }
+     }
+    },
+    "url": {
+     "properties": {
+      "path": {
+       "type": "keyword"
+      }
+     }
+    },
+    "user": {
+     "properties": {
+      "id": {
+       "type": "keyword"
+      }
+     }
+    }
+   }
+  }
+ },
+ ".ds-logs-payments.api-test-2026.11.15-000003": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "_meta": {
+    "managed_by": "esm",
+    "project": "payments",
+    "request_id": "REQ-2026-0001"
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "ignore_malformed": false,
+     "type": "date"
+    },
+    "event": {
+     "properties": {
+      "duration": {
+       "type": "long"
+      }
+     }
+    },
+    "host": {
+     "properties": {
+      "name": {
+       "ignore_above": 1024,
+       "type": "keyword"
+      }
+     }
+    },
+    "http": {
+     "properties": {
+      "request": {
+       "properties": {
+        "method": {
+         "type": "keyword"
+        }
+       }
+      },
+      "response": {
+       "properties": {
+        "status_code": {
+         "type": "long"
+        }
+       }
+      }
+     }
+    },
+    "log": {
+     "properties": {
+      "level": {
+       "type": "keyword"
+      }
+     }
+    },
+    "message": {
+     "type": "match_only_text"
+    },
+    "service": {
+     "properties": {
+      "name": {
+       "type": "keyword"
+      }
+     }
+    },
+    "trace": {
+     "properties": {
+      "id": {
+       "type": "keyword"
+      }
+     }
+    },
+    "url": {
+     "properties": {
+      "path": {
+       "type": "keyword"
+      }
+     }
+    },
+    "user": {
+     "properties": {
+      "id": {
+       "type": "keyword"
+      }
+     }
+    }
+   }
+  }
+ },
+ "catalog-products-v1": {
+  "mappings": {
+   "dynamic": "strict",
+   "properties": {
+    "brand": {
+     "type": "keyword"
+    },
+    "category": {
+     "type": "keyword"
+    },
+    "description": {
+     "type": "text"
+    },
+    "in_stock": {
+     "type": "boolean"
+    },
+    "name": {
+     "fields": {
+      "keyword": {
+       "ignore_above": 256,
+       "type": "keyword"
+      }
+     },
+     "type": "text"
+    },
+    "price": {
+     "scaling_factor": 100.0,
+     "type": "scaled_float"
+    },
+    "tags": {
+     "type": "keyword"
+    },
+    "updated_at": {
+     "type": "date"
+    }
+   }
+  }
+ },
+ "yellow-demo": {
+  "mappings": {}
+ }
+}

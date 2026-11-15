@@ -45,6 +45,8 @@ spec:
           resources: {{- toYaml .Values.worker.resources | nindent 12 }}
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            {{- include "esm.caMount" . | nindent 12 }}
       volumes:
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
+        {{- include "esm.caVolume" . | nindent 8 }}

@@ -1,0 +1,14 @@
+{
+  "cluster": ["monitor", "monitor_snapshot", "read_ilm", "read_slm", "read_pipeline", "read_security"],
+  "indices": [
+    {
+      "names": ["*"],
+      "privileges": ["monitor", "view_index_metadata"],
+      "allow_restricted_indices": false
+    }
+  ],
+  "metadata": {
+    "managed_by": "esm",
+    "purpose": "ES Manager: read-only collection of health, inventory, mappings and configuration"
+  }
+}

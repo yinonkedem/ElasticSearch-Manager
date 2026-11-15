@@ -1,0 +1,101 @@
+{
+ "_all": {
+  "primaries": {
+   "indexing": {
+    "index_total": 1360
+   }
+  },
+  "total": {
+   "search": {
+    "query_time_in_millis": 0,
+    "query_total": 0
+   }
+  }
+ },
+ "indices": {
+  ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 0
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "plvC3TsATM-D1KxwzySzmw"
+  },
+  ".ds-ilm-history-7-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 0
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "gwFoP796TqmKCQYSDdhRQA"
+  },
+  "catalog-products-v1": {
+   "primaries": {
+    "indexing": {
+     "index_total": 400
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "OsbmznUlQ3G5i91MTJkSEA"
+  },
+  "kb-articles": {
+   "primaries": {
+    "indexing": {
+     "index_total": 100
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "oUjX6f6sSpqX7-iAncX8Cg"
+  },
+  "orders-prod": {
+   "primaries": {
+    "indexing": {
+     "index_total": 800
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "pvx01vocQhCYT4tWQO9r3w"
+  },
+  "tiny-shards": {
+   "primaries": {
+    "indexing": {
+     "index_total": 60
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "iFkcXSZFRziialibEv_gzg"
+  }
+ }
+}

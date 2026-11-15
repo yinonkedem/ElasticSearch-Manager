@@ -1,0 +1,14 @@
+{
+ "expiry_date": "2026-12-12T10:14:12.838Z",
+ "expiry_date_in_millis": 1797070452838,
+ "issue_date": "2026-11-12T10:14:12.838Z",
+ "issue_date_in_millis": 1794478452838,
+ "issued_to": "test",
+ "issuer": "elasticsearch",
+ "max_nodes": 1000,
+ "max_resource_units": null,
+ "start_date_in_millis": -1,
+ "status": "active",
+ "type": "trial",
+ "uid": "595ed89c-97ab-4351-862b-5888ae07b257"
+}

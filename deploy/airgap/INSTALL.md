@@ -81,12 +81,33 @@ kubectl -n esm exec -it deploy/esm-api -- esm create-admin --username admin
 > **Back up the Secret `esm-app`.** Its `ESM_MASTER_KEYS` value decrypts the cluster credentials
 > that ES Manager stores. Helm deliberately keeps this Secret when you uninstall.
 
-## 6. Upgrade
+## 6. Connect your clusters
+
+1. **Prepare each cluster.** Create the read-only `esm_monitor` role and an `esm-monitor` user. The steps
+   and the exact privileges are in `es-setup/README.md` in this bundle. Nothing ES Manager reads can change
+   your data.
+2. **Open the network path.** The portal's worker pods must reach each cluster's HTTP port (usually 9200)
+   on the Linux servers where it runs. List two or more nodes per cluster: ES Manager fails over between them.
+3. **Register the cluster.** In the portal, open **Admin → Clusters → Add cluster**. Enter the node URLs, the
+   `esm-monitor` user and password, and the CA certificate, then press **Test connection**. The result shows
+   the version, the license and which features the account allows. Then save. The first collection runs
+   within a minute.
+4. **Turn on history (charts).** Pick a cluster running Elasticsearch 8.7 or newer that the portal can reach.
+   Create the `esm_telemetry_writer` role (`es-setup/esm_telemetry_writer-role.json`) and a user for it. Then
+   set it in **Admin → Telemetry store**. The portal creates its own `esm-*` data streams and lifecycle
+   policy there.
+
+If your internal CA certificates are older and **Test connection** reports a strict-check problem (for
+example "Missing Authority Key Identifier"), choose certificate checking **Relaxed**. To trust your
+organization's CA for every cluster at once, set the Helm value `caBundle.pem` instead of uploading the CA per
+cluster.
+
+## 7. Upgrade
 
 Transfer the new bundle and run the same `install.sh` command. Each pod applies database migrations
 before it starts. A database lock makes sure only one pod migrates at a time.
 
-## 7. Backups and restore
+## 8. Backups and restore
 
 A sidecar in the database pod writes a daily `pg_dump` (02:30 UTC by default, 14 days kept) to its
 own volume. To take a backup now:
@@ -109,7 +130,7 @@ kubectl -n esm scale deploy/esm-worker --replicas=1
 The backup container already has the connection settings (`PGHOST`, `PGUSER`, `PGPASSWORD`,
 `PGDATABASE`), so no password needs to be typed.
 
-## 8. Uninstall
+## 9. Uninstall
 
 ```bash
 helm -n esm uninstall esm
@@ -118,7 +139,7 @@ helm -n esm uninstall esm
 These are kept on purpose: the volumes (`data-esm-postgresql-0`, `backups-esm-postgresql-0`) and the
 Secret `esm-app`. Delete them with `kubectl` only if you really want to remove all data.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Likely cause and fix |
 |---|---|
@@ -126,4 +147,8 @@ Secret `esm-app`. Delete them with `kubectl` only if you really want to remove a
 | `violates PodSecurity "restricted"` | Should not happen with this chart. Make sure you did not override `podSecurityContext` or `containerSecurityContext` |
 | PVC stays `Pending` | No default storage class: set `postgresql.storageClass` (and `postgresql.backup.storageClass`) |
 | `/readyz` returns 503 "schema" | Migrations did not run: check the `migrate` init container with `kubectl -n esm logs deploy/esm-api -c migrate` |
+| A cluster shows "unreachable" | The worker pods cannot open the node URLs: check the firewall between Tanzu and the Linux servers |
+| A cluster shows "credentials rejected" | Wrong password, or the user was changed on the cluster: edit the cluster and enter it again |
+| Some features are missing for a cluster | The account lacks a privilege: the cluster's Overview lists which one; see `es-setup/README.md` |
+| See exactly what one collection does | `kubectl -n esm exec deploy/esm-worker -- esm collect-once --cluster <short name>` |
 | Sign-in works but you are logged out at once | Users reach the portal over plain HTTP while `config.secureCookies=true`: enable TLS on the ingress |

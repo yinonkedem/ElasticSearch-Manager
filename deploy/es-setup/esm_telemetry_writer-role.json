@@ -1,0 +1,14 @@
+{
+  "cluster": ["monitor", "manage_index_templates", "manage_ilm"],
+  "indices": [
+    {
+      "names": ["esm-*", ".ds-esm-*", "downsample-*-.ds-esm-*"],
+      "privileges": ["create_doc", "auto_configure", "read", "view_index_metadata", "manage"],
+      "allow_restricted_indices": false
+    }
+  ],
+  "metadata": {
+    "managed_by": "esm",
+    "purpose": "ES Manager: write and read its own telemetry data streams (esm-*) on the telemetry cluster only"
+  }
+}

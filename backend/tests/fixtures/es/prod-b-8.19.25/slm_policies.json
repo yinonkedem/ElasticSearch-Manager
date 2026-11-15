@@ -1,0 +1,30 @@
+{
+ "nightly": {
+  "modified_date_millis": 1794478616688,
+  "next_execution_millis": 1794792600000,
+  "policy": {
+   "config": {
+    "include_global_state": false,
+    "indices": [
+     "*"
+    ]
+   },
+   "name": "<nightly-{now/d}>",
+   "repository": "fs-backups",
+   "retention": {
+    "expire_after": "30d",
+    "max_count": 30,
+    "min_count": 3
+   },
+   "schedule": "0 30 1 * * ?"
+  },
+  "stats": {
+   "policy": "nightly",
+   "snapshot_deletion_failures": 0,
+   "snapshots_deleted": 0,
+   "snapshots_failed": 0,
+   "snapshots_taken": 0
+  },
+  "version": 1
+ }
+}

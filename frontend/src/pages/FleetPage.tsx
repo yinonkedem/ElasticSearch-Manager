@@ -1,37 +1,169 @@
+import { ArrowRightOutlined, PlusOutlined, WarningFilled } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Card, Col, Empty, Row, Skeleton, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Col, Empty, Flex, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { Link, useNavigate } from 'react-router'
 
-import { api, unwrap, type Environment } from '../api/client'
+import { api, type ClusterCard, type EnvironmentFleet, unwrap } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
+import { DiskMeter, HeapMeter } from '../components/Meter'
+import { CollectionTag, HealthTag } from '../components/StatusTags'
+import { STATUS } from '../theme/viz'
+import { ago, bytes, count, daysUntil, rate } from '../utils/format'
+
+function Figure({ label, value, alert }: { label: string; value: string; alert?: boolean }) {
+  return (
+    <div>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        {label}
+      </Typography.Text>
+      <div style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.3 }}>
+        {alert && <WarningFilled style={{ color: STATUS.critical, marginRight: 4, fontSize: 14 }} aria-label="needs attention" />}
+        {value}
+      </div>
+    </div>
+  )
+}
+
+function LicenseNote({ cluster }: { cluster: ClusterCard }) {
+  if (!cluster.license_type) return null
+  const days = daysUntil(cluster.license_expires_at)
+  const expiring = days != null && days < 30 && cluster.license_type !== 'basic'
+  return (
+    <Tooltip title={cluster.license_expires_at ? `Expires ${new Date(cluster.license_expires_at).toLocaleDateString()}` : undefined}>
+      <Tag color={expiring ? 'warning' : undefined} icon={expiring ? <WarningFilled /> : undefined}>
+        {cluster.license_type}
+        {expiring ? ` · expires in ${days} d` : ''}
+      </Tag>
+    </Tooltip>
+  )
+}
+
+function ClusterTile({ cluster }: { cluster: ClusterCard }) {
+  const navigate = useNavigate()
+  const unassigned = cluster.unassigned_shards ?? 0
+  return (
+    <Card
+      hoverable
+      onClick={() => navigate(`/clusters/${cluster.id}`)}
+      title={
+        <Flex gap={8} align="center" wrap>
+          <span>{cluster.name}</span>
+          <HealthTag health={cluster.health} />
+        </Flex>
+      }
+      extra={<Typography.Text type="secondary">{cluster.version ?? ''}</Typography.Text>}
+    >
+      <Flex vertical gap={14}>
+        {cluster.status !== 'ok' && <CollectionTag status={cluster.status} message={cluster.status_message} />}
+        <Row gutter={[12, 12]}>
+          <Col span={8}>
+            <Figure label="Nodes" value={cluster.nodes == null ? '–' : `${cluster.nodes}`} />
+          </Col>
+          <Col span={8}>
+            <Figure label="Indices" value={count(cluster.indices)} />
+          </Col>
+          <Col span={8}>
+            <Figure label="Size" value={bytes(cluster.store_bytes)} />
+          </Col>
+          <Col span={8}>
+            <Figure label="Documents" value={count(cluster.docs)} />
+          </Col>
+          <Col span={8}>
+            <Figure label="Unassigned shards" value={count(unassigned)} alert={unassigned > 0} />
+          </Col>
+          <Col span={8}>
+            <Figure label="Indexing" value={rate(cluster.indexing_rate)} />
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={12}>
+            <DiskMeter value={cluster.disk_pct_max} />
+          </Col>
+          <Col span={12}>
+            <HeapMeter value={cluster.heap_pct_max} />
+          </Col>
+        </Row>
+        <Flex justify="space-between" align="center">
+          <LicenseNote cluster={cluster} />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            updated {ago(cluster.last_seen_at)}
+          </Typography.Text>
+        </Flex>
+      </Flex>
+    </Card>
+  )
+}
+
+function attention(cluster: ClusterCard): boolean {
+  return cluster.status !== 'ok' || cluster.health !== 'green' || (cluster.disk_pct_max ?? 0) >= 85
+}
 
 export function FleetPage() {
-  const environments = useQuery({
-    queryKey: ['environments'],
-    queryFn: async (): Promise<Environment[]> => unwrap(await api.GET('/api/environments')),
+  const { hasRole } = useAuth()
+  const fleet = useQuery({
+    queryKey: ['fleet'],
+    queryFn: async (): Promise<EnvironmentFleet[]> => unwrap(await api.GET('/api/fleet')),
+    refetchInterval: 30_000,
   })
+  const clusters = fleet.data?.flatMap((env) => env.clusters) ?? []
+  const troubled = clusters.filter(attention).length
 
   return (
     <>
       <Typography.Title level={2}>Fleet overview</Typography.Title>
       <Typography.Paragraph type="secondary">
-        Every environment side by side. Cluster health, versions, capacity and activity appear here once
-        clusters are registered.
+        {clusters.length === 0
+          ? 'Every environment side by side.'
+          : `${clusters.length} cluster${clusters.length === 1 ? '' : 's'} · ${
+              troubled ? `${troubled} need attention` : 'all healthy'
+            } · refreshes every 30 seconds`}
       </Typography.Paragraph>
-      {environments.isError && <Alert type="error" showIcon title={environments.error.message} />}
-      {environments.isPending ? (
+      {fleet.isError && <Alert type="error" showIcon title={fleet.error.message} />}
+      {fleet.isPending ? (
         <Skeleton active />
       ) : (
-        <Row gutter={[16, 16]}>
-          {environments.data?.map((env) => (
-            <Col key={env.id} xs={24} md={12} xl={8}>
-              <Card
-                title={env.name}
-                extra={env.is_production ? <Tag color="red">production</Tag> : <Tag>{env.slug}</Tag>}
-              >
-                <Empty description="No clusters registered yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-              </Card>
-            </Col>
+        <Flex vertical gap={28}>
+          {fleet.data?.map((env) => (
+            <section key={env.id}>
+              <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
+                <Typography.Title level={4} style={{ margin: 0 }}>
+                  {env.name}
+                </Typography.Title>
+                {env.is_production && <Tag color="red">production</Tag>}
+                <Typography.Text type="secondary">
+                  {env.clusters.length} cluster{env.clusters.length === 1 ? '' : 's'}
+                </Typography.Text>
+              </Flex>
+              {env.clusters.length === 0 ? (
+                <Card>
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description="No clusters in this environment yet"
+                  >
+                    {hasRole('admin') && (
+                      <Link to="/admin/clusters">
+                        <Button icon={<PlusOutlined />}>Add a cluster</Button>
+                      </Link>
+                    )}
+                  </Empty>
+                </Card>
+              ) : (
+                <Row gutter={[16, 16]}>
+                  {env.clusters.map((cluster) => (
+                    <Col key={cluster.id} xs={24} md={12} xxl={8}>
+                      <ClusterTile cluster={cluster} />
+                    </Col>
+                  ))}
+                </Row>
+              )}
+            </section>
           ))}
-        </Row>
+          {clusters.length > 0 && (
+            <Link to="/catalog">
+              Browse every index pattern in the data catalog <ArrowRightOutlined />
+            </Link>
+          )}
+        </Flex>
       )}
     </>
   )

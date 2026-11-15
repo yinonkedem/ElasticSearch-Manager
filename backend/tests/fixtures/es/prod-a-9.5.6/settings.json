@@ -1,0 +1,256 @@
+{
+ ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.codec": "best_compression",
+   "index.creation_date": "1794478456772",
+   "index.hidden": "true",
+   "index.lifecycle.name": ".deprecation-indexing-ilm-policy",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
+   "index.query.default_field": [
+    "message"
+   ],
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "D3ohkDOrTNWzAH3o6TnTFA",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.creation_date": "1794478461835",
+   "index.hidden": "true",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-ilm-history-7-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "zfCAV-MFR7uuwsigT8Frew",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-logs-elasticsearch.audit-default-2026.11.12-000001": {
+  "settings": {
+   "index.codec": "best_compression",
+   "index.creation_date": "1794478480973",
+   "index.default_pipeline": "logs@default-pipeline",
+   "index.hidden": "true",
+   "index.lifecycle.name": "logs",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mapping.ignore_malformed": "true",
+   "index.mapping.total_fields.ignore_dynamic_beyond_limit": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "ov5DFkf9T127dexICBguDg",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-logs-payments.api-prod-2026.11.12-000001": {
+  "settings": {
+   "index.creation_date": "1794478622728",
+   "index.hidden": "true",
+   "index.lifecycle.indexing_complete": "true",
+   "index.lifecycle.name": "payments-logs-30d",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-payments.api-prod-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "3HAli0dwQWGqpkmL9D6vtg",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-logs-payments.api-prod-2026.11.13-000002": {
+  "settings": {
+   "index.creation_date": "1794567609408",
+   "index.hidden": "true",
+   "index.lifecycle.indexing_complete": "true",
+   "index.lifecycle.name": "payments-logs-30d",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-payments.api-prod-2026.11.13-000002",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "yjU4PGpMSWmjm4VERviWrA",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-logs-payments.api-prod-2026.11.15-000003": {
+  "settings": {
+   "index.creation_date": "1794729581451",
+   "index.hidden": "true",
+   "index.lifecycle.name": "payments-logs-30d",
+   "index.logsdb.add_host_name_field": "true",
+   "index.logsdb.sort_on_host_name": "true",
+   "index.mode": "logsdb",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-logs-payments.api-prod-2026.11.15-000003",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "OP-dN7POR3iG4xwguQkxdw",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-metrics-iot.sensors-prod-2026.11.12-000001": {
+  "settings": {
+   "index.creation_date": "1794478623877",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-metrics-iot.sensors-prod-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "sensor.id",
+    "site"
+   ],
+   "index.time_series.end_time": "2026-11-15T08:11:01.000Z",
+   "index.time_series.start_time": "2026-11-12T08:17:03.000Z",
+   "index.uuid": "G8pzj39CTTKotmI0eWhkjg",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.03": {
+  "settings": {
+   "index.creation_date": "1794478627097",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.03",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "YjqI0hWqR_-Xb2r43f8jSA",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.04": {
+  "settings": {
+   "index.creation_date": "1794478628153",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.04",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "TYmI0fM4TPyZhlDwf9GxIA",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.06": {
+  "settings": {
+   "index.creation_date": "1794478630261",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.06",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "4CX7mwMNTxeB3wTLL2N4dQ",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.07": {
+  "settings": {
+   "index.creation_date": "1794478631313",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.07",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "9CGepK5gTn6U80RaBoTs1g",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.08": {
+  "settings": {
+   "index.creation_date": "1794478632369",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.08",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "FABpLcIeQLevLtAh8uQh4Q",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.09": {
+  "settings": {
+   "index.creation_date": "1794478633422",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.09",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "9_PgkbBJQ16mogOnkOgVhA",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.10": {
+  "settings": {
+   "index.creation_date": "1794478634478",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.10",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "X_MNvT2fQlek_Z4NWbojsg",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.11": {
+  "settings": {
+   "index.creation_date": "1794478635531",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.11",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "jlYf1s2ATQCZvk_CvMe0vw",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.12": {
+  "settings": {
+   "index.creation_date": "1794729578559",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.12",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "nYwnpGVoTPqIvW0gp-g5fw",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.13": {
+  "settings": {
+   "index.creation_date": "1794729579608",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.13",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "xgUzdkihQvulsV9249Eyug",
+   "index.version.created": "9111002"
+  }
+ },
+ "app-legacy-2026.11.14": {
+  "settings": {
+   "index.creation_date": "1794729580654",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "app-legacy-2026.11.14",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "Hqg6IcQIQKmQ5xMVrJowyQ",
+   "index.version.created": "9111002"
+  }
+ },
+ "catalog-products-v1": {
+  "settings": {
+   "index.creation_date": "1794478624961",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "catalog-products-v1",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "4z3byhQzQhyRLyHrIfou8g",
+   "index.version.created": "9111002"
+  }
+ }
+}

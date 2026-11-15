@@ -15,8 +15,8 @@ zones) plus PostgreSQL. Telemetry history is stored in Elasticsearch.
 | Milestone | Scope | State |
 |---|---|---|
 | M0 | Foundation: login and roles, schema, UI shell, dev stack, image, Helm chart, air-gap bundle | done |
-| M1 | Cluster inventory, collectors, Fleet, Cluster detail, Catalog, change timeline | next |
-| M2 | Agents for isolated zones (first air-gap release) | |
+| M1 | Cluster registration, collection, Fleet, Cluster detail, Data catalog, field search, Activity, charts | done |
+| M2 | Agents for isolated zones (first air-gap release) | next |
 | M3–M8 | Data catalog deep dive, projects, onboarding, audit "who did what", advisor and reports, hardening | |
 
 ## Repository layout
@@ -43,8 +43,14 @@ make seed                              # realistic demo data (safe to repeat)
 cp backend/.env.example backend/.env
 make migrate                           # schema + dev admin (admin / admin-dev-password)
 make api                               # http://localhost:8080 (serves frontend/dist if built)
+make worker                            # collects every registered cluster in the background
 make ui                                # http://localhost:5173 with hot reload
 ```
+
+Then sign in, open **Admin → Clusters → Add cluster**, and register `https://localhost:9203` (test) or
+`https://localhost:9204` (dev) with user `esm-monitor` / `esm-monitor-pass` and the dev CA below. For charts,
+open **Admin → Telemetry store** and point it at `https://localhost:9204` with user `esm-telemetry` /
+`esm-telemetry-pass`. `make collect CLUSTER=test` runs one collection immediately and shows what happened.
 
 The dev clusters mirror a segregated layout: test and dev are reachable by the central portal, while
 prod-a and prod-b sit on an isolated network that only an agent can reach (from M2 on).
@@ -76,7 +82,8 @@ The seed plants problems the portal must find later:
 ```bash
 make lint                 # ruff, mypy (strict), TypeScript
 make test                 # backend unit + integration (real PostgreSQL) and frontend tests
-cd frontend && npm run e2e   # browser test against a running portal; fails on any request to another server
+make e2e                  # browser tests against the running portal: no request may leave it, and a cluster
+                          # is added through the UI, collected by the worker, then removed
 ```
 
 ## Delivery into the air-gap

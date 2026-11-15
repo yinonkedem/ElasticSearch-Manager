@@ -1,0 +1,130 @@
+{
+ "apm_system": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_reserved": true
+  },
+  "roles": [
+   "apm_system"
+  ],
+  "username": "apm_system"
+ },
+ "beats_system": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_reserved": true
+  },
+  "roles": [
+   "beats_system"
+  ],
+  "username": "beats_system"
+ },
+ "dev-alice": {
+  "email": null,
+  "enabled": true,
+  "full_name": "Alice (payments team)",
+  "metadata": {},
+  "roles": [
+   "payments_writer",
+   "payments_reader"
+  ],
+  "username": "dev-alice"
+ },
+ "dev-bob": {
+  "email": null,
+  "enabled": true,
+  "full_name": "Bob (legacy app owner)",
+  "metadata": {},
+  "roles": [
+   "superuser"
+  ],
+  "username": "dev-bob"
+ },
+ "elastic": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_reserved": true
+  },
+  "roles": [
+   "superuser"
+  ],
+  "username": "elastic"
+ },
+ "esm-monitor": {
+  "email": null,
+  "enabled": true,
+  "full_name": "ES Manager (read-only)",
+  "metadata": {},
+  "roles": [
+   "esm_monitor"
+  ],
+  "username": "esm-monitor"
+ },
+ "kibana": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_deprecated": true,
+   "_deprecated_reason": "Please use the [kibana_system] user instead.",
+   "_reserved": true
+  },
+  "roles": [
+   "kibana_system"
+  ],
+  "username": "kibana"
+ },
+ "kibana_system": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_reserved": true
+  },
+  "roles": [
+   "kibana_system"
+  ],
+  "username": "kibana_system"
+ },
+ "logstash_system": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_reserved": true
+  },
+  "roles": [
+   "logstash_system"
+  ],
+  "username": "logstash_system"
+ },
+ "remote_monitoring_user": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {
+   "_reserved": true
+  },
+  "roles": [
+   "remote_monitoring_collector",
+   "remote_monitoring_agent"
+  ],
+  "username": "remote_monitoring_user"
+ },
+ "svc-orders": {
+  "email": null,
+  "enabled": true,
+  "full_name": "Orders sync service",
+  "metadata": {},
+  "roles": [
+   "catalog_reader"
+  ],
+  "username": "svc-orders"
+ }
+}

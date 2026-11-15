@@ -72,6 +72,10 @@ env:
     valueFrom: { secretKeyRef: { name: {{ include "esm.secretName" . }}, key: ESM_DATABASE_URL } }
   - name: ESM_MASTER_KEYS
     valueFrom: { secretKeyRef: { name: {{ include "esm.secretName" . }}, key: ESM_MASTER_KEYS } }
+{{- if include "esm.caConfigMap" . }}
+  - name: ESM_CA_BUNDLE
+    value: /etc/esm/ca/ca.crt
+{{- end }}
 {{- with .Values.config.extraEnv }}
 {{ toYaml . | indent 2 }}
 {{- end }}
@@ -90,4 +94,28 @@ env:
   resources: {{- toYaml .Values.migrate.resources | nindent 4 }}
   volumeMounts:
     - { name: tmp, mountPath: /tmp }
+    {{- include "esm.caMount" . | nindent 4 }}
+{{- end -}}
+
+
+{{/* The ConfigMap holding the organization CA bundle, if any. */}}
+{{- define "esm.caConfigMap" -}}
+{{- if .Values.caBundle.existingConfigMap -}}
+{{- .Values.caBundle.existingConfigMap -}}
+{{- else if .Values.caBundle.pem -}}
+{{- printf "%s-ca" (include "esm.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "esm.caMount" -}}
+{{- if include "esm.caConfigMap" . }}
+- { name: ca-bundle, mountPath: /etc/esm/ca, readOnly: true }
+{{- end }}
+{{- end -}}
+
+{{- define "esm.caVolume" -}}
+{{- if include "esm.caConfigMap" . }}
+- name: ca-bundle
+  configMap: { name: {{ include "esm.caConfigMap" . }} }
+{{- end }}
 {{- end -}}

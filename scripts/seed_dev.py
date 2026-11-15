@@ -20,6 +20,12 @@ ROOT = Path(__file__).resolve().parent.parent
 CA = ROOT / "deploy" / "compose" / ".dev" / "certs" / "ca" / "ca.crt"
 PASSWORD = os.environ.get("ES_PASSWORD", "esm-dev-pass")
 USER_PASSWORD = "dev-user-pass-123"  # noqa: S105 - dev-only demo accounts
+# The read-only account ES Manager uses (same role as deploy/es-setup/esm_monitor-role.json).
+MONITOR_USER, MONITOR_PASSWORD = "esm-monitor", "esm-monitor-pass"
+MONITOR_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_monitor-role.json").read_text())
+# The telemetry store (history behind the charts) lives on es-dev in the dev stack.
+TELEMETRY_USER, TELEMETRY_PASSWORD = "esm-telemetry", "esm-telemetry-pass"
+TELEMETRY_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_telemetry_writer-role.json").read_text())
 CLUSTERS = {
     "prod-a": "https://localhost:9201",
     "prod-b": "https://localhost:9202",
@@ -97,6 +103,11 @@ def base_setup(es: ES, *, prod: bool) -> None:
 
 
 def security_setup(es: ES) -> None:
+    es.put("/_security/role/esm_monitor", MONITOR_ROLE)
+    es.put(
+        f"/_security/user/{MONITOR_USER}",
+        {"password": MONITOR_PASSWORD, "roles": ["esm_monitor"], "full_name": "ES Manager (read-only)"},
+    )
     es.put(
         "/_security/role/payments_writer",
         {
@@ -574,6 +585,15 @@ def main() -> None:
     catalog_products(es["test"])
     yellow_demo(es["test"])
 
+    es["dev"].put("/_security/role/esm_telemetry_writer", TELEMETRY_ROLE)
+    es["dev"].put(
+        f"/_security/user/{TELEMETRY_USER}",
+        {
+            "password": TELEMETRY_PASSWORD,
+            "roles": ["esm_telemetry_writer"],
+            "full_name": "ES Manager telemetry",
+        },
+    )
     events_dynamic(es["dev"])
     user_profiles(es["dev"])
     broken_ilm(es["dev"])

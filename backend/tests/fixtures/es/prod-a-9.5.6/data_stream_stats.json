@@ -1,0 +1,32 @@
+[
+ {
+  "backing_indices": 1,
+  "data_stream": "metrics-iot.sensors-prod",
+  "maximum_timestamp": 1794729514681,
+  "store_size_bytes": 70272
+ },
+ {
+  "backing_indices": 3,
+  "data_stream": "logs-payments.api-prod",
+  "maximum_timestamp": 1794729569681,
+  "store_size_bytes": 222405
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": ".logs-elasticsearch.deprecation-default",
+  "maximum_timestamp": 1794478452445,
+  "store_size_bytes": 12438
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "ilm-history-7",
+  "maximum_timestamp": 1794567611320,
+  "store_size_bytes": 69491
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "logs-elasticsearch.audit-default",
+  "maximum_timestamp": 1794478701334,
+  "store_size_bytes": 1685158
+ }
+]

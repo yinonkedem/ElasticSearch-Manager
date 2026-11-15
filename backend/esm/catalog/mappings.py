@@ -1,0 +1,143 @@
+"""Mappings: canonical form and content hash, a flat field list, field-level diffs and type conflicts."""
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+# Field parameters worth showing and comparing (the rest is noise for a catalog).
+NOTABLE_PARAMS = (
+    "index",
+    "doc_values",
+    "store",
+    "enabled",
+    "dynamic",
+    "analyzer",
+    "search_analyzer",
+    "normalizer",
+    "ignore_above",
+    "format",
+    "null_value",
+    "coerce",
+    "copy_to",
+    "scaling_factor",
+    "dims",
+    "similarity",
+    "time_series_dimension",
+    "time_series_metric",
+    "path",
+)
+OBJECT_TYPES = frozenset({"object", "nested", "flattened"})
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def mapping_hash(mapping: dict[str, Any]) -> str:
+    """Identical mappings (e.g. on every daily index of a family) get the same hash and are stored once."""
+    return hashlib.sha256(canonical_json(mapping).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Field:
+    path: str
+    type: str
+    params: dict[str, Any] = field(default_factory=dict, compare=False, hash=False)
+
+    @property
+    def is_leaf(self) -> bool:
+        return self.type not in OBJECT_TYPES or self.type == "flattened"
+
+
+def flatten(mapping: dict[str, Any]) -> list[Field]:
+    """Every field, including object/nested fields, multi-fields ("name.keyword") and runtime fields."""
+    out: list[Field] = []
+
+    def walk(properties: dict[str, Any], prefix: str) -> None:
+        for name in sorted(properties):
+            spec = properties[name]
+            path = f"{prefix}{name}"
+            ftype = spec.get("type") or "object"
+            out.append(Field(path, ftype, {k: spec[k] for k in NOTABLE_PARAMS if k in spec}))
+            if "properties" in spec:
+                walk(spec["properties"], f"{path}.")
+            for sub in sorted(spec.get("fields") or {}):
+                subspec = spec["fields"][sub]
+                out.append(
+                    Field(
+                        f"{path}.{sub}",
+                        subspec.get("type", "keyword"),
+                        {k: subspec[k] for k in NOTABLE_PARAMS if k in subspec},
+                    )
+                )
+
+    walk(mapping.get("properties") or {}, "")
+    for name in sorted(mapping.get("runtime") or {}):
+        out.append(Field(name, f"runtime:{mapping['runtime'][name].get('type', 'keyword')}"))
+    return out
+
+
+def field_count(mapping: dict[str, Any]) -> int:
+    """Roughly what index.mapping.total_fields.limit counts: fields, objects, multi-fields, runtime."""
+    return len(flatten(mapping))
+
+
+@dataclass
+class MappingDiff:
+    added: list[Field] = field(default_factory=list)
+    removed: list[Field] = field(default_factory=list)
+    retyped: list[tuple[Field, Field]] = field(default_factory=list)
+
+    @property
+    def empty(self) -> bool:
+        return not (self.added or self.removed or self.retyped)
+
+    def summary(self, limit: int = 5) -> str:
+        def names(fields: list[Field]) -> str:
+            shown = ", ".join(f.path for f in fields[:limit])
+            return shown + (f" and {len(fields) - limit} more" if len(fields) > limit else "")
+
+        parts = []
+        if self.added:
+            parts.append(f"{len(self.added)} field(s) added: {names(self.added)}")
+        if self.removed:
+            parts.append(f"{len(self.removed)} field(s) removed: {names(self.removed)}")
+        if self.retyped:
+            changes = ", ".join(f"{old.path} {old.type}→{new.type}" for old, new in self.retyped[:limit])
+            parts.append(f"{len(self.retyped)} type change(s): {changes}")
+        return "; ".join(parts) or "no field changes"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "added": [{"path": f.path, "type": f.type} for f in self.added],
+            "removed": [{"path": f.path, "type": f.type} for f in self.removed],
+            "retyped": [{"path": o.path, "from": o.type, "to": n.type} for o, n in self.retyped],
+        }
+
+
+def diff(old: dict[str, Any] | None, new: dict[str, Any]) -> MappingDiff:
+    before = {f.path: f for f in flatten(old or {})}
+    after = {f.path: f for f in flatten(new)}
+    result = MappingDiff()
+    for path in sorted(after.keys() - before.keys()):
+        result.added.append(after[path])
+    for path in sorted(before.keys() - after.keys()):
+        result.removed.append(before[path])
+    for path in sorted(before.keys() & after.keys()):
+        if before[path].type != after[path].type:
+            result.retyped.append((before[path], after[path]))
+    return result
+
+
+def type_conflicts(mappings: dict[str, dict[str, Any]]) -> dict[str, dict[str, list[str]]]:
+    """Fields that have different types in different indices: {path: {type: [index, ...]}}.
+
+    Such fields break searches and Kibana data views across an index pattern.
+    """
+    seen: dict[str, dict[str, list[str]]] = {}
+    for index, mapping in sorted(mappings.items()):
+        for f in flatten(mapping):
+            if f.is_leaf:
+                seen.setdefault(f.path, {}).setdefault(f.type, []).append(index)
+    return {path: types for path, types in seen.items() if len(types) > 1}

@@ -1,0 +1,263 @@
+import { WarningFilled } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { Flex, Input, Switch, Table, Tag, Tooltip, Typography } from 'antd'
+import { useState } from 'react'
+
+import { api, type DataStreamInfo, type IndexInfo, type NodeInfo, unwrap } from '../../api/client'
+import { ContentTag, ModeTag } from '../../components/CatalogTags'
+import { Meter } from '../../components/Meter'
+import { HealthTag } from '../../components/StatusTags'
+import { STATUS } from '../../theme/viz'
+import { ago, bytes, count, dateTime, pct, rate } from '../../utils/format'
+
+function uptime(ms: unknown): string {
+  const value = typeof ms === 'number' ? ms : null
+  if (value == null) return '–'
+  const days = Math.floor(value / 86_400_000)
+  return days >= 1 ? `${days} d` : `${Math.round(value / 3_600_000)} h`
+}
+
+export function NodesTab({ clusterId }: { clusterId: number }) {
+  const nodes = useQuery({
+    queryKey: ['nodes', clusterId],
+    queryFn: async (): Promise<NodeInfo[]> =>
+      unwrap(await api.GET('/api/clusters/{cluster_id}/nodes', { params: { path: { cluster_id: clusterId } } })),
+    refetchInterval: 60_000,
+  })
+  return (
+    <Table<NodeInfo>
+      rowKey="node_id"
+      size="middle"
+      loading={nodes.isPending}
+      dataSource={nodes.data}
+      pagination={false}
+      scroll={{ x: 1100 }}
+      columns={[
+        {
+          title: 'Node',
+          key: 'name',
+          render: (_, n) => (
+            <Flex vertical>
+              <Typography.Text strong>
+                {n.name} {n.left_at && <Tag color="error">left {ago(n.left_at)}</Tag>}
+              </Typography.Text>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {n.host} · {n.ip}
+              </Typography.Text>
+            </Flex>
+          ),
+        },
+        { title: 'Tier', dataIndex: 'tier', render: (tier: string) => <Tag>{tier}</Tag> },
+        {
+          title: 'Roles',
+          dataIndex: 'roles',
+          render: (roles: string[]) => (
+            <Tooltip title={roles.join(', ')}>
+              <Typography.Text type="secondary">{roles.length} roles</Typography.Text>
+            </Tooltip>
+          ),
+        },
+        { title: 'Version', dataIndex: 'version' },
+        {
+          title: 'Disk',
+          key: 'disk',
+          width: 150,
+          render: (_, n) => (
+            <Meter label={`${bytes(n.stats.disk_available as number)} free`} value={n.stats.disk_pct as number} warn={85} critical={90} />
+          ),
+        },
+        {
+          title: 'Heap',
+          key: 'heap',
+          width: 150,
+          render: (_, n) => (
+            <Meter label={`of ${bytes(n.heap_max_bytes)}`} value={n.stats.heap_pct as number} warn={75} critical={85} />
+          ),
+        },
+        { title: 'CPU', key: 'cpu', render: (_, n) => pct(n.stats.cpu_pct as number) },
+        { title: 'Load 1m', key: 'load', render: (_, n) => (n.stats.load_1m as number | undefined)?.toFixed(2) ?? '–' },
+        { title: 'Shards', key: 'shards', align: 'right', render: (_, n) => count(n.stats.shards as number) },
+        {
+          title: 'Rejections',
+          key: 'rejections',
+          align: 'right',
+          render: (_, n) => {
+            const total = ((n.stats.write_rejected as number) ?? 0) + ((n.stats.search_rejected as number) ?? 0)
+            return total > 0 ? (
+              <Tooltip title="Requests rejected because the node's queues were full (since the node started)">
+                <span>
+                  <WarningFilled style={{ color: STATUS.warning, marginRight: 4 }} />
+                  {count(total)}
+                </span>
+              </Tooltip>
+            ) : (
+              '0'
+            )
+          },
+        },
+        { title: 'Uptime', key: 'uptime', render: (_, n) => uptime(n.stats.uptime_ms) },
+      ]}
+    />
+  )
+}
+
+function fieldsUsage(index: IndexInfo) {
+  if (index.field_count == null) return '–'
+  const limit = index.fields_limit ?? 1000
+  const near = index.field_count >= 0.8 * limit
+  return (
+    <Tooltip title={`${index.field_count} of ${limit} fields allowed (index.mapping.total_fields.limit)`}>
+      <span>
+        {near && <WarningFilled style={{ color: STATUS.warning, marginRight: 4 }} aria-label="close to the limit" />}
+        {index.field_count}
+      </span>
+    </Tooltip>
+  )
+}
+
+export function IndicesTab({ clusterId }: { clusterId: number }) {
+  const [q, setQ] = useState('')
+  const [hidden, setHidden] = useState(false)
+  const indices = useQuery({
+    queryKey: ['indices', clusterId, q, hidden],
+    queryFn: async (): Promise<IndexInfo[]> =>
+      unwrap(
+        await api.GET('/api/clusters/{cluster_id}/indices', {
+          params: { path: { cluster_id: clusterId }, query: { q: q || undefined, include_hidden: hidden } },
+        }),
+      ),
+  })
+  return (
+    <Flex vertical gap={12}>
+      <Flex gap={12} align="center" wrap>
+        <Input.Search allowClear placeholder="Index name contains…" style={{ width: 280 }} onSearch={setQ} />
+        <Flex gap={6} align="center">
+          <Switch size="small" checked={hidden} onChange={setHidden} /> Show hidden and system indices
+        </Flex>
+        <Typography.Text type="secondary">{indices.data ? `${indices.data.length} indices` : ''}</Typography.Text>
+      </Flex>
+      <Table<IndexInfo>
+        rowKey="uuid"
+        size="small"
+        loading={indices.isPending}
+        dataSource={indices.data}
+        pagination={{ pageSize: 50, showSizeChanger: false }}
+        scroll={{ x: 1200 }}
+        columns={[
+          {
+            title: 'Index',
+            dataIndex: 'name',
+            render: (name: string, index) => (
+              <Flex vertical>
+                <Typography.Text>{name}</Typography.Text>
+                {index.data_stream && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    data stream {index.data_stream}
+                  </Typography.Text>
+                )}
+              </Flex>
+            ),
+          },
+          {
+            title: 'Type',
+            key: 'type',
+            render: (_, index) => (
+              <Flex gap={2} wrap>
+                <ModeTag mode={index.index_mode} />
+                <ContentTag content={index.content} />
+              </Flex>
+            ),
+          },
+          { title: 'Health', dataIndex: 'health', render: (h: string, index) => (index.status === 'close' ? <Tag>closed</Tag> : <HealthTag health={h} />) },
+          { title: 'Shards', key: 'shards', render: (_, i) => `${i.primaries ?? '–'} × ${1 + (i.replicas ?? 0)}` },
+          {
+            title: 'Documents',
+            key: 'docs',
+            align: 'right',
+            sorter: (a, b) => (a.top_level_docs ?? a.docs_count ?? 0) - (b.top_level_docs ?? b.docs_count ?? 0),
+            render: (_, i) => count(i.top_level_docs ?? i.docs_count),
+          },
+          {
+            title: 'Size',
+            dataIndex: 'store_bytes',
+            align: 'right',
+            sorter: (a, b) => (a.store_bytes ?? 0) - (b.store_bytes ?? 0),
+            render: (v: number) => bytes(v),
+          },
+          { title: 'Fields', key: 'fields', align: 'right', render: (_, i) => fieldsUsage(i) },
+          {
+            title: 'Lifecycle',
+            key: 'lifecycle',
+            render: (_, i) =>
+              i.lifecycle_error ? (
+                <Tooltip title={i.lifecycle_error}>
+                  <Tag color="error" icon={<WarningFilled />}>
+                    error
+                  </Tag>
+                </Tooltip>
+              ) : i.lifecycle ? (
+                <Typography.Text type="secondary">
+                  {String(i.lifecycle.policy ?? 'data stream lifecycle')}
+                  {i.lifecycle.phase ? ` · ${String(i.lifecycle.phase)}` : ''}
+                </Typography.Text>
+              ) : (
+                <Typography.Text type="secondary">none</Typography.Text>
+              ),
+          },
+          { title: 'Indexing', dataIndex: 'indexing_rate', align: 'right', render: (v: number) => rate(v) },
+          { title: 'Created', dataIndex: 'created_at_es', render: (v: string) => <Tooltip title={dateTime(v)}>{ago(v)}</Tooltip> },
+        ]}
+      />
+    </Flex>
+  )
+}
+
+export function DataStreamsTab({ clusterId }: { clusterId: number }) {
+  const streams = useQuery({
+    queryKey: ['streams', clusterId],
+    queryFn: async (): Promise<DataStreamInfo[]> =>
+      unwrap(await api.GET('/api/clusters/{cluster_id}/data-streams', { params: { path: { cluster_id: clusterId } } })),
+  })
+  return (
+    <Table<DataStreamInfo>
+      rowKey="name"
+      size="middle"
+      loading={streams.isPending}
+      dataSource={streams.data}
+      pagination={false}
+      locale={{ emptyText: 'No data streams on this cluster' }}
+      columns={[
+        {
+          title: 'Data stream',
+          dataIndex: 'name',
+          render: (name: string, ds) => (
+            <Flex vertical>
+              <Typography.Text>{name}</Typography.Text>
+              {ds.ds_type && (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {ds.ds_type} · dataset {ds.dataset} · namespace {ds.namespace}
+                </Typography.Text>
+              )}
+            </Flex>
+          ),
+        },
+        { title: 'Mode', dataIndex: 'index_mode', render: (m: string) => <ModeTag mode={m ?? 'standard'} /> },
+        { title: 'Template', dataIndex: 'template' },
+        {
+          title: 'Lifecycle',
+          key: 'lifecycle',
+          render: (_, ds) =>
+            ds.ilm_policy
+              ? `ILM: ${ds.ilm_policy}`
+              : ds.lifecycle
+                ? `keeps ${String((ds.lifecycle as Record<string, unknown>).data_retention ?? 'forever')}`
+                : 'none',
+        },
+        { title: 'Backing indices', dataIndex: 'backing_count', align: 'right' },
+        { title: 'Size', dataIndex: 'store_bytes', align: 'right', render: (v: number) => bytes(v) },
+        { title: 'Newest document', dataIndex: 'max_timestamp', render: (v: string) => <Tooltip title={dateTime(v)}>{ago(v)}</Tooltip> },
+        { title: 'Health', dataIndex: 'health', render: (h: string) => <HealthTag health={h} /> },
+      ]}
+    />
+  )
+}

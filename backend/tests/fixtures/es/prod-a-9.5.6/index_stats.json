@@ -1,0 +1,283 @@
+{
+ "_all": {
+  "primaries": {
+   "indexing": {
+    "index_total": 15202
+   }
+  },
+  "total": {
+   "search": {
+    "query_time_in_millis": 29,
+    "query_total": 3
+   }
+  }
+ },
+ "indices": {
+  ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 0
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "D3ohkDOrTNWzAH3o6TnTFA"
+  },
+  ".ds-ilm-history-7-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 17
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "zfCAV-MFR7uuwsigT8Frew"
+  },
+  ".ds-logs-elasticsearch.audit-default-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 9433
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 29,
+     "query_total": 3
+    }
+   },
+   "uuid": "ov5DFkf9T127dexICBguDg"
+  },
+  ".ds-logs-payments.api-prod-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 1501
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "3HAli0dwQWGqpkmL9D6vtg"
+  },
+  ".ds-logs-payments.api-prod-2026.11.13-000002": {
+   "primaries": {
+    "indexing": {
+     "index_total": 1500
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "yjU4PGpMSWmjm4VERviWrA"
+  },
+  ".ds-logs-payments.api-prod-2026.11.15-000003": {
+   "primaries": {
+    "indexing": {
+     "index_total": 1
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "OP-dN7POR3iG4xwguQkxdw"
+  },
+  ".ds-metrics-iot.sensors-prod-2026.11.12-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 1800
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "G8pzj39CTTKotmI0eWhkjg"
+  },
+  "app-legacy-2026.11.03": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "YjqI0hWqR_-Xb2r43f8jSA"
+  },
+  "app-legacy-2026.11.04": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "TYmI0fM4TPyZhlDwf9GxIA"
+  },
+  "app-legacy-2026.11.06": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "4CX7mwMNTxeB3wTLL2N4dQ"
+  },
+  "app-legacy-2026.11.07": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "9CGepK5gTn6U80RaBoTs1g"
+  },
+  "app-legacy-2026.11.08": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "FABpLcIeQLevLtAh8uQh4Q"
+  },
+  "app-legacy-2026.11.09": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "9_PgkbBJQ16mogOnkOgVhA"
+  },
+  "app-legacy-2026.11.10": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "X_MNvT2fQlek_Z4NWbojsg"
+  },
+  "app-legacy-2026.11.11": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "jlYf1s2ATQCZvk_CvMe0vw"
+  },
+  "app-legacy-2026.11.12": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "nYwnpGVoTPqIvW0gp-g5fw"
+  },
+  "app-legacy-2026.11.13": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "xgUzdkihQvulsV9249Eyug"
+  },
+  "app-legacy-2026.11.14": {
+   "primaries": {
+    "indexing": {
+     "index_total": 50
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "Hqg6IcQIQKmQ5xMVrJowyQ"
+  },
+  "catalog-products-v1": {
+   "primaries": {
+    "indexing": {
+     "index_total": 400
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "4z3byhQzQhyRLyHrIfou8g"
+  }
+ }
+}

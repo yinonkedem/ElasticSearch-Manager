@@ -46,6 +46,7 @@ echo "==> [4/6] Copying install script, example values and documentation"
 cp "$ROOT/deploy/airgap/install.sh" "$OUT/"
 cp "$ROOT/deploy/airgap/central.example.yaml" "$OUT/values/"
 cp "$ROOT/deploy/airgap/INSTALL.md" "$OUT/docs/"
+mkdir -p "$OUT/es-setup" && cp "$ROOT"/deploy/es-setup/* "$OUT/es-setup/"
 echo "$VERSION" > "$OUT/VERSION"
 
 if [[ -z "${SKIP_SCAN:-}" ]]; then

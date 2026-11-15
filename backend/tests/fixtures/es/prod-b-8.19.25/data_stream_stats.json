@@ -1,0 +1,14 @@
+[
+ {
+  "backing_indices": 1,
+  "data_stream": "ilm-history-7",
+  "maximum_timestamp": 1794478456557,
+  "store_size_bytes": 10018
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": ".logs-deprecation.elasticsearch-default",
+  "maximum_timestamp": 1794478451481,
+  "store_size_bytes": 10537
+ }
+]

@@ -1,0 +1,30 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "action": "rollover",
+  "index": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+  "phase": "hot",
+  "policy": ".deprecation-indexing-ilm-policy",
+  "step": "check-rollover-ready"
+ },
+ ".ds-logs-payments.api-test-2026.11.12-000001": {
+  "action": "complete",
+  "index": ".ds-logs-payments.api-test-2026.11.12-000001",
+  "phase": "hot",
+  "policy": "payments-logs-30d",
+  "step": "complete"
+ },
+ ".ds-logs-payments.api-test-2026.11.13-000002": {
+  "action": "complete",
+  "index": ".ds-logs-payments.api-test-2026.11.13-000002",
+  "phase": "hot",
+  "policy": "payments-logs-30d",
+  "step": "complete"
+ },
+ ".ds-logs-payments.api-test-2026.11.15-000003": {
+  "action": "rollover",
+  "index": ".ds-logs-payments.api-test-2026.11.15-000003",
+  "phase": "hot",
+  "policy": "payments-logs-30d",
+  "step": "check-rollover-ready"
+ }
+}

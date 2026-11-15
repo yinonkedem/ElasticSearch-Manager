@@ -5,11 +5,22 @@ from fastapi import FastAPI, Request
 from starlette.responses import Response
 
 from esm import __version__
-from esm.api.routers import auth, environments, health, system, users
+from esm.api.routers import (
+    admin_inventory,
+    admin_telemetry,
+    auth,
+    catalog,
+    environments,
+    fleet,
+    health,
+    system,
+    users,
+)
 from esm.config import Settings, get_settings
 from esm.db.migrate import head_revision
 from esm.db.session import create_engine, create_sessionmaker
 from esm.logs import configure_logging
+from esm.telemetry.reader import TelemetryReader
 from esm.web import mount_ui
 
 # Everything is served from this origin: no CDNs, no external fonts (the portal runs air-gapped).
@@ -39,9 +50,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = create_engine(settings.database_url)
         app.state.engine = engine
         app.state.sessionmaker = create_sessionmaker(engine)
+        app.state.telemetry = TelemetryReader(settings)
         try:
             yield
         finally:
+            await app.state.telemetry.aclose()
             await engine.dispose()
 
     app = FastAPI(
@@ -68,7 +81,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers.setdefault("Cache-Control", "no-store")
         return response
 
-    for router in (health.router, auth.router, users.router, environments.router, system.router):
+    for router in (
+        health.router,
+        auth.router,
+        users.router,
+        environments.router,
+        system.router,
+        admin_inventory.router,
+        admin_telemetry.router,
+        fleet.router,
+        catalog.router,
+    ):
         app.include_router(router)
     mount_ui(app, settings.static_dir)
     return app

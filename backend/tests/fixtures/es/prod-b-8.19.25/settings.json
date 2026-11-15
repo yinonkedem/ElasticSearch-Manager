@@ -1,0 +1,77 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.codec": "best_compression",
+   "index.creation_date": "1794478456500",
+   "index.hidden": "true",
+   "index.lifecycle.name": ".deprecation-indexing-ilm-policy",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+   "index.query.default_field": [
+    "message"
+   ],
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "plvC3TsATM-D1KxwzySzmw",
+   "index.version.created": "8537000"
+  }
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.creation_date": "1794478461563",
+   "index.hidden": "true",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-ilm-history-7-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "gwFoP796TqmKCQYSDdhRQA",
+   "index.version.created": "8537000"
+  }
+ },
+ "catalog-products-v1": {
+  "settings": {
+   "index.creation_date": "1794478637701",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "catalog-products-v1",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "OsbmznUlQ3G5i91MTJkSEA",
+   "index.version.created": "8537000"
+  }
+ },
+ "kb-articles": {
+  "settings": {
+   "index.creation_date": "1794478638756",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "kb-articles",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "oUjX6f6sSpqX7-iAncX8Cg",
+   "index.version.created": "8537000"
+  }
+ },
+ "orders-prod": {
+  "settings": {
+   "index.creation_date": "1794478636600",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "2",
+   "index.provided_name": "orders-prod",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "pvx01vocQhCYT4tWQO9r3w",
+   "index.version.created": "8537000"
+  }
+ },
+ "tiny-shards": {
+  "settings": {
+   "index.creation_date": "1794478639825",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "12",
+   "index.provided_name": "tiny-shards",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "iFkcXSZFRziialibEv_gzg",
+   "index.version.created": "8537000"
+  }
+ }
+}

@@ -25,3 +25,6 @@ export const ENVIRONMENTS = [
   { id: 2, slug: 'test', name: 'Test', is_production: false, sort_order: 20 },
   { id: 3, slug: 'dev', name: 'Development', is_production: false, sort_order: 30 },
 ]
+
+/** /api/fleet: environments with their clusters (none registered yet). */
+export const FLEET = ENVIRONMENTS.map((env) => ({ ...env, clusters: [] }))

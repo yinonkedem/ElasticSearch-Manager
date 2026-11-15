@@ -1,0 +1,22 @@
+{
+ ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001": {
+  "index": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+  "managed_by_lifecycle": false
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "index": ".ds-ilm-history-7-2026.11.12-000001",
+  "managed_by_lifecycle": true
+ },
+ ".ds-logs-payments.api-test-2026.11.12-000001": {
+  "index": ".ds-logs-payments.api-test-2026.11.12-000001",
+  "managed_by_lifecycle": false
+ },
+ ".ds-logs-payments.api-test-2026.11.13-000002": {
+  "index": ".ds-logs-payments.api-test-2026.11.13-000002",
+  "managed_by_lifecycle": false
+ },
+ ".ds-logs-payments.api-test-2026.11.15-000003": {
+  "index": ".ds-logs-payments.api-test-2026.11.15-000003",
+  "managed_by_lifecycle": false
+ }
+}

@@ -33,3 +33,17 @@ describe('api client', () => {
     expect(errorMessage({ detail }, new Response(null, { status: 422 }))).toBe('Field required; String too short')
   })
 })
+
+describe('chart helpers', () => {
+  it('bridges a single missing sample but keeps real gaps', async () => {
+    const { bridgeShortGaps } = await import('../components/TimeSeriesChart')
+    expect(bridgeShortGaps([1, null, 3])).toEqual([1, 2, 3])
+    expect(bridgeShortGaps([1, null, null, 4])).toEqual([1, null, null, 4])
+    expect(bridgeShortGaps([null, 2, null])).toEqual([null, 2, null])
+  })
+
+  it('formats small rates readably', async () => {
+    const { rate } = await import('../utils/format')
+    expect([rate(0), rate(0.004), rate(0.25), rate(3.21), rate(1500)]).toEqual(['0 /s', '0.004 /s', '0.25 /s', '3.2 /s', '1,500 /s'])
+  })
+})

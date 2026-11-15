@@ -1,0 +1,68 @@
+{
+ ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.codec": "best_compression",
+   "index.creation_date": "1794478456781",
+   "index.hidden": "true",
+   "index.lifecycle.name": ".deprecation-indexing-ilm-policy",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
+   "index.query.default_field": [
+    "message"
+   ],
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "CtbKAMgvRAeKB-rRVtmnxA",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "settings": {
+   "index.auto_expand_replicas": "0-1",
+   "index.creation_date": "1794478461843",
+   "index.hidden": "true",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-ilm-history-7-2026.11.12-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.uuid": "9_Nw6yc8SBCqs52RQEudhQ",
+   "index.version.created": "9111002"
+  }
+ },
+ "broken-ilm-000001": {
+  "settings": {
+   "index.creation_date": "1794478645368",
+   "index.lifecycle.name": "broken-rollover",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "broken-ilm-000001",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "55J448FQT9SYRaSzsW9U_g",
+   "index.version.created": "9111002"
+  }
+ },
+ "events-dynamic": {
+  "settings": {
+   "index.creation_date": "1794478643211",
+   "index.mapping.total_fields.limit": "1000",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "events-dynamic",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "YQK9CaTnRnOtDUuA0nPxNw",
+   "index.version.created": "9111002"
+  }
+ },
+ "user-profiles": {
+  "settings": {
+   "index.creation_date": "1794478644287",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "user-profiles",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "sJle1EbrTtWcGqdCvMJRJQ",
+   "index.version.created": "9111002"
+  }
+ }
+}

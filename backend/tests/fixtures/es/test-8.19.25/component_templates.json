@@ -1,0 +1,3603 @@
+{
+ ".deprecation-indexing-mappings": {
+  "_meta": {
+   "description": "default mappings for Stack deprecation logs index template installed by x-pack",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "dynamic_templates": [
+     {
+      "strings_as_keyword": {
+       "mapping": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "match_mapping_type": "string"
+      }
+     }
+    ],
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream": {
+      "properties": {
+       "dataset": {
+        "type": "constant_keyword"
+       },
+       "namespace": {
+        "type": "constant_keyword"
+       },
+       "type": {
+        "type": "constant_keyword",
+        "value": "logs"
+       }
+      }
+     },
+     "ecs": {
+      "properties": {
+       "version": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     },
+     "host": {
+      "properties": {
+       "ip": {
+        "type": "ip"
+       }
+      }
+     },
+     "message": {
+      "type": "text"
+     }
+    }
+   }
+  },
+  "version": 1
+ },
+ ".deprecation-indexing-settings": {
+  "_meta": {
+   "description": "default settings for Stack deprecation logs index template installed by x-pack",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "auto_expand_replicas": "0-1",
+     "codec": "best_compression",
+     "hidden": "true",
+     "lifecycle": {
+      "name": ".deprecation-indexing-ilm-policy"
+     },
+     "query": {
+      "default_field": [
+       "message"
+      ]
+     }
+    }
+   }
+  },
+  "version": 1
+ },
+ "agentless@mappings": {
+  "_meta": {
+   "description": "default mappings for the agentless index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "properties": {
+     "updated_at": {
+      "format": "strict_date_optional_time||epoch_millis",
+      "type": "date"
+     },
+     "v": {
+      "enabled": false,
+      "type": "object"
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "agentless@settings": {
+  "_meta": {
+   "description": "default settings for the agentless index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "hidden": "true"
+    }
+   }
+  },
+  "version": 18
+ },
+ "apm-10d@lifecycle": {
+  "_meta": {
+   "description": "Data stream lifecycle for 10 days of retention",
+   "managed": true
+  },
+  "template": {
+   "lifecycle": {
+    "data_retention": "10d",
+    "enabled": true
+   }
+  },
+  "version": 32
+ },
+ "apm-180d@lifecycle": {
+  "_meta": {
+   "description": "Data stream lifecycle for 180 days of retention",
+   "managed": true
+  },
+  "template": {
+   "lifecycle": {
+    "data_retention": "180d",
+    "enabled": true
+   }
+  },
+  "version": 32
+ },
+ "apm-390d@lifecycle": {
+  "_meta": {
+   "description": "Data stream lifecycle for 390 days of retention",
+   "managed": true
+  },
+  "template": {
+   "lifecycle": {
+    "data_retention": "390d",
+    "enabled": true
+   }
+  },
+  "version": 32
+ },
+ "apm-90d@lifecycle": {
+  "_meta": {
+   "description": "Data stream lifecycle for 90 days of retention",
+   "managed": true
+  },
+  "template": {
+   "lifecycle": {
+    "data_retention": "90d",
+    "enabled": true
+   }
+  },
+  "version": 32
+ },
+ "apm@mappings": {
+  "_meta": {
+   "description": "Default mappings for all APM data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "dynamic": true,
+    "dynamic_templates": [
+     {
+      "numeric_labels": {
+       "mapping": {
+        "scaling_factor": 1000000,
+        "type": "scaled_float"
+       },
+       "path_match": "numeric_labels.*"
+      }
+     }
+    ],
+    "properties": {
+     "data_stream.dataset": {
+      "type": "constant_keyword"
+     },
+     "data_stream.namespace": {
+      "type": "constant_keyword"
+     },
+     "timestamp": {
+      "properties": {
+       "us": {
+        "type": "long"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "apm@settings": {
+  "_meta": {
+   "description": "Default settings for all APM data streams",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "mapping": {
+      "ignore_malformed": "true",
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     },
+     "sort": {
+      "field": "@timestamp",
+      "order": "desc"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "behavioral_analytics-events-mappings": {
+  "_meta": {
+   "description": "Built-in mapping applied by default to behavioral analytics event data streams.",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "dynamic": "strict",
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream": {
+      "properties": {
+       "dataset": {
+        "type": "keyword"
+       },
+       "namespace": {
+        "type": "keyword"
+       },
+       "type": {
+        "type": "keyword"
+       }
+      }
+     },
+     "document": {
+      "properties": {
+       "id": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "index": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     },
+     "event": {
+      "properties": {
+       "action": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "source": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     },
+     "page": {
+      "properties": {
+       "referrer": {
+        "properties": {
+         "domain": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "extension": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "fragment": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "original": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "path": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "port": {
+          "type": "long"
+         },
+         "query": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "scheme": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         }
+        }
+       },
+       "title": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "url": {
+        "properties": {
+         "domain": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "extension": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "fragment": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "original": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "path": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "port": {
+          "type": "long"
+         },
+         "query": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "scheme": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         }
+        }
+       }
+      }
+     },
+     "search": {
+      "properties": {
+       "filters": {
+        "type": "flattened"
+       },
+       "page": {
+        "properties": {
+         "current": {
+          "type": "integer"
+         },
+         "size": {
+          "type": "integer"
+         }
+        }
+       },
+       "query": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "results": {
+        "properties": {
+         "items": {
+          "enabled": false,
+          "type": "object"
+         },
+         "total_results": {
+          "type": "integer"
+         }
+        }
+       },
+       "search_application": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "sort": {
+        "properties": {
+         "direction": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         }
+        }
+       }
+      }
+     },
+     "session": {
+      "properties": {
+       "id": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "location": {
+        "properties": {
+         "city_name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "continent_name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "country_iso_code": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "country_name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "location": {
+          "type": "geo_point"
+         },
+         "region_iso_code": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "region_name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         }
+        }
+       },
+       "user_agent": {
+        "properties": {
+         "browser": {
+          "properties": {
+           "name": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           },
+           "version": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           }
+          }
+         },
+         "device": {
+          "properties": {
+           "name": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           },
+           "type": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           }
+          }
+         },
+         "os": {
+          "properties": {
+           "full": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           },
+           "name": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           },
+           "version": {
+            "ignore_above": 1024,
+            "type": "keyword"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "tags": {
+      "ignore_above": 1024,
+      "type": "keyword"
+     },
+     "user": {
+      "properties": {
+       "id": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 3
+ },
+ "behavioral_analytics-events-settings": {
+  "_meta": {
+   "description": "Built-in settings applied by default to behavioral analytics event data streams.",
+   "managed": true
+  },
+  "template": {
+   "lifecycle": {
+    "data_retention": "180d",
+    "enabled": true
+   },
+   "settings": {
+    "index": {
+     "auto_expand_replicas": "0-1",
+     "codec": "best_compression",
+     "final_pipeline": "behavioral_analytics-events-final_pipeline",
+     "lifecycle": {
+      "name": "behavioral_analytics-events-default_policy",
+      "prefer_ilm": "false"
+     },
+     "number_of_shards": "1",
+     "sort": {
+      "field": [
+       "session.id",
+       "@timestamp"
+      ],
+      "order": [
+       "asc",
+       "asc"
+      ]
+     }
+    }
+   }
+  },
+  "version": 3
+ },
+ "data-streams-mappings": {
+  "_meta": {
+   "description": "general mapping conventions for data streams",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "dynamic_templates": [
+     {
+      "match_ip": {
+       "mapping": {
+        "type": "ip"
+       },
+       "match": "ip",
+       "match_mapping_type": "string"
+      }
+     },
+     {
+      "match_message": {
+       "mapping": {
+        "type": "match_only_text"
+       },
+       "match": "message",
+       "match_mapping_type": "string"
+      }
+     },
+     {
+      "strings_as_keyword": {
+       "mapping": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "match_mapping_type": "string"
+      }
+     }
+    ],
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream": {
+      "properties": {
+       "dataset": {
+        "type": "constant_keyword"
+       },
+       "namespace": {
+        "type": "constant_keyword"
+       }
+      }
+     },
+     "ecs": {
+      "properties": {
+       "version": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     },
+     "host": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "data-streams@mappings": {
+  "_meta": {
+   "description": "general mapping conventions for data streams",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "dynamic_templates": [
+     {
+      "match_ip": {
+       "mapping": {
+        "type": "ip"
+       },
+       "match": "ip",
+       "match_mapping_type": "string"
+      }
+     },
+     {
+      "match_message": {
+       "mapping": {
+        "type": "match_only_text"
+       },
+       "match": "message",
+       "match_mapping_type": "string"
+      }
+     },
+     {
+      "strings_as_keyword": {
+       "mapping": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "match_mapping_type": "string"
+      }
+     }
+    ],
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream": {
+      "properties": {
+       "dataset": {
+        "type": "constant_keyword"
+       },
+       "namespace": {
+        "type": "constant_keyword"
+       }
+      }
+     },
+     "ecs": {
+      "properties": {
+       "version": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     },
+     "host": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "ecs-tsdb@mappings": {
+  "_meta": {
+   "description": "Default mappings that can be changed by users for\nthe OpenTelemetry metrics index template installed by x-pack\n",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "dynamic_templates": [
+     {
+      "ecs_ip": {
+       "mapping": {
+        "type": "ip"
+       },
+       "match_mapping_type": "string",
+       "path_match": [
+        "ip",
+        "*.ip",
+        "*_ip"
+       ]
+      }
+     },
+     {
+      "all_strings_to_keywords": {
+       "mapping": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "match_mapping_type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "version": 9
+ },
+ "ecs@dynamic_templates": {
+  "_meta": {
+   "description": "dynamic mappings based on ECS, installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "mappings": {
+    "dynamic_templates": [
+     {
+      "ecs_timestamp": {
+       "mapping": {
+        "ignore_malformed": false,
+        "type": "date"
+       },
+       "match": "@timestamp"
+      }
+     },
+     {
+      "ecs_message_match_only_text": {
+       "mapping": {
+        "type": "match_only_text"
+       },
+       "path_match": [
+        "message",
+        "*.message"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_non_indexed_keyword": {
+       "mapping": {
+        "doc_values": false,
+        "index": false,
+        "type": "keyword"
+       },
+       "path_match": [
+        "*event.original"
+       ]
+      }
+     },
+     {
+      "ecs_non_indexed_long": {
+       "mapping": {
+        "doc_values": false,
+        "index": false,
+        "type": "long"
+       },
+       "path_match": [
+        "*.x509.public_key_exponent"
+       ]
+      }
+     },
+     {
+      "ecs_ip": {
+       "mapping": {
+        "type": "ip"
+       },
+       "match_mapping_type": "string",
+       "path_match": [
+        "ip",
+        "*.ip",
+        "*_ip"
+       ]
+      }
+     },
+     {
+      "ecs_wildcard": {
+       "mapping": {
+        "type": "wildcard"
+       },
+       "path_match": [
+        "*.io.text",
+        "*.message_id",
+        "*registry.data.strings",
+        "*url.path"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_path_match_wildcard_and_match_only_text": {
+       "mapping": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "wildcard"
+       },
+       "path_match": [
+        "*.body.content",
+        "*url.full",
+        "*url.original"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_match_wildcard_and_match_only_text": {
+       "mapping": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "wildcard"
+       },
+       "match": [
+        "*command_line",
+        "*stack_trace"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_path_match_keyword_and_match_only_text": {
+       "mapping": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "keyword"
+       },
+       "path_match": [
+        "*.title",
+        "*.executable",
+        "*.name",
+        "*.working_directory",
+        "*.full_name",
+        "*file.path",
+        "*file.target_path",
+        "*os.full",
+        "*email.subject",
+        "*vulnerability.description",
+        "*user_agent.original"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_date": {
+       "mapping": {
+        "type": "date"
+       },
+       "path_match": [
+        "*.timestamp",
+        "*_timestamp",
+        "*.not_after",
+        "*.not_before",
+        "*.accessed",
+        "created",
+        "*.created",
+        "*.installed",
+        "*.creation_date",
+        "*.ctime",
+        "*.mtime",
+        "ingested",
+        "*.ingested",
+        "*.start",
+        "*.end",
+        "*.indicator.first_seen",
+        "*.indicator.last_seen",
+        "*.indicator.modified_at",
+        "*threat.enrichments.matched.occurred"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_path_match_float": {
+       "mapping": {
+        "type": "float"
+       },
+       "path_match": [
+        "*.score.*",
+        "*_score*"
+       ],
+       "path_unmatch": "*.version",
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_usage_double_scaled_float": {
+       "mapping": {
+        "scaling_factor": 1000,
+        "type": "scaled_float"
+       },
+       "match_mapping_type": [
+        "double",
+        "long",
+        "string"
+       ],
+       "path_match": "*.usage"
+      }
+     },
+     {
+      "ecs_geo_point": {
+       "mapping": {
+        "type": "geo_point"
+       },
+       "path_match": [
+        "*.geo.location"
+       ]
+      }
+     },
+     {
+      "ecs_flattened": {
+       "mapping": {
+        "type": "flattened"
+       },
+       "match_mapping_type": "object",
+       "path_match": [
+        "*structured_data",
+        "*exports",
+        "*imports"
+       ]
+      }
+     },
+     {
+      "all_strings_to_keywords": {
+       "mapping": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "match_mapping_type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "version": 5
+ },
+ "ecs@mappings": {
+  "_meta": {
+   "description": "dynamic mappings based on ECS, installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "dynamic_templates": [
+     {
+      "ecs_timestamp": {
+       "mapping": {
+        "ignore_malformed": false,
+        "type": "date"
+       },
+       "match": "@timestamp"
+      }
+     },
+     {
+      "ecs_message_match_only_text": {
+       "mapping": {
+        "type": "match_only_text"
+       },
+       "path_match": [
+        "message",
+        "*.message"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_non_indexed_keyword": {
+       "mapping": {
+        "doc_values": false,
+        "index": false,
+        "type": "keyword"
+       },
+       "path_match": [
+        "*event.original"
+       ]
+      }
+     },
+     {
+      "ecs_non_indexed_long": {
+       "mapping": {
+        "doc_values": false,
+        "index": false,
+        "type": "long"
+       },
+       "path_match": [
+        "*.x509.public_key_exponent"
+       ]
+      }
+     },
+     {
+      "ecs_ip": {
+       "mapping": {
+        "type": "ip"
+       },
+       "match_mapping_type": "string",
+       "path_match": [
+        "ip",
+        "*.ip",
+        "*_ip"
+       ]
+      }
+     },
+     {
+      "ecs_wildcard": {
+       "mapping": {
+        "type": "wildcard"
+       },
+       "path_match": [
+        "*.io.text",
+        "*.message_id",
+        "*registry.data.strings",
+        "*url.path"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_path_match_wildcard_and_match_only_text": {
+       "mapping": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "wildcard"
+       },
+       "path_match": [
+        "*.body.content",
+        "*url.full",
+        "*url.original"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_match_wildcard_and_match_only_text": {
+       "mapping": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "wildcard"
+       },
+       "match": [
+        "*command_line",
+        "*stack_trace"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_path_match_keyword_and_match_only_text": {
+       "mapping": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "keyword"
+       },
+       "path_match": [
+        "*.title",
+        "*.executable",
+        "*.name",
+        "*.working_directory",
+        "*.full_name",
+        "*file.path",
+        "*file.target_path",
+        "*os.full",
+        "*email.subject",
+        "*vulnerability.description",
+        "*user_agent.original"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_date": {
+       "mapping": {
+        "type": "date"
+       },
+       "path_match": [
+        "*.timestamp",
+        "*_timestamp",
+        "*.not_after",
+        "*.not_before",
+        "*.accessed",
+        "created",
+        "*.created",
+        "*.installed",
+        "*.creation_date",
+        "*.ctime",
+        "*.mtime",
+        "ingested",
+        "*.ingested",
+        "*.start",
+        "*.end",
+        "*.indicator.first_seen",
+        "*.indicator.last_seen",
+        "*.indicator.modified_at",
+        "*threat.enrichments.matched.occurred"
+       ],
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_path_match_float": {
+       "mapping": {
+        "type": "float"
+       },
+       "path_match": [
+        "*.score.*",
+        "*_score*"
+       ],
+       "path_unmatch": "*.version",
+       "unmatch_mapping_type": "object"
+      }
+     },
+     {
+      "ecs_usage_double_scaled_float": {
+       "mapping": {
+        "scaling_factor": 1000,
+        "type": "scaled_float"
+       },
+       "match_mapping_type": [
+        "double",
+        "long",
+        "string"
+       ],
+       "path_match": "*.usage"
+      }
+     },
+     {
+      "ecs_geo_point": {
+       "mapping": {
+        "type": "geo_point"
+       },
+       "path_match": [
+        "*.geo.location"
+       ]
+      }
+     },
+     {
+      "ecs_flattened": {
+       "mapping": {
+        "type": "flattened"
+       },
+       "match_mapping_type": "object",
+       "path_match": [
+        "*structured_data",
+        "*exports",
+        "*imports"
+       ]
+      }
+     },
+     {
+      "all_strings_to_keywords": {
+       "mapping": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "match_mapping_type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "version": 18
+ },
+ "elastic-connectors-mappings": {
+  "_meta": {
+   "description": "Built-in mappings applied by default to elastic-connectors indices",
+   "managed": true
+  },
+  "template": {
+   "aliases": {
+    ".elastic-connectors": {}
+   },
+   "mappings": {
+    "_meta": {
+     "pipeline": {
+      "default_extract_binary_content": true,
+      "default_name": "ent-search-generic-ingestion",
+      "default_reduce_whitespace": true,
+      "default_run_ml_inference": true
+     },
+     "version": 3
+    },
+    "dynamic": "false",
+    "properties": {
+     "api_key_id": {
+      "type": "keyword"
+     },
+     "configuration": {
+      "type": "object"
+     },
+     "custom_scheduling": {
+      "type": "object"
+     },
+     "description": {
+      "type": "text"
+     },
+     "error": {
+      "type": "keyword"
+     },
+     "features": {
+      "properties": {
+       "filtering_advanced_config": {
+        "type": "boolean"
+       },
+       "filtering_rules": {
+        "type": "boolean"
+       },
+       "incremental_sync": {
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         }
+        }
+       },
+       "sync_rules": {
+        "properties": {
+         "advanced": {
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           }
+          }
+         },
+         "basic": {
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "filtering": {
+      "properties": {
+       "active": {
+        "properties": {
+         "advanced_snippet": {
+          "properties": {
+           "created_at": {
+            "type": "date"
+           },
+           "updated_at": {
+            "type": "date"
+           },
+           "value": {
+            "type": "object"
+           }
+          }
+         },
+         "rules": {
+          "properties": {
+           "created_at": {
+            "type": "date"
+           },
+           "field": {
+            "type": "keyword"
+           },
+           "id": {
+            "type": "keyword"
+           },
+           "order": {
+            "type": "short"
+           },
+           "policy": {
+            "type": "keyword"
+           },
+           "rule": {
+            "type": "keyword"
+           },
+           "updated_at": {
+            "type": "date"
+           },
+           "value": {
+            "type": "keyword"
+           }
+          }
+         },
+         "validation": {
+          "properties": {
+           "errors": {
+            "properties": {
+             "ids": {
+              "type": "keyword"
+             },
+             "messages": {
+              "type": "text"
+             }
+            }
+           },
+           "state": {
+            "type": "keyword"
+           }
+          }
+         }
+        }
+       },
+       "domain": {
+        "type": "keyword"
+       },
+       "draft": {
+        "properties": {
+         "advanced_snippet": {
+          "properties": {
+           "created_at": {
+            "type": "date"
+           },
+           "updated_at": {
+            "type": "date"
+           },
+           "value": {
+            "type": "object"
+           }
+          }
+         },
+         "rules": {
+          "properties": {
+           "created_at": {
+            "type": "date"
+           },
+           "field": {
+            "type": "keyword"
+           },
+           "id": {
+            "type": "keyword"
+           },
+           "order": {
+            "type": "short"
+           },
+           "policy": {
+            "type": "keyword"
+           },
+           "rule": {
+            "type": "keyword"
+           },
+           "updated_at": {
+            "type": "date"
+           },
+           "value": {
+            "type": "keyword"
+           }
+          }
+         },
+         "validation": {
+          "properties": {
+           "errors": {
+            "properties": {
+             "ids": {
+              "type": "keyword"
+             },
+             "messages": {
+              "type": "text"
+             }
+            }
+           },
+           "state": {
+            "type": "keyword"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "index_name": {
+      "type": "keyword"
+     },
+     "is_native": {
+      "type": "boolean"
+     },
+     "language": {
+      "type": "keyword"
+     },
+     "last_access_control_sync_error": {
+      "type": "keyword"
+     },
+     "last_access_control_sync_scheduled_at": {
+      "type": "date"
+     },
+     "last_access_control_sync_status": {
+      "type": "keyword"
+     },
+     "last_deleted_document_count": {
+      "type": "long"
+     },
+     "last_incremental_sync_scheduled_at": {
+      "type": "date"
+     },
+     "last_indexed_document_count": {
+      "type": "long"
+     },
+     "last_seen": {
+      "type": "date"
+     },
+     "last_sync_error": {
+      "type": "keyword"
+     },
+     "last_sync_scheduled_at": {
+      "type": "date"
+     },
+     "last_sync_status": {
+      "type": "keyword"
+     },
+     "last_synced": {
+      "type": "date"
+     },
+     "name": {
+      "type": "keyword"
+     },
+     "pipeline": {
+      "properties": {
+       "extract_binary_content": {
+        "type": "boolean"
+       },
+       "name": {
+        "type": "keyword"
+       },
+       "reduce_whitespace": {
+        "type": "boolean"
+       },
+       "run_ml_inference": {
+        "type": "boolean"
+       }
+      }
+     },
+     "scheduling": {
+      "properties": {
+       "access_control": {
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "interval": {
+          "type": "text"
+         }
+        }
+       },
+       "full": {
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "interval": {
+          "type": "text"
+         }
+        }
+       },
+       "incremental": {
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "interval": {
+          "type": "text"
+         }
+        }
+       }
+      }
+     },
+     "service_type": {
+      "type": "keyword"
+     },
+     "status": {
+      "type": "keyword"
+     },
+     "sync_cursor": {
+      "type": "object"
+     },
+     "sync_now": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "version": 3
+ },
+ "elastic-connectors-settings": {
+  "_meta": {
+   "description": "Built-in settings applied by default to connector management indices",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "auto_expand_replicas": "0-1",
+     "hidden": "true",
+     "number_of_shards": "1"
+    }
+   }
+  },
+  "version": 3
+ },
+ "elastic-connectors-sync-jobs-mappings": {
+  "_meta": {
+   "description": "Built-in mappings applied by default to elastic-connectors indices",
+   "managed": true
+  },
+  "template": {
+   "aliases": {
+    ".elastic-connectors-sync-jobs": {}
+   },
+   "mappings": {
+    "_meta": {
+     "version": 3
+    },
+    "dynamic": "false",
+    "properties": {
+     "cancelation_requested_at": {
+      "type": "date"
+     },
+     "canceled_at": {
+      "type": "date"
+     },
+     "completed_at": {
+      "type": "date"
+     },
+     "connector": {
+      "properties": {
+       "configuration": {
+        "type": "object"
+       },
+       "filtering": {
+        "properties": {
+         "advanced_snippet": {
+          "properties": {
+           "created_at": {
+            "type": "date"
+           },
+           "updated_at": {
+            "type": "date"
+           },
+           "value": {
+            "type": "object"
+           }
+          }
+         },
+         "domain": {
+          "type": "keyword"
+         },
+         "rules": {
+          "properties": {
+           "created_at": {
+            "type": "date"
+           },
+           "field": {
+            "type": "keyword"
+           },
+           "id": {
+            "type": "keyword"
+           },
+           "order": {
+            "type": "short"
+           },
+           "policy": {
+            "type": "keyword"
+           },
+           "rule": {
+            "type": "keyword"
+           },
+           "updated_at": {
+            "type": "date"
+           },
+           "value": {
+            "type": "keyword"
+           }
+          }
+         },
+         "warnings": {
+          "properties": {
+           "ids": {
+            "type": "keyword"
+           },
+           "messages": {
+            "type": "text"
+           }
+          }
+         }
+        }
+       },
+       "id": {
+        "type": "keyword"
+       },
+       "index_name": {
+        "type": "keyword"
+       },
+       "language": {
+        "type": "keyword"
+       },
+       "pipeline": {
+        "properties": {
+         "extract_binary_content": {
+          "type": "boolean"
+         },
+         "name": {
+          "type": "keyword"
+         },
+         "reduce_whitespace": {
+          "type": "boolean"
+         },
+         "run_ml_inference": {
+          "type": "boolean"
+         }
+        }
+       },
+       "service_type": {
+        "type": "keyword"
+       },
+       "sync_cursor": {
+        "type": "object"
+       }
+      }
+     },
+     "created_at": {
+      "type": "date"
+     },
+     "deleted_document_count": {
+      "type": "integer"
+     },
+     "error": {
+      "type": "keyword"
+     },
+     "indexed_document_count": {
+      "type": "integer"
+     },
+     "indexed_document_volume": {
+      "type": "integer"
+     },
+     "job_type": {
+      "type": "keyword"
+     },
+     "last_seen": {
+      "type": "date"
+     },
+     "metadata": {
+      "type": "object"
+     },
+     "started_at": {
+      "type": "date"
+     },
+     "status": {
+      "type": "keyword"
+     },
+     "total_document_count": {
+      "type": "integer"
+     },
+     "trigger_method": {
+      "type": "keyword"
+     },
+     "worker_hostname": {
+      "type": "keyword"
+     }
+    }
+   }
+  },
+  "version": 3
+ },
+ "elastic-connectors-sync-jobs-settings": {
+  "_meta": {
+   "description": "Built-in settings applied by default to connector management indices",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "auto_expand_replicas": "0-1",
+     "hidden": "true",
+     "number_of_shards": "1"
+    }
+   }
+  },
+  "version": 3
+ },
+ "kibana-reporting@settings": {
+  "_meta": {
+   "description": "default kibana reporting settings installed by elasticsearch",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "auto_expand_replicas": "0-1",
+     "number_of_shards": "1"
+    }
+   }
+  },
+  "version": 18
+ },
+ "logs-apm.app-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for logs-apm.app if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "logs-apm.app_logs-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "logs-apm.error-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for logs-apm.error if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "logs-apm.error_logs-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "logs-apm.error@mappings": {
+  "_meta": {
+   "description": "Default mappings for logs-apm.error-* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "error.custom": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "error.exception.attributes": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "error.exception.stacktrace": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "error.grouping_name": {
+      "script": "def logMessage = params['_source'].error?.log?.message;\nif (logMessage != null && logMessage != \"\") {\n  emit(logMessage);\n  return;\n}\ndef exception = params['_source'].error?.exception;\nif (exception != null && exception.isEmpty() == false) {\n  def exceptionMessage = exception instanceof Map ? exception?.message : exception[0]?.message;\n  if (exceptionMessage instanceof List) {\n    exceptionMessage = exceptionMessage[0]\n  }\n  if (exceptionMessage != null && exceptionMessage != \"\") {\n    emit(exceptionMessage);\n  }\n}\n",
+      "type": "keyword"
+     },
+     "error.log.stacktrace": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "http.request.body": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "http.request.cookies": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "http.request.headers": {
+      "type": "flattened"
+     },
+     "http.response.headers": {
+      "type": "flattened"
+     },
+     "log.level": {
+      "type": "keyword"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "logs-apm@settings": {
+  "_meta": {
+   "description": "Default settings for logs-apm.* data streams",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "mode": "standard"
+    }
+   }
+  },
+  "version": 32
+ },
+ "logs-mappings": {
+  "_meta": {
+   "description": "default mappings for the logs index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream.dataset": {
+      "type": "constant_keyword"
+     },
+     "data_stream.namespace": {
+      "type": "constant_keyword"
+     },
+     "data_stream.type": {
+      "type": "constant_keyword",
+      "value": "logs"
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "logs-otel@mappings": {
+  "_meta": {
+   "description": "Default mappings for OpenTelemetry logs index template installed by x-pack",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "attributes": {
+      "dynamic": true,
+      "priority": 20,
+      "properties": {
+       "exception.message": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "exception.stacktrace": {
+        "fields": {
+         "text": {
+          "type": "match_only_text"
+         }
+        },
+        "type": "wildcard"
+       },
+       "exception.type": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      },
+      "type": "passthrough"
+     },
+     "body": {
+      "properties": {
+       "structured": {
+        "type": "flattened"
+       },
+       "text": {
+        "type": "match_only_text"
+       }
+      },
+      "type": "object"
+     },
+     "data_stream.type": {
+      "type": "constant_keyword",
+      "value": "logs"
+     },
+     "error.exception.message": {
+      "path": "attributes.exception.message",
+      "type": "alias"
+     },
+     "error.exception.type": {
+      "path": "attributes.exception.type",
+      "type": "alias"
+     },
+     "error.stack_trace": {
+      "path": "attributes.exception.stacktrace",
+      "type": "alias"
+     },
+     "event_name": {
+      "type": "keyword"
+     },
+     "log.level": {
+      "path": "severity_text",
+      "type": "alias"
+     },
+     "message": {
+      "path": "body.text",
+      "type": "alias"
+     },
+     "observed_timestamp": {
+      "type": "date_nanos"
+     },
+     "severity_number": {
+      "type": "byte"
+     },
+     "severity_text": {
+      "type": "keyword"
+     },
+     "span.id": {
+      "path": "span_id",
+      "type": "alias"
+     },
+     "span_id": {
+      "type": "keyword"
+     },
+     "trace.id": {
+      "path": "trace_id",
+      "type": "alias"
+     },
+     "trace_id": {
+      "type": "keyword"
+     }
+    }
+   },
+   "settings": {
+    "index": {
+     "mode": "logsdb",
+     "sort": {
+      "field": [
+       "resource.attributes.host.name",
+       "@timestamp"
+      ],
+      "order": [
+       "asc",
+       "desc"
+      ]
+     }
+    }
+   }
+  },
+  "version": 9
+ },
+ "logs-settings": {
+  "_meta": {
+   "description": "default settings for the logs index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "default_pipeline": "logs@default-pipeline",
+     "lifecycle": {
+      "name": "logs"
+     },
+     "mapping": {
+      "ignore_malformed": "true",
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "logs@custom": {
+  "template": {
+   "settings": {
+    "index": {
+     "number_of_replicas": "0"
+    }
+   }
+  }
+ },
+ "logs@mappings": {
+  "_meta": {
+   "description": "default mappings for the logs index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream.dataset": {
+      "type": "constant_keyword"
+     },
+     "data_stream.namespace": {
+      "type": "constant_keyword"
+     },
+     "data_stream.type": {
+      "type": "constant_keyword",
+      "value": "logs"
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "logs@settings": {
+  "_meta": {
+   "description": "default settings for the logs index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "default_pipeline": "logs@default-pipeline",
+     "lifecycle": {
+      "name": "logs"
+     },
+     "mapping": {
+      "ignore_malformed": "true",
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "metrics-apm.app-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.app if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.app_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.internal-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.internal if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.internal_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_destination.10m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_destination.10m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_destination_10m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_destination.1m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_destination.1m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_destination_1m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_destination.60m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_destination.60m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_destination_60m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_destination@mappings": {
+  "_meta": {
+   "description": "Default mappings for metrics-apm.service_destination.* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "event.success_count": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     },
+     "metricset.name": {
+      "type": "constant_keyword",
+      "value": "service_destination"
+     },
+     "transaction.duration.histogram": {
+      "type": "histogram"
+     },
+     "transaction.duration.summary": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_summary.10m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_summary.10m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_summary_10m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_summary.1m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_summary.1m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_summary_1m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_summary.60m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_summary.60m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_summary_60m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_summary@mappings": {
+  "_meta": {
+   "description": "Default mappings for metrics-apm.service_summary.* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "event.success_count": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     },
+     "metricset.name": {
+      "type": "constant_keyword",
+      "value": "service_summary"
+     },
+     "transaction.duration.histogram": {
+      "type": "histogram"
+     },
+     "transaction.duration.summary": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_transaction.10m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_transaction.10m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_transaction_10m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_transaction.1m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_transaction.1m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_transaction_1m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_transaction.60m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.service_transaction.60m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.service_transaction_60m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.service_transaction@mappings": {
+  "_meta": {
+   "description": "Default mappings for metrics-apm.service_transaction.* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "event.success_count": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     },
+     "metricset.name": {
+      "type": "constant_keyword",
+      "value": "service_transaction"
+     },
+     "transaction.duration.histogram": {
+      "type": "histogram"
+     },
+     "transaction.duration.summary": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.transaction.10m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.transaction.10m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.transaction_10m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.transaction.1m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.transaction.1m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.transaction_1m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.transaction.60m-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for metrics-apm.transaction.60m if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics-apm.transaction_60m_metrics-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm.transaction@mappings": {
+  "_meta": {
+   "description": "Default mappings for metrics-apm.transaction.* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "event.success_count": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     },
+     "metricset.name": {
+      "type": "constant_keyword",
+      "value": "transaction"
+     },
+     "transaction.duration.histogram": {
+      "type": "histogram"
+     },
+     "transaction.duration.summary": {
+      "default_metric": "sum",
+      "metrics": [
+       "sum",
+       "value_count"
+      ],
+      "type": "aggregate_metric_double"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm@mappings": {
+  "_meta": {
+   "description": "Default mappings for metrics-apm.* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "processor.event": {
+      "type": "constant_keyword",
+      "value": "metric"
+     },
+     "system.process.cpu.start_time": {
+      "type": "date"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-apm@settings": {
+  "_meta": {
+   "description": "Default settings for metrics-apm.* data streams",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "mapping": {
+      "ignore_malformed": "false",
+      "source": {
+       "mode": "synthetic"
+      }
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "metrics-mappings": {
+  "_meta": {
+   "description": "default mappings for the metrics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "mappings": {
+    "dynamic_templates": [
+     {
+      "long_metrics": {
+       "mapping": {
+        "index": false,
+        "type": "long"
+       },
+       "match_mapping_type": "long"
+      }
+     },
+     {
+      "float_metrics": {
+       "mapping": {
+        "index": false,
+        "type": "float"
+       },
+       "match_mapping_type": "double"
+      }
+     },
+     {
+      "double_metrics": {
+       "mapping": {
+        "index": false,
+        "type": "double"
+       }
+      }
+     },
+     {
+      "histogram_metrics": {
+       "mapping": {
+        "type": "histogram"
+       }
+      }
+     },
+     {
+      "summary_metrics": {
+       "mapping": {
+        "default_metric": "value_count",
+        "metrics": [
+         "sum",
+         "value_count"
+        ],
+        "type": "aggregate_metric_double"
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data_stream": {
+      "properties": {
+       "type": {
+        "type": "constant_keyword",
+        "value": "metrics"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "metrics-otel@mappings": {
+  "_meta": {
+   "description": "Default mappings for the OpenTelemetry metrics index template installed by x-pack",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "dynamic_templates": [
+     {
+      "histogram": {
+       "mapping": {
+        "type": "histogram"
+       }
+      }
+     },
+     {
+      "counter_long": {
+       "mapping": {
+        "time_series_metric": "counter",
+        "type": "long"
+       }
+      }
+     },
+     {
+      "gauge_long": {
+       "mapping": {
+        "time_series_metric": "gauge",
+        "type": "long"
+       }
+      }
+     },
+     {
+      "counter_double": {
+       "mapping": {
+        "time_series_metric": "counter",
+        "type": "double"
+       }
+      }
+     },
+     {
+      "gauge_double": {
+       "mapping": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     {
+      "summary": {
+       "mapping": {
+        "default_metric": "value_count",
+        "metrics": [
+         "sum",
+         "value_count"
+        ],
+        "type": "aggregate_metric_double"
+       }
+      }
+     },
+     {
+      "summary_minmax": {
+       "mapping": {
+        "default_metric": "value_count",
+        "metrics": [
+         "sum",
+         "value_count",
+         "min",
+         "max"
+        ],
+        "type": "aggregate_metric_double"
+       }
+      }
+     }
+    ],
+    "properties": {
+     "_metric_names_hash": {
+      "time_series_dimension": true,
+      "type": "keyword"
+     },
+     "metrics": {
+      "dynamic": true,
+      "priority": 10,
+      "type": "passthrough"
+     },
+     "start_timestamp": {
+      "type": "date_nanos"
+     },
+     "unit": {
+      "ignore_above": 1024,
+      "time_series_dimension": true,
+      "type": "keyword"
+     }
+    }
+   },
+   "settings": {
+    "index": {
+     "mapping": {
+      "ignore_malformed": "true",
+      "total_fields": {
+       "limit": "10000"
+      }
+     }
+    }
+   }
+  },
+  "version": 9
+ },
+ "metrics-settings": {
+  "_meta": {
+   "description": "default settings for the metrics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "lifecycle": {
+      "name": "metrics"
+     },
+     "mapping": {
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "metrics-tsdb-settings": {
+  "_meta": {
+   "description": "default settings for the metrics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics"
+     },
+     "mapping": {
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "metrics@mappings": {
+  "_meta": {
+   "description": "default mappings for the metrics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "dynamic_templates": [
+     {
+      "long_metrics": {
+       "mapping": {
+        "index": false,
+        "type": "long"
+       },
+       "match_mapping_type": "long"
+      }
+     },
+     {
+      "float_metrics": {
+       "mapping": {
+        "index": false,
+        "type": "float"
+       },
+       "match_mapping_type": "double"
+      }
+     },
+     {
+      "double_metrics": {
+       "mapping": {
+        "index": false,
+        "type": "double"
+       }
+      }
+     },
+     {
+      "histogram_metrics": {
+       "mapping": {
+        "type": "histogram"
+       }
+      }
+     },
+     {
+      "summary_metrics": {
+       "mapping": {
+        "default_metric": "value_count",
+        "metrics": [
+         "sum",
+         "value_count"
+        ],
+        "type": "aggregate_metric_double"
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data_stream": {
+      "properties": {
+       "type": {
+        "type": "constant_keyword",
+        "value": "metrics"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "metrics@settings": {
+  "_meta": {
+   "description": "default settings for the metrics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "lifecycle": {
+      "name": "metrics"
+     },
+     "mapping": {
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "metrics@tsdb-settings": {
+  "_meta": {
+   "description": "default settings for the metrics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "metrics"
+     },
+     "mapping": {
+      "total_fields": {
+       "ignore_dynamic_beyond_limit": "true"
+      }
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "otel@mappings": {
+  "_meta": {
+   "description": "Default mappings for all OpenTelemetry data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "dynamic": false,
+    "dynamic_templates": [
+     {
+      "complex_attributes": {
+       "mapping": {
+        "type": "flattened"
+       },
+       "match_mapping_type": "object",
+       "path_match": [
+        "resource.attributes.*",
+        "scope.attributes.*",
+        "attributes.*"
+       ]
+      }
+     }
+    ],
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "attributes": {
+      "dynamic": true,
+      "priority": 20,
+      "time_series_dimension": true,
+      "type": "passthrough"
+     },
+     "data_stream.dataset": {
+      "type": "constant_keyword"
+     },
+     "data_stream.namespace": {
+      "type": "constant_keyword"
+     },
+     "data_stream.type": {
+      "type": "constant_keyword"
+     },
+     "dropped_attributes_count": {
+      "type": "long"
+     },
+     "event.dataset": {
+      "path": "data_stream.dataset",
+      "type": "alias"
+     },
+     "resource": {
+      "properties": {
+       "attributes": {
+        "dynamic": true,
+        "priority": 40,
+        "time_series_dimension": true,
+        "type": "passthrough"
+       },
+       "dropped_attributes_count": {
+        "type": "long"
+       },
+       "schema_url": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       }
+      }
+     },
+     "scope": {
+      "properties": {
+       "attributes": {
+        "dynamic": true,
+        "priority": 30,
+        "time_series_dimension": true,
+        "type": "passthrough"
+       },
+       "dropped_attributes_count": {
+        "type": "long"
+       },
+       "name": {
+        "ignore_above": 1024,
+        "time_series_dimension": true,
+        "type": "keyword"
+       },
+       "schema_url": {
+        "ignore_above": 1024,
+        "type": "keyword"
+       },
+       "version": {
+        "type": "version"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 9
+ },
+ "payments-logs@mappings": {
+  "template": {
+   "mappings": {
+    "_meta": {
+     "managed_by": "esm",
+     "project": "payments",
+     "request_id": "REQ-2026-0001"
+    },
+    "dynamic": "false",
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "event": {
+      "properties": {
+       "duration": {
+        "type": "long"
+       }
+      }
+     },
+     "http": {
+      "properties": {
+       "request": {
+        "properties": {
+         "method": {
+          "type": "keyword"
+         }
+        }
+       },
+       "response": {
+        "properties": {
+         "status_code": {
+          "type": "long"
+         }
+        }
+       }
+      }
+     },
+     "log": {
+      "properties": {
+       "level": {
+        "type": "keyword"
+       }
+      }
+     },
+     "message": {
+      "type": "match_only_text"
+     },
+     "service": {
+      "properties": {
+       "name": {
+        "type": "keyword"
+       }
+      }
+     },
+     "trace": {
+      "properties": {
+       "id": {
+        "type": "keyword"
+       }
+      }
+     },
+     "url": {
+      "properties": {
+       "path": {
+        "type": "keyword"
+       }
+      }
+     },
+     "user": {
+      "properties": {
+       "id": {
+        "type": "keyword"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "payments-logs@settings": {
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "payments-logs-30d"
+     },
+     "mode": "logsdb",
+     "number_of_replicas": "0"
+    }
+   }
+  }
+ },
+ "semconv-resource-to-ecs@mappings": {
+  "_meta": {
+   "description": "Aliases from OpenTelemetry SemConv resource attribute fields to ECS (and some non-ECS) fields",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "cloud.service.name": {
+      "path": "resource.attributes.cloud.platform",
+      "type": "alias"
+     },
+     "container.image.tag": {
+      "path": "resource.attributes.container.image.tags",
+      "type": "alias"
+     },
+     "host.architecture": {
+      "path": "resource.attributes.host.arch",
+      "type": "alias"
+     },
+     "host.os.full": {
+      "path": "resource.attributes.os.description",
+      "type": "alias"
+     },
+     "host.os.name": {
+      "path": "resource.attributes.os.name",
+      "type": "alias"
+     },
+     "host.os.platform": {
+      "path": "resource.attributes.os.type",
+      "type": "alias"
+     },
+     "host.os.version": {
+      "path": "resource.attributes.os.version",
+      "type": "alias"
+     },
+     "kubernetes.container.name": {
+      "path": "resource.attributes.k8s.container.name",
+      "type": "alias"
+     },
+     "kubernetes.cronjob.name": {
+      "path": "resource.attributes.k8s.cronjob.name",
+      "type": "alias"
+     },
+     "kubernetes.daemonset.name": {
+      "path": "resource.attributes.k8s.daemonset.name",
+      "type": "alias"
+     },
+     "kubernetes.deployment.name": {
+      "path": "resource.attributes.k8s.deployment.name",
+      "type": "alias"
+     },
+     "kubernetes.job.name": {
+      "path": "resource.attributes.k8s.job.name",
+      "type": "alias"
+     },
+     "kubernetes.namespace": {
+      "path": "resource.attributes.k8s.namespace.name",
+      "type": "alias"
+     },
+     "kubernetes.node.hostname": {
+      "path": "resource.attributes.k8s.node.hostname",
+      "type": "alias"
+     },
+     "kubernetes.node.name": {
+      "path": "resource.attributes.k8s.node.name",
+      "type": "alias"
+     },
+     "kubernetes.node.uid": {
+      "path": "resource.attributes.k8s.node.uid",
+      "type": "alias"
+     },
+     "kubernetes.pod.name": {
+      "path": "resource.attributes.k8s.pod.name",
+      "type": "alias"
+     },
+     "kubernetes.pod.uid": {
+      "path": "resource.attributes.k8s.pod.uid",
+      "type": "alias"
+     },
+     "kubernetes.replicaset.name": {
+      "path": "resource.attributes.k8s.replicaset.name",
+      "type": "alias"
+     },
+     "kubernetes.statefulset.name": {
+      "path": "resource.attributes.k8s.statefulset.name",
+      "type": "alias"
+     },
+     "process.executable": {
+      "path": "resource.attributes.process.executable.path",
+      "type": "alias"
+     },
+     "resource": {
+      "properties": {
+       "attributes": {
+        "dynamic": true,
+        "priority": 40,
+        "properties": {
+         "cloud.platform": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "container.image.tags": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "deployment.environment": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "host.arch": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "host.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.container.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.cronjob.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.daemonset.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.deployment.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.job.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.namespace.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.node.hostname": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.node.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.node.uid": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.pod.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.pod.uid": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.replicaset.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "k8s.statefulset.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "os.description": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "os.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "os.type": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "os.version": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "process.executable.path": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "process.runtime.name": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "process.runtime.version": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "service.instance.id": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         },
+         "telemetry.sdk.language": {
+          "ignore_above": 1024,
+          "type": "keyword"
+         }
+        },
+        "time_series_dimension": true,
+        "type": "passthrough"
+       }
+      }
+     },
+     "service.environment": {
+      "path": "resource.attributes.deployment.environment",
+      "type": "alias"
+     },
+     "service.language.name": {
+      "path": "resource.attributes.telemetry.sdk.language",
+      "type": "alias"
+     },
+     "service.node.name": {
+      "path": "resource.attributes.service.instance.id",
+      "type": "alias"
+     },
+     "service.runtime.name": {
+      "path": "resource.attributes.process.runtime.name",
+      "type": "alias"
+     },
+     "service.runtime.version": {
+      "path": "resource.attributes.process.runtime.version",
+      "type": "alias"
+     }
+    }
+   }
+  },
+  "version": 9
+ },
+ "synthetics-mappings": {
+  "_meta": {
+   "description": "default mappings for the synthetics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "mappings": {
+    "properties": {
+     "data_stream": {
+      "properties": {
+       "type": {
+        "type": "constant_keyword",
+        "value": "synthetics"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "synthetics-settings": {
+  "_meta": {
+   "description": "default settings for the synthetics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": true,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "lifecycle": {
+      "name": "synthetics"
+     }
+    }
+   }
+  },
+  "version": 5
+ },
+ "synthetics@mappings": {
+  "_meta": {
+   "description": "default mappings for the synthetics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "properties": {
+     "data_stream": {
+      "properties": {
+       "type": {
+        "type": "constant_keyword",
+        "value": "synthetics"
+       }
+      }
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "synthetics@settings": {
+  "_meta": {
+   "description": "default settings for the synthetics index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "lifecycle": {
+      "name": "synthetics"
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "traces-apm-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for traces-apm if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "traces-apm.traces-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "traces-apm.rum-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for traces-apm.rum if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "traces-apm.rum_traces-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "traces-apm.rum@mappings": {
+  "_meta": {
+   "description": "Default mappings for traces-apm.rum-* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "transaction.experience.cls": {
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     },
+     "transaction.experience.fid": {
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     },
+     "transaction.experience.longtask.count": {
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     },
+     "transaction.experience.longtask.max": {
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     },
+     "transaction.experience.longtask.sum": {
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     },
+     "transaction.experience.tbt": {
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "traces-apm.sampled-fallback@ilm": {
+  "_meta": {
+   "description": "Fallback to ILM policy for traces-apm.sampled if data stream lifecycle not defined",
+   "managed": true
+  },
+  "template": {
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "traces-apm.sampled_traces-default_policy"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "traces-apm@mappings": {
+  "_meta": {
+   "description": "Default mappings for traces-apm* data streams",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "event.success_count": {
+      "index": false,
+      "type": "byte"
+     },
+     "http.request.body": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "http.request.cookies": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "http.request.headers": {
+      "type": "flattened"
+     },
+     "http.response.decoded_body_size": {
+      "index": false,
+      "type": "long"
+     },
+     "http.response.encoded_body_size": {
+      "index": false,
+      "type": "long"
+     },
+     "http.response.headers": {
+      "type": "flattened"
+     },
+     "http.response.transfer_size": {
+      "index": false,
+      "type": "long"
+     },
+     "processor.event": {
+      "type": "keyword"
+     },
+     "span.duration.us": {
+      "meta": {
+       "unit": "micros"
+      },
+      "type": "long"
+     },
+     "span.representative_count": {
+      "index": false,
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     },
+     "span.stacktrace": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "transaction.custom": {
+      "dynamic": false,
+      "type": "object"
+     },
+     "transaction.duration.us": {
+      "meta": {
+       "unit": "micros"
+      },
+      "type": "long"
+     },
+     "transaction.profiler_stack_trace_ids": {
+      "type": "counted_keyword"
+     },
+     "transaction.representative_count": {
+      "index": false,
+      "scaling_factor": 1000,
+      "type": "scaled_float"
+     }
+    }
+   }
+  },
+  "version": 32
+ },
+ "traces-otel@mappings": {
+  "_meta": {
+   "description": "Default mappings for OpenTelemetry traces",
+   "managed": true
+  },
+  "template": {
+   "mappings": {
+    "properties": {
+     "dropped_events_count": {
+      "type": "long"
+     },
+     "dropped_links_count": {
+      "type": "long"
+     },
+     "duration": {
+      "meta": {
+       "unit": "nanos"
+      },
+      "type": "long"
+     },
+     "kind": {
+      "type": "keyword"
+     },
+     "links": {
+      "properties": {
+       "attributes": {
+        "dynamic": true,
+        "subobjects": false,
+        "type": "object"
+       },
+       "dropped_attributes_count": {
+        "type": "long"
+       },
+       "span_id": {
+        "type": "keyword"
+       },
+       "trace_id": {
+        "type": "keyword"
+       },
+       "trace_state": {
+        "type": "keyword"
+       }
+      },
+      "synthetic_source_keep": "arrays"
+     },
+     "name": {
+      "type": "keyword"
+     },
+     "parent.id": {
+      "path": "parent_span_id",
+      "type": "alias"
+     },
+     "parent_span_id": {
+      "type": "keyword"
+     },
+     "span.id": {
+      "path": "span_id",
+      "type": "alias"
+     },
+     "span.name": {
+      "path": "name",
+      "type": "alias"
+     },
+     "span_id": {
+      "type": "keyword"
+     },
+     "status": {
+      "properties": {
+       "code": {
+        "type": "keyword"
+       },
+       "message": {
+        "type": "keyword"
+       }
+      }
+     },
+     "trace.id": {
+      "path": "trace_id",
+      "type": "alias"
+     },
+     "trace_id": {
+      "type": "keyword"
+     },
+     "trace_state": {
+      "type": "keyword"
+     }
+    }
+   },
+   "settings": {
+    "index": {
+     "mode": "logsdb",
+     "sort": {
+      "field": [
+       "resource.attributes.host.name",
+       "@timestamp"
+      ]
+     }
+    }
+   }
+  },
+  "version": 9
+ },
+ "traces@mappings": {
+  "_meta": {
+   "description": "default mappings for the traces index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "mappings": {
+    "date_detection": false,
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "data_stream.dataset": {
+      "type": "constant_keyword"
+     },
+     "data_stream.namespace": {
+      "type": "constant_keyword"
+     },
+     "data_stream.type": {
+      "type": "constant_keyword",
+      "value": "traces"
+     }
+    }
+   }
+  },
+  "version": 18
+ },
+ "traces@settings": {
+  "_meta": {
+   "description": "default settings for the traces index template installed by x-pack",
+   "managed": true
+  },
+  "deprecated": false,
+  "template": {
+   "settings": {
+    "index": {
+     "codec": "best_compression",
+     "lifecycle": {
+      "name": "traces@lifecycle"
+     },
+     "mapping": {
+      "ignore_malformed": "true"
+     }
+    }
+   }
+  },
+  "version": 18
+ }
+}

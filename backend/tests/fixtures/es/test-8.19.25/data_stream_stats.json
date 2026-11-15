@@ -1,0 +1,20 @@
+[
+ {
+  "backing_indices": 3,
+  "data_stream": "logs-payments.api-test",
+  "maximum_timestamp": 1794729010131,
+  "store_size_bytes": 65496
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "ilm-history-7",
+  "maximum_timestamp": 1794567608808,
+  "store_size_bytes": 42215
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": ".logs-deprecation.elasticsearch-default",
+  "maximum_timestamp": 1794478451441,
+  "store_size_bytes": 10505
+ }
+]

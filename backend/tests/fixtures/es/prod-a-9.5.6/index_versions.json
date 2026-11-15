@@ -1,0 +1,242 @@
+{
+ ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "D3ohkDOrTNWzAH3o6TnTFA"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-ilm-history-7-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "zfCAV-MFR7uuwsigT8Frew"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-logs-elasticsearch.audit-default-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 10,
+  "settings": {
+   "index": {
+    "uuid": "ov5DFkf9T127dexICBguDg"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-logs-payments.api-prod-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "3HAli0dwQWGqpkmL9D6vtg"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-logs-payments.api-prod-2026.11.13-000002": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "yjU4PGpMSWmjm4VERviWrA"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-logs-payments.api-prod-2026.11.15-000003": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "OP-dN7POR3iG4xwguQkxdw"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ ".ds-metrics-iot.sensors-prod-2026.11.12-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "G8pzj39CTTKotmI0eWhkjg"
+   }
+  },
+  "settings_version": 61,
+  "state": "open",
+  "system": false
+ },
+ ".security-7": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "QP3Anw6-SCKlZA88Pfe4dg"
+   }
+  },
+  "settings_version": 2,
+  "state": "open",
+  "system": true
+ },
+ "app-legacy-2026.11.03": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "YjqI0hWqR_-Xb2r43f8jSA"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.04": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "TYmI0fM4TPyZhlDwf9GxIA"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.06": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "4CX7mwMNTxeB3wTLL2N4dQ"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.07": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "9CGepK5gTn6U80RaBoTs1g"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.08": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "FABpLcIeQLevLtAh8uQh4Q"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.09": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "9_PgkbBJQ16mogOnkOgVhA"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.10": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "X_MNvT2fQlek_Z4NWbojsg"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.11": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "jlYf1s2ATQCZvk_CvMe0vw"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.12": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "nYwnpGVoTPqIvW0gp-g5fw"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.13": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "xgUzdkihQvulsV9249Eyug"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "app-legacy-2026.11.14": {
+  "aliases_version": 1,
+  "mapping_version": 2,
+  "settings": {
+   "index": {
+    "uuid": "Hqg6IcQIQKmQ5xMVrJowyQ"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "catalog-products-v1": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "uuid": "4z3byhQzQhyRLyHrIfou8g"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ }
+}

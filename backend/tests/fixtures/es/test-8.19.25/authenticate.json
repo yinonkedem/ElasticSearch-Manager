@@ -1,0 +1,19 @@
+{
+ "authentication_realm": {
+  "name": "default_native",
+  "type": "native"
+ },
+ "authentication_type": "realm",
+ "email": null,
+ "enabled": true,
+ "full_name": "ES Manager (read-only)",
+ "lookup_realm": {
+  "name": "default_native",
+  "type": "native"
+ },
+ "metadata": {},
+ "roles": [
+  "esm_monitor"
+ ],
+ "username": "esm-monitor"
+}

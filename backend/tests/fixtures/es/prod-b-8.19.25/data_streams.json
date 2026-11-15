@@ -1,0 +1,82 @@
+[
+ {
+  "_meta": {
+   "description": "default template for Stack deprecation logs index template installed by x-pack",
+   "managed": true
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": true,
+  "ilm_policy": ".deprecation-indexing-ilm-policy",
+  "index_mode": "standard",
+  "indices": [
+   {
+    "ilm_policy": ".deprecation-indexing-ilm-policy",
+    "index_mode": "standard",
+    "index_name": ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    "index_uuid": "plvC3TsATM-D1KxwzySzmw",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "name": ".logs-deprecation.elasticsearch-default",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": ".deprecation-indexing-template",
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
+   "description": "index template for ILM history indices",
+   "managed": true
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": true,
+  "index_mode": "standard",
+  "indices": [
+   {
+    "index_mode": "standard",
+    "index_name": ".ds-ilm-history-7-2026.11.12-000001",
+    "index_uuid": "gwFoP796TqmKCQYSDdhRQA",
+    "managed_by": "Data stream lifecycle",
+    "prefer_ilm": true
+   }
+  ],
+  "lifecycle": {
+   "data_retention": "90d",
+   "effective_retention": "90d",
+   "enabled": true,
+   "retention_determined_by": "data_stream_configuration"
+  },
+  "name": "ilm-history-7",
+  "next_generation_managed_by": "Data stream lifecycle",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "ilm-history-7",
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ }
+]

@@ -1,0 +1,44 @@
+{
+ "health": {
+  "label": "Cluster health, nodes and disk",
+  "needs": "cluster: monitor",
+  "ok": true,
+  "reason": null
+ },
+ "ilm": {
+  "label": "Lifecycle policies (ILM)",
+  "needs": "cluster: read_ilm",
+  "ok": true,
+  "reason": null
+ },
+ "indices": {
+  "label": "Indices, mappings, settings and data streams",
+  "needs": "cluster: monitor; indices '*': monitor, view_index_metadata",
+  "ok": true,
+  "reason": null
+ },
+ "pipelines": {
+  "label": "Ingest pipelines",
+  "needs": "cluster: read_pipeline",
+  "ok": true,
+  "reason": null
+ },
+ "security": {
+  "label": "Users, roles and API keys",
+  "needs": "cluster: read_security",
+  "ok": true,
+  "reason": null
+ },
+ "snapshots": {
+  "label": "Snapshot repositories and SLM policies",
+  "needs": "cluster: monitor_snapshot, read_slm",
+  "ok": true,
+  "reason": null
+ },
+ "templates": {
+  "label": "Index and component templates",
+  "needs": "cluster: monitor",
+  "ok": true,
+  "reason": null
+ }
+}

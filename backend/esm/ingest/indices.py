@@ -1,0 +1,595 @@
+"""Indices, data streams, mappings, lifecycle and families."""
+
+import re
+from collections import Counter
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+
+from esm.catalog import families, inventory, mappings
+from esm.catalog.classify import content_profile, parse_data_stream_name
+from esm.catalog.mappings import Field
+from esm.db.models import EsDataStream, EsFamily, EsIndex, EsObject, MappingBlob, MappingField
+from esm.ingest.context import IngestContext, from_millis, to_int
+
+BACKING_INDEX = re.compile(r"^\.ds-(?P<stream>.+)-\d{4}\.\d{2}\.\d{2}-\d{6}$")
+# Settings that change by themselves (lifecycle bookkeeping); not reported as changes.
+QUIET_SETTINGS = frozenset(
+    {
+        "index.version.created",
+        "index.creation_date",
+        "index.time_series.end_time",
+        "index.routing.allocation.include._tier_preference",
+    }
+)
+DEFAULT_FIELDS_LIMIT = 1000
+
+
+def _is_backing(name: str) -> bool:
+    return bool(BACKING_INDEX.match(name))
+
+
+async def _all_indices(ctx: IngestContext) -> dict[str, EsIndex]:
+    """Every row of the cluster by uuid, including soft-deleted ones (an index may reappear)."""
+    rows = await ctx.db.scalars(select(EsIndex).where(EsIndex.cluster_id == ctx.cluster.id))
+    return {row.uuid: row for row in rows}
+
+
+def _rate(new: Any, old: Any, seconds: float) -> float | None:
+    if new is None or old is None or new < old or seconds <= 0:
+        return None
+    return round(float(new - old) / seconds, 3)
+
+
+# ---------------------------------------------------------------- sizes, documents and rates (every 5 min)
+async def apply_indices(ctx: IngestContext, item: dict[str, Any]) -> None:
+    every = await _all_indices(ctx)
+    rows = {uuid: row for uuid, row in every.items() if row.deleted_at is None}
+    stats = {v.get("uuid"): v for v in (item.get("stats", {}).get("indices") or {}).values()}
+    collected = float(item.get("collected_at") or ctx.now.timestamp())
+    top_level = item.get("top_level_counts", {})
+    known = ctx.baseline_done("indices")
+    seen: set[str] = set()
+
+    for cat in item.get("cat", []):
+        uuid, name = cat.get("uuid"), cat.get("index")
+        if not uuid or not name:
+            continue
+        seen.add(uuid)
+        row = rows.get(uuid)
+        if row is None and uuid in every:  # same index (same uuid) visible again: not a new index
+            row = every[uuid]
+            row.deleted_at = None
+            rows[uuid] = row
+        elif row is None:
+            row = EsIndex(cluster_id=ctx.cluster.id, uuid=uuid, name=name)
+            ctx.db.add(row)
+            rows[uuid] = row
+            if known and not _is_backing(name) and not name.startswith("."):
+                ctx.event(
+                    "index.created",
+                    "index",
+                    name,
+                    f"Index {name} created",
+                    details={"primaries": to_int(cat.get("pri")), "replicas": to_int(cat.get("rep"))},
+                )
+        elif known and row.status and cat.get("status") and cat.get("status") != row.status:
+            closed = cat.get("status") == "close"
+            ctx.event(
+                "index.closed" if closed else "index.opened",
+                "index",
+                name,
+                f"Index {name} {'closed' if closed else 'opened'}",
+                severity="warning" if closed else "info",
+                family_key=row.family_key,
+            )
+        row.name = name
+        row.health = cat.get("health")
+        row.status = cat.get("status")
+        row.primaries = to_int(cat.get("pri"))
+        row.replicas = to_int(cat.get("rep"))
+        row.docs_count = to_int(cat.get("docs.count"))
+        row.docs_deleted = to_int(cat.get("docs.deleted"))
+        row.store_bytes = to_int(cat.get("store.size"))
+        row.pri_store_bytes = to_int(cat.get("pri.store.size"))
+        row.created_at_es = from_millis(cat.get("creation.date"))
+        row.last_seen_at = ctx.now
+        if name in top_level:
+            row.top_level_docs = top_level[name]
+
+        s = stats.get(uuid)
+        if s:
+            indexing_total = ((s.get("primaries") or {}).get("indexing") or {}).get("index_total")
+            search = (s.get("total") or {}).get("search") or {}
+            query_total, query_ms = search.get("query_total"), search.get("query_time_in_millis")
+            previous = row.counters or {}
+            seconds = collected - float(previous.get("ts", 0))
+            if previous and 0 < seconds < 3 * 3600:
+                row.indexing_rate = _rate(indexing_total, previous.get("indexing_total"), seconds)
+                row.search_rate = _rate(query_total, previous.get("query_total"), seconds)
+                queries = (query_total or 0) - (previous.get("query_total") or 0)
+                row.query_latency_ms = (
+                    round(((query_ms or 0) - (previous.get("query_ms") or 0)) / queries, 2)
+                    if queries > 0
+                    else None
+                )
+            row.counters = {
+                "ts": collected,
+                "indexing_total": indexing_total,
+                "query_total": query_total,
+                "query_ms": query_ms,
+            }
+
+    for uuid, row in rows.items():
+        if uuid not in seen:
+            row.deleted_at = ctx.now
+            if known and not _is_backing(row.name) and not row.name.startswith("."):
+                ctx.event(
+                    "index.deleted",
+                    "index",
+                    row.name,
+                    f"Index {row.name} deleted",
+                    severity="warning",
+                    details={"docs": row.docs_count, "store_bytes": row.store_bytes},
+                    family_key=row.family_key,
+                )
+    ctx.mark_baseline("indices")
+
+    live = [row for row in rows.values() if row.deleted_at is None]
+    hidden_streams = set(
+        await ctx.db.scalars(
+            select(EsDataStream.name).where(
+                EsDataStream.cluster_id == ctx.cluster.id, EsDataStream.hidden | EsDataStream.system
+            )
+        )
+    )
+
+    def is_user_data(row: EsIndex) -> bool:
+        # Data stream backing indices (.ds-*) are hidden by design but hold the stream's data.
+        backing = BACKING_INDEX.match(row.name)
+        if backing:
+            stream = backing["stream"]
+            return not stream.startswith(".") and stream not in hidden_streams
+        return not (row.system or row.hidden or row.name.startswith("."))
+
+    user = [row for row in live if is_user_data(row)]
+    summary = {
+        "count": len(user),
+        "total": len(live),
+        "closed": sum(1 for row in live if row.status == "close"),
+        "docs": sum(row.top_level_docs or row.docs_count or 0 for row in user),
+        "store_bytes": sum(row.store_bytes or 0 for row in live),
+        "pri_store_bytes": sum(row.pri_store_bytes or 0 for row in live),
+        "shards": sum((row.primaries or 0) * (1 + (row.replicas or 0)) for row in live),
+        "indexing_rate": round(sum(row.indexing_rate or 0 for row in live), 2),
+        "search_rate": round(sum(row.search_rate or 0 for row in live), 2),
+    }
+    ctx.summary("indices", {**(ctx.state.summary or {}).get("indices", {}), **summary})
+    ctx.mark_reachable()
+    ctx.metric(
+        "cluster-metrics",
+        {
+            "docs": {"count": summary["docs"]},
+            "store": {"bytes": summary["store_bytes"], "primary_bytes": summary["pri_store_bytes"]},
+            "indexing": {"rate": summary["indexing_rate"]},
+            "search": {"rate": summary["search_rate"]},
+        },
+    )
+    await refresh_families(ctx, live, write_metrics=True)
+
+
+# ---------------------------------------------------------------- mappings, settings, streams (every 10 min)
+async def _store_mapping(ctx: IngestContext, mapping: dict[str, Any]) -> tuple[str, list[Field]]:
+    digest = mappings.mapping_hash(mapping)
+    fields = mappings.flatten(mapping)
+    if await ctx.db.scalar(select(MappingBlob.hash).where(MappingBlob.hash == digest)) is None:
+        # Several clusters may store the same mapping at the same moment: ignore the loser's insert.
+        await ctx.db.execute(
+            insert(MappingBlob)
+            .values(hash=digest, body=mapping, field_count=len(fields))
+            .on_conflict_do_nothing()
+        )
+        if fields:
+            await ctx.db.execute(
+                insert(MappingField).on_conflict_do_nothing(),
+                [
+                    {"hash": digest, "path": f.path[:512], "type": f.type[:64], "params": f.params}
+                    for f in fields
+                ],
+            )
+    return digest, fields
+
+
+async def _fields_by_hash(ctx: IngestContext, hashes: set[str]) -> dict[str, list[Field]]:
+    out: dict[str, list[Field]] = {h: [] for h in hashes}
+    if not hashes:
+        return out
+    rows = await ctx.db.execute(
+        select(MappingField.hash, MappingField.path, MappingField.type, MappingField.params).where(
+            MappingField.hash.in_(hashes)
+        )
+    )
+    for digest, path, ftype, params in rows:
+        out[digest].append(Field(path, ftype, params or {}))
+    return out
+
+
+def _settings_changes(old: dict[str, Any], new: dict[str, Any]) -> list[dict[str, Any]]:
+    keys = (set(old) | set(new)) - QUIET_SETTINGS
+    return [
+        {"setting": k, "from": old.get(k), "to": new.get(k)} for k in sorted(keys) if old.get(k) != new.get(k)
+    ]
+
+
+async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
+    known = ctx.baseline_done("metadata")
+    by_uuid = await _all_indices(ctx)
+    membership = inventory.data_stream_membership(item.get("data_streams", []))
+    aliases = inventory.aliases_by_index(item.get("aliases", []))
+
+    for name, meta in item.get("versions", {}).items():
+        uuid = meta.get("settings", {}).get("index", {}).get("uuid")
+        if not uuid:
+            continue
+        row = by_uuid.get(uuid)
+        if meta.get("system") and (row is None or row.deleted_at is not None):
+            continue  # Elastic's own system indices (.security-7, ...) are not tracked
+        if row is None:  # created since the last sizes run
+            row = EsIndex(cluster_id=ctx.cluster.id, uuid=uuid, name=name, status=meta.get("state"))
+            ctx.db.add(row)
+            by_uuid[uuid] = row
+        row.deleted_at = None
+        row.name = name
+        row.system = bool(meta.get("system"))
+        row.data_stream = membership.get(name)
+        if meta.get("state"):
+            row.status = meta["state"]
+        tracked = row.mapping_version is not None  # we knew this index before this run
+
+        new_aliases = aliases.get(name, [])
+        old_names = {a["alias"] for a in row.aliases or []}
+        new_names = {a["alias"] for a in new_aliases}
+        if known and tracked and old_names != new_names:
+            for alias in sorted(new_names - old_names):
+                ctx.event(
+                    "alias.added",
+                    "alias",
+                    alias,
+                    f"Alias {alias} now points to {name}",
+                    details={"index": name},
+                    family_key=row.family_key,
+                )
+            for alias in sorted(old_names - new_names):
+                ctx.event(
+                    "alias.removed",
+                    "alias",
+                    alias,
+                    f"Alias {alias} removed from {name}",
+                    details={"index": name},
+                    family_key=row.family_key,
+                )
+        row.aliases = new_aliases
+
+        flat = (item.get("settings", {}).get(name) or {}).get("settings")
+        if flat is not None:
+            selected = inventory.selected_settings(flat)
+            if known and tracked:
+                changes = _settings_changes(row.settings or {}, selected)
+                if changes:
+                    keys = ", ".join(c["setting"].removeprefix("index.") for c in changes[:5])
+                    ctx.event(
+                        "index.settings_changed",
+                        "index",
+                        name,
+                        f"Settings of {name} changed: {keys}",
+                        details={"changes": changes},
+                        family_key=row.family_key,
+                    )
+            row.settings = selected
+            row.hidden = inventory.is_hidden(flat)
+            row.index_mode = str(flat.get("index.mode", "standard"))
+            row.fields_limit = to_int(flat.get("index.mapping.total_fields.limit")) or DEFAULT_FIELDS_LIMIT
+
+        mapping = (item.get("mappings", {}).get(name) or {}).get("mappings")
+        if mapping is not None:
+            digest, fields = await _store_mapping(ctx, mapping)
+            if digest != row.mapping_hash:
+                if known and tracked and row.mapping_hash:
+                    old = await ctx.db.get(MappingBlob, row.mapping_hash)
+                    change = mappings.diff(old.body if old else None, mapping)
+                    if not change.empty:
+                        ctx.event(
+                            "index.mapping_changed",
+                            "index",
+                            name,
+                            f"Mapping of {name} changed: {change.summary()}",
+                            severity="warning" if change.retyped or change.removed else "info",
+                            details=change.as_dict(),
+                            family_key=row.family_key,
+                        )
+                row.mapping_hash = digest
+            row.field_count = len(fields)
+            row.has_nested = any(f.type == "nested" for f in fields)
+        row.mapping_version = meta.get("mapping_version")
+        row.settings_version = meta.get("settings_version")
+        row.aliases_version = meta.get("aliases_version")
+
+    await _apply_data_streams(ctx, item, known)
+    if item.get("ilm") is not None or item.get("dsl") is not None:
+        _apply_lifecycle(ctx, list(by_uuid.values()), item.get("ilm") or {}, item.get("dsl") or {}, known)
+
+    rows = [row for row in by_uuid.values() if row.deleted_at is None]
+    field_map = await _fields_by_hash(ctx, {row.mapping_hash for row in rows if row.mapping_hash})
+    for row in rows:
+        parsed = parse_data_stream_name(row.data_stream) if row.data_stream else None
+        row.ds_type = parsed.type if parsed else None
+        if row.mapping_hash:
+            row.content = content_profile(
+                field_map.get(row.mapping_hash, []), row.index_mode or "standard", row.ds_type
+            )
+
+    templates = await ctx.db.scalars(
+        select(EsObject).where(
+            EsObject.cluster_id == ctx.cluster.id,
+            EsObject.kind.in_(("index_template", "legacy_template")),
+            EsObject.deleted_at.is_(None),
+        )
+    )
+    composable: dict[str, Any] = {}
+    legacy: dict[str, Any] = {}
+    for template in templates:
+        (composable if template.kind == "index_template" else legacy)[template.name] = template.body
+    refs = [
+        families.IndexRef(
+            name=row.name,
+            uuid=row.uuid,
+            data_stream=row.data_stream,
+            aliases=tuple(a["alias"] for a in row.aliases or []),
+            hidden=row.hidden,
+            system=row.system,
+        )
+        for row in rows
+    ]
+    assigned = families.derive(
+        refs,
+        inventory.template_refs(composable, legacy),
+        inventory.data_stream_refs(item.get("data_streams", [])),
+    )
+    for row in rows:
+        row.family_key = assigned[row.uuid].key
+    ctx.mark_baseline("metadata")
+    await refresh_families(ctx, rows, definitions={f.key: f for f in assigned.values()}, field_map=field_map)
+
+
+async def _apply_data_streams(ctx: IngestContext, item: dict[str, Any], known: bool) -> None:
+    existing = {
+        ds.name: ds
+        for ds in await ctx.db.scalars(select(EsDataStream).where(EsDataStream.cluster_id == ctx.cluster.id))
+    }
+    stats = {s.get("data_stream"): s for s in item.get("data_stream_stats", [])}
+    seen: set[str] = set()
+    for ds in item.get("data_streams", []):
+        name = ds["name"]
+        seen.add(name)
+        row = existing.get(name)
+        hidden = bool(ds.get("hidden") or ds.get("system") or name.startswith("."))
+        generation = ds.get("generation")
+        if row is None or row.deleted_at is not None:
+            if row is None:
+                row = EsDataStream(cluster_id=ctx.cluster.id, name=name)
+                ctx.db.add(row)
+            row.deleted_at = None
+            if known and not hidden:
+                ctx.event(
+                    "data_stream.created",
+                    "data_stream",
+                    name,
+                    f"Data stream {name} created",
+                    details={"template": ds.get("template")},
+                    family_key=f"ds:{name}",
+                )
+        elif known and not hidden and row.generation and generation and generation > row.generation:
+            ctx.event(
+                "data_stream.rollover",
+                "data_stream",
+                name,
+                f"Data stream {name} rolled over (generation {generation})",
+                family_key=f"ds:{name}",
+            )
+        parsed = parse_data_stream_name(name)
+        backing = ds.get("indices", [])
+        row.ds_type = parsed.type if parsed else None
+        row.dataset = parsed.dataset if parsed else None
+        row.namespace = parsed.namespace if parsed else None
+        row.template = ds.get("template")
+        row.ilm_policy = ds.get("ilm_policy")
+        row.lifecycle = ds.get("lifecycle")
+        row.managed_by = ds.get("next_generation_managed_by")
+        row.index_mode = ds.get("index_mode") or (backing[-1].get("index_mode") if backing else None)
+        row.generation = generation
+        row.backing_count = len(backing)
+        row.write_index = backing[-1].get("index_name") if backing else None
+        row.health = str(ds.get("status", "")).lower() or None
+        row.hidden = bool(ds.get("hidden"))
+        row.system = bool(ds.get("system"))
+        row.meta = ds.get("_meta")
+        stat = stats.get(name, {})
+        row.store_bytes = stat.get("store_size_bytes")
+        row.max_timestamp = from_millis(stat.get("maximum_timestamp"))
+        row.last_seen_at = ctx.now
+    for name, row in existing.items():
+        if name not in seen and row.deleted_at is None:
+            row.deleted_at = ctx.now
+            if known and not (row.hidden or row.system or name.startswith(".")):
+                ctx.event(
+                    "data_stream.deleted",
+                    "data_stream",
+                    name,
+                    f"Data stream {name} deleted",
+                    severity="warning",
+                    family_key=f"ds:{name}",
+                )
+
+
+# ILM retries some failed steps automatically: between retries the index is not in step ERROR and the
+# error text is gone, yet it is stuck. A retry loop of this length counts as an error.
+STUCK_RETRIES = 3
+
+
+def lifecycle_state(
+    explain: dict[str, Any] | None, dsl: dict[str, Any] | None, previous_error: str | None
+) -> tuple[dict[str, Any] | None, str | None]:
+    """(state, error) of one index from ILM explain or data stream lifecycle explain."""
+    if explain:
+        state = {
+            "manager": "ilm",
+            "policy": explain.get("policy"),
+            "phase": explain.get("phase"),
+            "action": explain.get("action"),
+            "step": explain.get("step"),
+            "failed_step": explain.get("failed_step"),
+        }
+        retries = int(explain.get("failed_step_retry_count") or 0)
+        retrying = bool(explain.get("is_auto_retryable_error")) and retries >= STUCK_RETRIES
+        if explain.get("step") != "ERROR" and not retrying:
+            return state, None
+        reason = (explain.get("step_info") or {}).get("reason")
+        if not reason and previous_error:
+            reason = previous_error.split(" (retried ")[0]
+        reason = reason or f"step {explain.get('failed_step') or '?'} keeps failing"
+        return state, f"{reason} (retried {retries} times)" if retries else reason
+    if dsl and dsl.get("managed_by_lifecycle"):
+        return {"manager": "data_stream_lifecycle"}, dsl.get("error")
+    return None, None
+
+
+def _apply_lifecycle(
+    ctx: IngestContext, rows: list[EsIndex], ilm: dict[str, Any], dsl: dict[str, Any], known: bool
+) -> None:
+    for row in rows:
+        state, error = lifecycle_state(ilm.get(row.name), dsl.get(row.name), row.lifecycle_error)
+        if known and error and not row.lifecycle_error:
+            ctx.event(
+                "index.lifecycle_error",
+                "index",
+                row.name,
+                f"Lifecycle error on {row.name}: {error}",
+                severity="warning",
+                details=state or {},
+                family_key=row.family_key,
+            )
+        elif known and row.lifecycle_error and not error:
+            ctx.event(
+                "index.lifecycle_recovered",
+                "index",
+                row.name,
+                f"Lifecycle of {row.name} is healthy again",
+                family_key=row.family_key,
+            )
+        row.lifecycle = state
+        row.lifecycle_error = error[:1000] if error else None
+
+
+# ---------------------------------------------------------------- families
+def _dominant(values: list[str | None]) -> str | None:
+    present = [v for v in values if v]
+    return Counter(present).most_common(1)[0][0] if present else None
+
+
+async def refresh_families(
+    ctx: IngestContext,
+    rows: list[EsIndex],
+    *,
+    definitions: dict[str, families.Family] | None = None,
+    field_map: dict[str, list[Field]] | None = None,
+    write_metrics: bool = False,
+) -> None:
+    """Recompute every family's totals from its member indices (and record family telemetry)."""
+    groups: dict[str, list[EsIndex]] = {}
+    for row in rows:
+        if row.family_key:
+            groups.setdefault(row.family_key, []).append(row)
+    existing = {
+        fam.key: fam
+        for fam in await ctx.db.scalars(select(EsFamily).where(EsFamily.cluster_id == ctx.cluster.id))
+    }
+    for key, members in groups.items():
+        fam = existing.get(key)
+        definition = (definitions or {}).get(key)
+        if fam is None:
+            if definition is None:
+                continue  # not classified yet: the metadata run will create it
+            fam = EsFamily(
+                cluster_id=ctx.cluster.id,
+                key=key,
+                name=definition.name,
+                kind=definition.kind,
+                pattern=definition.pattern,
+            )
+            ctx.db.add(fam)
+        if definition:
+            fam.name, fam.kind, fam.pattern, fam.template = (
+                definition.name,
+                definition.kind,
+                definition.pattern,
+                definition.template,
+            )
+        newest = max(members, key=lambda r: r.created_at_es.timestamp() if r.created_at_es else 0)
+        created = [r.created_at_es for r in members if r.created_at_es]
+        hashes = {r.mapping_hash for r in members if r.mapping_hash}
+        fam.index_count = len(members)
+        fam.docs_count = sum(r.top_level_docs or r.docs_count or 0 for r in members)
+        fam.store_bytes = sum(r.store_bytes or 0 for r in members)
+        fam.pri_store_bytes = sum(r.pri_store_bytes or 0 for r in members)
+        fam.shards = sum((r.primaries or 0) * (1 + (r.replicas or 0)) for r in members)
+        fam.index_mode = _dominant([r.index_mode for r in members])
+        fam.content = _dominant([r.content for r in members])
+        fam.ds_type = _dominant([r.ds_type for r in members])
+        fam.newest_index = newest.name
+        fam.oldest_created_at = min(created) if created else None
+        fam.newest_created_at = max(created) if created else None
+        fam.lifecycle_policy = _dominant([(r.lifecycle or {}).get("policy") for r in members])
+        fam.lifecycle_errors = sum(1 for r in members if r.lifecycle_error)
+        fam.mapping_variants = len(hashes)
+        fam.max_field_count = max((r.field_count or 0 for r in members), default=None)
+        fam.indexing_rate = round(sum(r.indexing_rate or 0 for r in members), 3)
+        fam.search_rate = round(sum(r.search_rate or 0 for r in members), 3)
+        fam.hidden = fam.kind == "system"
+        if field_map is not None:
+            fam.type_conflicts = _conflicts(members, field_map) if len(hashes) > 1 else {}
+        fam.updated_at = ctx.now
+        fam.deleted_at = None
+        if write_metrics and not fam.hidden:
+            ctx.metric(
+                "family-metrics",
+                {
+                    "family": {"key": key, "name": fam.name},
+                    "docs": {"count": fam.docs_count},
+                    "store": {"bytes": fam.store_bytes, "primary_bytes": fam.pri_store_bytes},
+                    "indexing": {"rate": fam.indexing_rate},
+                    "search": {"rate": fam.search_rate},
+                    "indices": {"count": fam.index_count},
+                },
+            )
+    for key, fam in existing.items():
+        if key not in groups and fam.deleted_at is None:
+            fam.deleted_at = ctx.now
+
+
+def _conflicts(members: list[EsIndex], field_map: dict[str, list[Field]]) -> dict[str, Any]:
+    """Fields typed differently across the family: {path: {type: [up to 10 index names]}}."""
+    by_hash: dict[str, list[str]] = {}
+    for row in members:
+        if row.mapping_hash:
+            by_hash.setdefault(row.mapping_hash, []).append(row.name)
+    types: dict[str, dict[str, list[str]]] = {}
+    for digest, names in by_hash.items():
+        for f in field_map.get(digest, []):
+            if f.is_leaf:
+                types.setdefault(f.path, {}).setdefault(f.type, []).extend(names)
+    return {
+        path: {t: sorted(names)[:10] for t, names in by_type.items()}
+        for path, by_type in types.items()
+        if len(by_type) > 1
+    }

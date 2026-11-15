@@ -1,0 +1,372 @@
+"""Read-only views of clusters: fleet overview, cluster detail, nodes, indices, objects, charts."""
+
+from datetime import datetime
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, Query, Request, status
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+
+from esm.api.deps import DbSession, ViewerUser
+from esm.db.models import Cluster, ClusterState, Environment, EsDataStream, EsIndex, EsNode, EsObject
+from esm.ingest.objects import LABELS
+from esm.telemetry.reader import CLUSTER_SERIES
+
+router = APIRouter(prefix="/api", tags=["fleet"])
+
+RangeName = Literal["1h", "6h", "24h", "7d", "30d", "90d"]
+
+
+class ClusterCard(BaseModel):
+    id: int
+    slug: str
+    name: str
+    environment: str
+    collector: str
+    enabled: bool
+    status: str
+    status_message: str | None
+    health: str | None
+    version: str | None
+    license_type: str | None
+    license_expires_at: datetime | None
+    last_seen_at: datetime | None
+    tls_mode: str
+    nodes: int | None = None
+    data_nodes: int | None = None
+    active_shards: int | None = None
+    unassigned_shards: int | None = None
+    pending_tasks: int | None = None
+    indices: int | None = None
+    docs: int | None = None
+    store_bytes: int | None = None
+    disk_pct_max: float | None = None
+    heap_pct_max: float | None = None
+    cpu_pct_max: float | None = None
+    indexing_rate: float | None = None
+    search_rate: float | None = None
+
+
+class EnvironmentFleet(BaseModel):
+    id: int
+    slug: str
+    name: str
+    is_production: bool
+    clusters: list[ClusterCard]
+
+
+def card(cluster: Cluster, state: ClusterState | None) -> ClusterCard:
+    summary = state.summary if state else {}
+    health, nodes, indices = summary.get("health", {}), summary.get("nodes", {}), summary.get("indices", {})
+    return ClusterCard(
+        id=cluster.id,
+        slug=cluster.slug,
+        name=cluster.name,
+        environment=cluster.environment.slug,
+        collector=cluster.collector.name,
+        enabled=cluster.enabled,
+        status=cluster.status,
+        status_message=cluster.status_message,
+        health=cluster.health,
+        version=cluster.version,
+        license_type=cluster.license_type,
+        license_expires_at=cluster.license_expires_at,
+        last_seen_at=cluster.last_seen_at,
+        tls_mode=cluster.tls_mode,
+        nodes=health.get("nodes"),
+        data_nodes=health.get("data_nodes"),
+        active_shards=health.get("active_shards"),
+        unassigned_shards=health.get("unassigned_shards"),
+        pending_tasks=health.get("pending_tasks"),
+        indices=indices.get("count"),
+        docs=indices.get("docs"),
+        store_bytes=indices.get("store_bytes"),
+        disk_pct_max=nodes.get("disk_pct_max"),
+        heap_pct_max=nodes.get("heap_pct_max"),
+        cpu_pct_max=nodes.get("cpu_pct_max"),
+        indexing_rate=indices.get("indexing_rate"),
+        search_rate=indices.get("search_rate"),
+    )
+
+
+async def get_cluster_or_404(db: DbSession, cluster_id: int) -> Cluster:
+    cluster = await db.get(Cluster, cluster_id)
+    if cluster is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cluster not found")
+    return cluster
+
+
+@router.get("/fleet")
+async def fleet(db: DbSession, _: ViewerUser) -> list[EnvironmentFleet]:
+    envs = list(await db.scalars(select(Environment).order_by(Environment.sort_order, Environment.name)))
+    clusters = list(await db.scalars(select(Cluster).order_by(Cluster.name)))
+    states = {s.cluster_id: s for s in await db.scalars(select(ClusterState))}
+    return [
+        EnvironmentFleet(
+            id=env.id,
+            slug=env.slug,
+            name=env.name,
+            is_production=env.is_production,
+            clusters=[card(c, states.get(c.id)) for c in clusters if c.environment_id == env.id],
+        )
+        for env in envs
+    ]
+
+
+class ClusterDetail(ClusterCard):
+    hosts: list[str]
+    kibana_url: str | None
+    es_cluster_name: str | None
+    cluster_uuid: str | None
+    capabilities: dict[str, Any]
+    summary: dict[str, Any]
+    jobs: dict[str, Any]
+
+
+@router.get("/clusters/{cluster_id}")
+async def cluster_detail(cluster_id: int, db: DbSession, _: ViewerUser) -> ClusterDetail:
+    cluster = await get_cluster_or_404(db, cluster_id)
+    state = await db.get(ClusterState, cluster_id)
+    return ClusterDetail(
+        **card(cluster, state).model_dump(),
+        hosts=cluster.hosts,
+        kibana_url=cluster.kibana_url,
+        es_cluster_name=cluster.es_cluster_name,
+        cluster_uuid=cluster.cluster_uuid,
+        capabilities=cluster.capabilities or {},
+        summary=state.summary if state else {},
+        jobs=state.jobs if state else {},
+    )
+
+
+class NodeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    node_id: str
+    name: str
+    host: str | None
+    ip: str | None
+    version: str | None
+    roles: list[str]
+    tier: str
+    os: str | None
+    jvm_version: str | None
+    cpu_count: int | None
+    heap_max_bytes: int | None
+    stats: dict[str, Any]
+    attributes: dict[str, Any]
+    last_seen_at: datetime | None
+    left_at: datetime | None
+
+
+TIER_ORDER = ("data_hot", "data_warm", "data_cold", "data_frozen", "data_content", "data")
+
+
+def node_tier(roles: list[str]) -> str:
+    if "data" in roles:  # the generic data role holds every tier
+        return "data (all tiers)"
+    for role in TIER_ORDER:
+        if role in roles:
+            return role.removeprefix("data_") if role != "data" else "data"
+    if "master" in roles:
+        return "master"
+    if "ingest" in roles:
+        return "ingest"
+    return "coordinating" if not roles else roles[0]
+
+
+@router.get("/clusters/{cluster_id}/nodes")
+async def cluster_nodes(cluster_id: int, db: DbSession, _: ViewerUser) -> list[NodeOut]:
+    await get_cluster_or_404(db, cluster_id)
+    rows = await db.scalars(select(EsNode).where(EsNode.cluster_id == cluster_id).order_by(EsNode.name))
+    return [NodeOut.model_validate({**row.__dict__, "tier": node_tier(row.roles)}) for row in rows]
+
+
+class IndexOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    uuid: str
+    name: str
+    data_stream: str | None
+    family_key: str | None
+    health: str | None
+    status: str | None
+    hidden: bool
+    system: bool
+    primaries: int | None
+    replicas: int | None
+    docs_count: int | None
+    top_level_docs: int | None
+    store_bytes: int | None
+    pri_store_bytes: int | None
+    created_at_es: datetime | None
+    index_mode: str | None
+    content: str | None
+    ds_type: str | None
+    aliases: list[Any]
+    lifecycle: dict[str, Any] | None
+    lifecycle_error: str | None
+    field_count: int | None
+    fields_limit: int | None
+    indexing_rate: float | None
+    search_rate: float | None
+
+
+@router.get("/clusters/{cluster_id}/indices")
+async def cluster_indices(
+    cluster_id: int,
+    db: DbSession,
+    _: ViewerUser,
+    q: str | None = None,
+    include_hidden: bool = False,
+    limit: int = Query(default=2000, le=10000),
+) -> list[IndexOut]:
+    await get_cluster_or_404(db, cluster_id)
+    query = select(EsIndex).where(EsIndex.cluster_id == cluster_id, EsIndex.deleted_at.is_(None))
+    if not include_hidden:
+        query = query.where(
+            EsIndex.hidden.is_(False), EsIndex.system.is_(False), ~EsIndex.name.startswith(".")
+        )
+    if q:
+        query = query.where(EsIndex.name.ilike(f"%{q}%"))
+    rows = await db.scalars(query.order_by(EsIndex.store_bytes.desc().nulls_last()).limit(limit))
+    return [IndexOut.model_validate(row) for row in rows]
+
+
+class DataStreamOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    ds_type: str | None
+    dataset: str | None
+    namespace: str | None
+    template: str | None
+    ilm_policy: str | None
+    lifecycle: dict[str, Any] | None
+    managed_by: str | None
+    index_mode: str | None
+    generation: int | None
+    backing_count: int | None
+    write_index: str | None
+    health: str | None
+    hidden: bool
+    system: bool
+    store_bytes: int | None
+    max_timestamp: datetime | None
+
+
+@router.get("/clusters/{cluster_id}/data-streams")
+async def cluster_data_streams(
+    cluster_id: int, db: DbSession, _: ViewerUser, include_hidden: bool = False
+) -> list[DataStreamOut]:
+    await get_cluster_or_404(db, cluster_id)
+    query = select(EsDataStream).where(
+        EsDataStream.cluster_id == cluster_id, EsDataStream.deleted_at.is_(None)
+    )
+    if not include_hidden:
+        query = query.where(EsDataStream.hidden.is_(False), EsDataStream.system.is_(False))
+    return [DataStreamOut.model_validate(r) for r in await db.scalars(query.order_by(EsDataStream.name))]
+
+
+class ObjectOut(BaseModel):
+    kind: str
+    label: str
+    name: str
+    builtin: bool
+    managed_by_esm: bool
+    summary: dict[str, Any]
+    info: dict[str, Any]
+    first_seen_at: datetime
+    last_seen_at: datetime | None
+
+
+def object_summary(kind: str, body: dict[str, Any]) -> dict[str, Any]:
+    """The few attributes worth a column in a list."""
+    if kind == "index_template":
+        return {
+            "patterns": body.get("index_patterns"),
+            "priority": body.get("priority"),
+            "data_stream": "data_stream" in body,
+            "composed_of": body.get("composed_of", []),
+        }
+    if kind == "legacy_template":
+        return {"patterns": body.get("index_patterns"), "order": body.get("order")}
+    if kind == "component_template":
+        template = body.get("template", {})
+        return {"has_settings": "settings" in template, "has_mappings": "mappings" in template}
+    if kind == "ilm_policy":
+        phases = body.get("phases", {})
+        delete_after = (phases.get("delete") or {}).get("min_age")
+        return {"phases": list(phases), "delete_after": delete_after}
+    if kind == "slm_policy":
+        return {"schedule": body.get("schedule"), "repository": body.get("repository")}
+    if kind == "snapshot_repository":
+        return {"type": body.get("type")}
+    if kind == "user":
+        return {
+            "roles": body.get("roles"),
+            "full_name": body.get("full_name"),
+            "enabled": body.get("enabled"),
+        }
+    if kind == "role":
+        return {"cluster": body.get("cluster"), "indices": [i.get("names") for i in body.get("indices", [])]}
+    if kind == "role_mapping":
+        return {"roles": body.get("roles"), "enabled": body.get("enabled")}
+    if kind == "api_key":
+        return {
+            "name": body.get("name"),
+            "owner": body.get("username"),
+            "expiration": body.get("expiration"),
+            "creation": body.get("creation"),
+        }
+    if kind == "ingest_pipeline":
+        return {"description": body.get("description"), "processors": len(body.get("processors", []))}
+    return {}
+
+
+@router.get("/clusters/{cluster_id}/objects")
+async def cluster_objects(
+    cluster_id: int, kind: str, db: DbSession, _: ViewerUser, include_builtin: bool = False
+) -> list[ObjectOut]:
+    await get_cluster_or_404(db, cluster_id)
+    query = select(EsObject).where(
+        EsObject.cluster_id == cluster_id, EsObject.kind == kind, EsObject.deleted_at.is_(None)
+    )
+    if not include_builtin:
+        query = query.where(EsObject.builtin.is_(False))
+    rows = await db.scalars(query.order_by(EsObject.name))
+    return [
+        ObjectOut(
+            kind=r.kind,
+            label=LABELS.get(r.kind, r.kind),
+            name=r.name,
+            builtin=r.builtin,
+            managed_by_esm=r.managed_by_esm,
+            summary=object_summary(r.kind, r.body),
+            info=r.info,
+            first_seen_at=r.first_seen_at,
+            last_seen_at=r.last_seen_at,
+        )
+        for r in rows
+    ]
+
+
+@router.get("/clusters/{cluster_id}/objects/{kind}/{name}")
+async def cluster_object(
+    cluster_id: int, kind: str, name: str, db: DbSession, _: ViewerUser
+) -> dict[str, Any]:
+    row = await db.get(EsObject, (cluster_id, kind, name))
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+    return {"kind": kind, "name": name, "body": row.body, "info": row.info, "builtin": row.builtin}
+
+
+@router.get("/clusters/{cluster_id}/metrics")
+async def cluster_metrics(
+    cluster_id: int, request: Request, db: DbSession, _: ViewerUser, range: RangeName = "24h"
+) -> dict[str, Any]:
+    await get_cluster_or_404(db, cluster_id)
+    result: dict[str, Any] = await request.app.state.telemetry.series(
+        db, "cluster-metrics", {"cluster.id": str(cluster_id)}, CLUSTER_SERIES, range
+    )
+    return result

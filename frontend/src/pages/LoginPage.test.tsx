@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Providers } from '../Providers'
 import { routes } from '../routes'
-import { ADMIN_SESSION, ENVIRONMENTS, fakeApi, json } from '../test/fakeApi'
+import { ADMIN_SESSION, FLEET, fakeApi, json } from '../test/fakeApi'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -43,7 +43,7 @@ describe('sign-in', () => {
     fakeApi({
       ...signedOut,
       'POST /api/auth/login': () => json(ADMIN_SESSION),
-      'GET /api/environments': () => json(ENVIRONMENTS),
+      'GET /api/fleet': () => json(FLEET),
     })
     const router = renderAt('/')
     const user = userEvent.setup()

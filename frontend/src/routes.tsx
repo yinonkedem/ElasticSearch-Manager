@@ -1,12 +1,23 @@
+import { lazy } from 'react'
 import type { RouteObject } from 'react-router'
 
 import { RequireAuth, RequireRole } from './auth/AuthContext'
 import { AppLayout } from './layout/AppLayout'
-import { UsersPage } from './pages/admin/UsersPage'
-import { FleetPage } from './pages/FleetPage'
+import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+
+// Pages with charts and big tables load on first visit, keeping the first page light.
+const ClusterPage = lazy(() => import('./pages/cluster/ClusterPage').then((m) => ({ default: m.ClusterPage })))
+const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })))
+const ActivityPage = lazy(() => import('./pages/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const ClustersPage = lazy(() => import('./pages/admin/ClustersPage').then((m) => ({ default: m.ClustersPage })))
+const EnvironmentsPage = lazy(() =>
+  import('./pages/admin/EnvironmentsPage').then((m) => ({ default: m.EnvironmentsPage })),
+)
+const TelemetryPage = lazy(() => import('./pages/admin/TelemetryPage').then((m) => ({ default: m.TelemetryPage })))
+const UsersPage = lazy(() => import('./pages/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -18,15 +29,21 @@ export const routes: RouteObject[] = [
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <FleetPage /> },
+      { index: true, element: <HomePage /> },
+      {
+        path: 'clusters/:clusterId',
+        element: (
+          <RequireRole role="viewer">
+            <ClusterPage />
+          </RequireRole>
+        ),
+      },
       {
         path: 'catalog',
         element: (
-          <PlaceholderPage
-            title="Data catalog"
-            milestone="M1"
-            description="Every index and data stream across all clusters, grouped into index patterns and tagged by index mode (standard, logsdb, time_series, lookup) and data type. Mapping explorer, history and field search follow in M3."
-          />
+          <RequireRole role="viewer">
+            <CatalogPage />
+          </RequireRole>
         ),
       },
       {
@@ -52,11 +69,9 @@ export const routes: RouteObject[] = [
       {
         path: 'activity',
         element: (
-          <PlaceholderPage
-            title="Activity"
-            milestone="M1"
-            description="A timeline of every change in every cluster. Who did it (from the security audit logs) is added in M6."
-          />
+          <RequireRole role="viewer">
+            <ActivityPage />
+          </RequireRole>
         ),
       },
       {
@@ -83,11 +98,23 @@ export const routes: RouteObject[] = [
         path: 'admin/clusters',
         element: (
           <RequireRole role="admin">
-            <PlaceholderPage
-              title="Clusters"
-              milestone="M1"
-              description="Register clusters per environment, upload their CA certificate, and test the connection and privileges."
-            />
+            <ClustersPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/environments',
+        element: (
+          <RequireRole role="admin">
+            <EnvironmentsPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/telemetry',
+        element: (
+          <RequireRole role="admin">
+            <TelemetryPage />
           </RequireRole>
         ),
       },

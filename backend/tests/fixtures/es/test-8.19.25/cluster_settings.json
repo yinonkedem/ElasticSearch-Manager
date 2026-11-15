@@ -1,0 +1,7 @@
+{
+ "persistent": {
+  "indices.lifecycle.poll_interval": "10s",
+  "logsdb.prior_logs_usage": "true"
+ },
+ "transient": {}
+}
