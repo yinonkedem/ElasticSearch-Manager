@@ -32,6 +32,10 @@ seed: ## Load realistic demo data into the 4 dev clusters
 	$(UV) run python scripts/seed_dev.py
 
 # ---------- run ----------
+run: ## Start the portal on http://localhost:8080: builds the UI, then runs the API and the worker (Ctrl+C stops both)
+	cd frontend && npm run build
+	cd backend && uv run esm migrate && (uv run esm api & uv run esm worker & wait)
+
 migrate: ## Apply database migrations (creates the dev admin from backend/.env)
 	cd backend && uv run esm migrate
 
@@ -80,5 +84,5 @@ bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 airgap-smoke: ## Run the bundled amd64 image with no internet access and check it serves the portal
 	deploy/airgap/smoke-test.sh $(VERSION)
 
-.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed migrate api worker collect e2e ui lint test test-backend \
+.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed run migrate api worker collect e2e ui lint test test-backend \
         test-frontend openapi image k8s-test bundle airgap-smoke

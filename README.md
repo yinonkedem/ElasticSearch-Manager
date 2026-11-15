@@ -40,12 +40,13 @@ You need Docker Desktop (8 GB of memory or more is better), [uv](https://docs.as
 ```bash
 make dev-up                            # dev CA, PostgreSQL, 4 HTTPS Elasticsearch clusters, Filebeat
 make seed                              # realistic demo data (safe to repeat)
-cp backend/.env.example backend/.env
-make migrate                           # schema + dev admin (admin / admin-dev-password)
-make api                               # http://localhost:8080 (serves frontend/dist if built)
-make worker                            # collects every registered cluster in the background
-make ui                                # http://localhost:5173 with hot reload
+cp backend/.env.example backend/.env   # once; then put a key in ESM_MASTER_KEYS (command inside the file)
+make run                               # http://localhost:8080 (admin / admin-dev-password); Ctrl+C stops it
 ```
+
+`make run` builds the UI and starts both processes: the API (which also serves the UI) and the worker that
+collects the clusters. While developing, use `make api` (restarts on code changes), `make worker` and
+`make ui` (http://localhost:5173, hot reload) in separate terminals instead.
 
 Then sign in, open **Admin → Clusters → Add cluster**, and register `https://localhost:9203` (test) or
 `https://localhost:9204` (dev) with user `esm-monitor` / `esm-monitor-pass` and the dev CA below. For charts,
