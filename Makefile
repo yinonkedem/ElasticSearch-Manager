@@ -1,0 +1,75 @@
+# ES Manager developer commands. Run `make help` for the list.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+VERSION   ?= $(shell cat VERSION)
+COMPOSE   := docker compose -f deploy/compose/dev.yml
+DEV_CERTS := deploy/compose/.dev/certs
+ES_HOSTS  := es-prod-a es-prod-b es-test es-dev
+UV        := uv --project backend
+IMAGE     ?= esm
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+
+# ---------- local dev stack ----------
+dev-certs: ## Create the dev CA and node certificates (once)
+	$(UV) run python scripts/dev_certs.py $(DEV_CERTS) $(ES_HOSTS)
+
+dev-db: ## Start only PostgreSQL (enough for backend tests)
+	$(COMPOSE) up -d --wait postgres
+
+dev-up: dev-certs ## Start PostgreSQL, 4 Elasticsearch clusters and Filebeat
+	$(COMPOSE) up -d --wait
+
+dev-down: ## Stop the dev stack (keeps data)
+	$(COMPOSE) down
+
+dev-reset: ## Delete the dev stack and all its data (e.g. when the 30-day trial license expires)
+	$(COMPOSE) down -v
+
+seed: ## Load realistic demo data into the 4 dev clusters
+	$(UV) run python scripts/seed_dev.py
+
+# ---------- run ----------
+migrate: ## Apply database migrations (creates the dev admin from backend/.env)
+	cd backend && uv run esm migrate
+
+api: ## Run the API with auto-reload on http://localhost:8080
+	cd backend && uv run esm api --reload
+
+ui: ## Run the UI dev server on http://localhost:5173 (proxies /api to :8080)
+	cd frontend && npm run dev
+
+# ---------- quality ----------
+lint: ## Ruff + mypy + TypeScript checks
+	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy esm
+	cd frontend && npm run typecheck
+
+test: test-backend test-frontend ## All automated tests
+
+test-backend: dev-db ## Backend unit + integration tests
+	cd backend && uv run pytest -q
+
+test-frontend: ## Frontend unit tests
+	cd frontend && npm test
+
+openapi: ## Regenerate the typed UI client from the API schema
+	cd backend && uv run esm export-openapi ../frontend/src/api/openapi.json
+	cd frontend && npm run gen:api
+
+# ---------- images & delivery ----------
+image: ## Build the image for this machine (arm64 on Apple Silicon) as esm:dev
+	docker build -f deploy/docker/Dockerfile -t $(IMAGE):dev .
+
+k8s-test: image ## Install the chart into a local kind cluster that enforces Pod Security "restricted"
+	deploy/k8s-test.sh $(IMAGE):dev
+
+bundle: ## Build the air-gap bundle (linux/amd64) into dist/
+	deploy/airgap/build-bundle.sh $(VERSION)
+
+airgap-smoke: ## Run the bundled amd64 image with no internet access and check it serves the portal
+	deploy/airgap/smoke-test.sh $(VERSION)
+
+.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed migrate api ui lint test test-backend \
+        test-frontend openapi image k8s-test bundle airgap-smoke

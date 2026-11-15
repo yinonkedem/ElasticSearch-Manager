@@ -1,0 +1,183 @@
+# Local development stack that mirrors the real network layout:
+#   central-net  PostgreSQL + es-test (8.19) + es-dev (9.x)   - reachable by the central portal
+#   prod-net     es-prod-a (9.x) + es-prod-b (8.19)            - an isolated zone: only an agent reaches it
+# All clusters use HTTPS with a dev CA (make dev-certs), a trial license (Platinum features) and audit logging.
+# Host ports (127.0.0.1 only): PostgreSQL 5432, es-prod-a 9201, es-prod-b 9202, es-test 9203, es-dev 9204.
+name: esm-dev
+
+x-es-env: &es-env
+  discovery.type: single-node
+  ELASTIC_PASSWORD: ${ES_PASSWORD:-esm-dev-pass}
+  ES_JAVA_OPTS: -Xms512m -Xmx512m
+  ES_LOG_STYLE: file
+  path.repo: /usr/share/elasticsearch/snapshots
+  xpack.license.self_generated.type: trial
+  xpack.ml.enabled: "false"
+  xpack.security.enabled: "true"
+  xpack.security.audit.enabled: "true"
+  xpack.security.http.ssl.enabled: "true"
+  xpack.security.http.ssl.certificate_authorities: certs/ca/ca.crt
+  xpack.security.transport.ssl.enabled: "true"
+  xpack.security.transport.ssl.verification_mode: certificate
+  xpack.security.transport.ssl.certificate_authorities: certs/ca/ca.crt
+
+x-es-node: &es-node
+  depends_on:
+    volume-init: { condition: service_completed_successfully }
+  ulimits:
+    nofile: { soft: 65536, hard: 65536 }
+  mem_limit: 1280m
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsS --cacert config/certs/ca/ca.crt -u elastic:$${ELASTIC_PASSWORD} 'https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+    interval: 10s
+    timeout: 10s
+    retries: 30
+    start_period: 40s
+
+services:
+  # Snapshot-repository volumes start out owned by root; Elasticsearch runs as uid 1000.
+  volume-init:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES8_VERSION:-8.19.25}
+    user: "0"
+    entrypoint: ["bash", "-c", "chown 1000:0 /snapshots/*"]
+    network_mode: none
+    volumes:
+      - es-prod-a-snapshots:/snapshots/prod-a
+      - es-prod-b-snapshots:/snapshots/prod-b
+      - es-test-snapshots:/snapshots/test
+      - es-dev-snapshots:/snapshots/dev
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: esm
+      POSTGRES_PASSWORD: esm
+      POSTGRES_DB: esm
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pg-data:/var/lib/postgresql/data]
+    networks: [central-net]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esm -d esm"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  es-prod-a:
+    <<: *es-node
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES9_VERSION:-9.5.6}
+    hostname: es-prod-a
+    environment:
+      <<: *es-env
+      node.name: es-prod-a
+      cluster.name: prod-a
+      xpack.security.http.ssl.certificate: certs/es-prod-a/es-prod-a.crt
+      xpack.security.http.ssl.key: certs/es-prod-a/es-prod-a.key
+      xpack.security.transport.ssl.certificate: certs/es-prod-a/es-prod-a.crt
+      xpack.security.transport.ssl.key: certs/es-prod-a/es-prod-a.key
+    volumes:
+      - ./.dev/certs:/usr/share/elasticsearch/config/certs:ro
+      - es-prod-a-data:/usr/share/elasticsearch/data
+      - es-prod-a-logs:/usr/share/elasticsearch/logs
+      - es-prod-a-snapshots:/usr/share/elasticsearch/snapshots
+    ports: ["127.0.0.1:9201:9200"]
+    networks: [prod-net]
+
+  es-prod-b:
+    <<: *es-node
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES8_VERSION:-8.19.25}
+    hostname: es-prod-b
+    environment:
+      <<: *es-env
+      node.name: es-prod-b
+      cluster.name: prod-b
+      xpack.security.http.ssl.certificate: certs/es-prod-b/es-prod-b.crt
+      xpack.security.http.ssl.key: certs/es-prod-b/es-prod-b.key
+      xpack.security.transport.ssl.certificate: certs/es-prod-b/es-prod-b.crt
+      xpack.security.transport.ssl.key: certs/es-prod-b/es-prod-b.key
+    volumes:
+      - ./.dev/certs:/usr/share/elasticsearch/config/certs:ro
+      - es-prod-b-data:/usr/share/elasticsearch/data
+      - es-prod-b-logs:/usr/share/elasticsearch/logs
+      - es-prod-b-snapshots:/usr/share/elasticsearch/snapshots
+    ports: ["127.0.0.1:9202:9200"]
+    networks: [prod-net]
+
+  es-test:
+    <<: *es-node
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES8_VERSION:-8.19.25}
+    hostname: es-test
+    environment:
+      <<: *es-env
+      node.name: es-test
+      cluster.name: test
+      xpack.security.http.ssl.certificate: certs/es-test/es-test.crt
+      xpack.security.http.ssl.key: certs/es-test/es-test.key
+      xpack.security.transport.ssl.certificate: certs/es-test/es-test.crt
+      xpack.security.transport.ssl.key: certs/es-test/es-test.key
+    volumes:
+      - ./.dev/certs:/usr/share/elasticsearch/config/certs:ro
+      - es-test-data:/usr/share/elasticsearch/data
+      - es-test-logs:/usr/share/elasticsearch/logs
+      - es-test-snapshots:/usr/share/elasticsearch/snapshots
+    ports: ["127.0.0.1:9203:9200"]
+    networks: [central-net]
+
+  es-dev:
+    <<: *es-node
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES9_VERSION:-9.5.6}
+    hostname: es-dev
+    environment:
+      <<: *es-env
+      node.name: es-dev
+      cluster.name: dev
+      xpack.security.http.ssl.certificate: certs/es-dev/es-dev.crt
+      xpack.security.http.ssl.key: certs/es-dev/es-dev.key
+      xpack.security.transport.ssl.certificate: certs/es-dev/es-dev.crt
+      xpack.security.transport.ssl.key: certs/es-dev/es-dev.key
+    volumes:
+      - ./.dev/certs:/usr/share/elasticsearch/config/certs:ro
+      - es-dev-data:/usr/share/elasticsearch/data
+      - es-dev-logs:/usr/share/elasticsearch/logs
+      - es-dev-snapshots:/usr/share/elasticsearch/snapshots
+    ports: ["127.0.0.1:9204:9200"]
+    networks: [central-net]
+
+  # Ships the prod zone's security audit logs into a local audit data stream on es-prod-a,
+  # the same way Filebeat would run on your real prod nodes.
+  filebeat-prod:
+    image: docker.elastic.co/beats/filebeat:${ES9_VERSION:-9.5.6}
+    command: ["filebeat", "-e", "--strict.perms=false", "-c", "/usr/share/filebeat/filebeat.yml"]
+    environment:
+      ES_PASSWORD: ${ES_PASSWORD:-esm-dev-pass}
+    volumes:
+      - ./filebeat/filebeat-prod.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./.dev/certs/ca/ca.crt:/usr/share/filebeat/ca.crt:ro
+      - es-prod-a-logs:/logs/prod-a:ro
+      - es-prod-b-logs:/logs/prod-b:ro
+      - filebeat-prod-data:/usr/share/filebeat/data
+    networks: [prod-net]
+    restart: unless-stopped
+    depends_on:
+      es-prod-a: { condition: service_healthy }
+
+networks:
+  central-net: {}
+  prod-net: {}
+
+volumes:
+  pg-data: {}
+  es-prod-a-data: {}
+  es-prod-a-logs: {}
+  es-prod-a-snapshots: {}
+  es-prod-b-data: {}
+  es-prod-b-logs: {}
+  es-prod-b-snapshots: {}
+  es-test-data: {}
+  es-test-logs: {}
+  es-test-snapshots: {}
+  es-dev-data: {}
+  es-dev-logs: {}
+  es-dev-snapshots: {}
+  filebeat-prod-data: {}

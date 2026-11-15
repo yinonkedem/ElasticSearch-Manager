@@ -1,0 +1,64 @@
+"""The single-page UI is served next to the API without shadowing API routes."""
+
+from pathlib import Path
+
+import httpx
+import pytest
+
+from esm.config import Settings
+from esm.main import create_app
+
+
+@pytest.fixture
+def ui_dir(tmp_path: Path) -> Path:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>ES Manager</title>")
+    (tmp_path / "assets" / "app-1234.js").write_text("console.log('ui')")
+    (tmp_path / "favicon.svg").write_text("<svg/>")
+    return tmp_path
+
+
+@pytest.fixture
+async def client(ui_dir: Path) -> httpx.AsyncClient:
+    # No database needed: these routes never touch it, and the engine connects lazily.
+    app = create_app(Settings(static_dir=ui_dir, log_json=False, log_level="WARNING"))
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver")
+
+
+async def test_client_side_routes_load_the_app(client: httpx.AsyncClient) -> None:
+    for path in ("/", "/fleet", "/catalog/prod-a/logs-app"):
+        response = await client.get(path)
+        assert response.status_code == 200
+        assert "ES Manager" in response.text
+        assert response.headers["cache-control"] == "no-cache"
+
+
+async def test_hashed_assets_are_cached_forever(client: httpx.AsyncClient) -> None:
+    response = await client.get("/assets/app-1234.js")
+    assert response.status_code == 200
+    assert "immutable" in response.headers["cache-control"]
+
+
+async def test_root_files_are_served(client: httpx.AsyncClient) -> None:
+    response = await client.get("/favicon.svg")
+    assert response.status_code == 200
+    assert response.text == "<svg/>"
+
+
+async def test_unknown_api_paths_are_json_404s(client: httpx.AsyncClient) -> None:
+    response = await client.get("/api/does-not-exist")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Not Found"}
+
+
+async def test_path_traversal_falls_back_to_the_app(client: httpx.AsyncClient) -> None:
+    response = await client.get("/..%2f..%2fetc/passwd")
+    assert response.status_code == 200
+    assert "ES Manager" in response.text
+
+
+async def test_security_headers(client: httpx.AsyncClient) -> None:
+    response = await client.get("/")
+    assert "default-src 'self'" in response.headers["content-security-policy"]
+    assert response.headers["x-frame-options"] == "DENY"
+    assert (await client.get("/healthz")).json() == {"status": "ok"}

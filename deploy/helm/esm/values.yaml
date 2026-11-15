@@ -1,0 +1,113 @@
+# ES Manager Helm values. Every pod satisfies Kubernetes Pod Security "restricted" (Tanzu's default).
+
+# central = the portal (api + worker + database). agent = collector for an isolated zone (milestone M2).
+mode: central
+
+image:
+  registry: ""             # your internal registry, e.g. harbor.example.local/esm
+  repository: esm
+  tag: ""                  # defaults to the chart's appVersion
+  digest: ""               # sha256:... pins the exact image (overrides tag)
+  pullPolicy: IfNotPresent
+imagePullSecrets: []       # e.g. [{name: harbor-pull}]
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: { type: RuntimeDefault }
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: ["ALL"] }
+
+config:
+  logLevel: INFO
+  sessionTtlHours: 12
+  # Set to false only if users reach the portal over plain HTTP (not recommended).
+  secureCookies: true
+  # Proxies allowed to set X-Forwarded-For (the ingress controller). "*" is fine with networkPolicy enabled.
+  forwardedAllowIps: "*"
+  extraEnv: []             # [{name: ESM_..., value: ...}]
+
+secrets:
+  # Use your own Secret instead of the generated one. Keys: ESM_DATABASE_URL, ESM_MASTER_KEYS,
+  # ESM_BOOTSTRAP_ADMIN_PASSWORD and (bundled PostgreSQL only) POSTGRES_PASSWORD.
+  existingSecret: ""
+  # Encryption key(s) for stored cluster credentials. Generated once and kept across upgrades and uninstall.
+  masterKeys: ""
+  bootstrapAdmin:
+    username: admin
+    password: ""           # generated if empty; see the install notes for how to read it
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 768Mi }
+  pdb:
+    enabled: true
+  service:
+    type: ClusterIP        # or LoadBalancer (NSX / Avi in Tanzu) when you do not use an Ingress
+    port: 80
+    annotations: {}
+
+worker:
+  replicas: 1              # a second replica waits as a hot standby
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+migrate:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+ingress:
+  enabled: false
+  className: ""            # e.g. contour or nginx; empty = cluster default
+  host: esm.example.local
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: ""         # a TLS Secret with your organization's certificate
+
+postgresql:
+  bundled: true            # false = use externalDatabase.url (or ESM_DATABASE_URL in secrets.existingSecret)
+  image:
+    registry: ""
+    repository: postgres
+    tag: "17"
+    digest: ""
+    pullPolicy: IfNotPresent
+  database: esm
+  username: esm
+  password: ""             # generated if empty
+  storageClass: ""         # empty = cluster default (vSphere CSI on Tanzu)
+  size: 20Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  backup:
+    enabled: true          # daily pg_dump by a sidecar into its own volume
+    time: "02:30"          # UTC, every day
+    retentionDays: 14
+    size: 20Gi
+    storageClass: ""
+
+externalDatabase:
+  url: ""                  # postgresql+asyncpg://user:password@host:5432/esm
+
+networkPolicy:
+  enabled: true
+  # Who may reach the portal on port 8080. Empty = any pod or node (e.g. your ingress controller).
+  apiIngressFrom: []

@@ -1,0 +1,156 @@
+{{- if .Values.postgresql.bundled }}
+{{- $pg := printf "%s-postgresql" (include "esm.fullname" .) }}
+{{- $pgSecurity := dict "runAsNonRoot" true "runAsUser" 999 "runAsGroup" 999 "fsGroup" 999 "seccompProfile" (dict "type" "RuntimeDefault") }}
+{{- $backup := .Values.postgresql.backup }}
+{{- if $backup.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $pg }}-backup
+  labels: {{- include "esm.labels" . | nindent 4 }}
+data:
+  # `backup.sh loop` runs in the sidecar; `backup.sh now` takes a backup immediately:
+  #   kubectl exec <release>-postgresql-0 -c backup -- sh /scripts/backup.sh now
+  backup.sh: |
+    set -eu
+    backup() {
+      file="/backups/esm-$(date -u +%Y%m%dT%H%M%SZ).dump"
+      pg_dump --format=custom --file="$file.partial"
+      mv "$file.partial" "$file"
+      find /backups -name 'esm-*.dump' -mtime +"$RETENTION_DAYS" -delete
+      echo "backup written: $file ($(du -h "$file" | cut -f1))"
+    }
+    case "${1:-loop}" in
+      now) backup ;;
+      loop)
+        trap 'exit 0' TERM INT
+        while true; do
+          now=$(date -u +%s)
+          next=$(date -u -d "today $BACKUP_TIME" +%s)
+          [ "$next" -gt "$now" ] || next=$(date -u -d "tomorrow $BACKUP_TIME" +%s)
+          echo "next backup at $(date -u -d "@$next" '+%Y-%m-%d %H:%M UTC')"
+          sleep $((next - now)) & wait $!
+          backup || echo "backup FAILED" >&2
+        done ;;
+    esac
+---
+{{- end }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $pg }}
+  labels:
+    {{- include "esm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgresql
+spec:
+  serviceName: {{ $pg }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "esm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: postgresql
+  template:
+    metadata:
+      labels:
+        {{- include "esm.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: postgresql
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {{- toYaml $pgSecurity | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: postgresql
+          image: {{ include "esm.postgresqlImage" . }}
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          env:
+            - { name: POSTGRES_DB, value: {{ .Values.postgresql.database | quote }} }
+            - { name: POSTGRES_USER, value: {{ .Values.postgresql.username | quote }} }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "esm.secretName" . }}, key: POSTGRES_PASSWORD } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { name: postgresql, containerPort: 5432 }
+          readinessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""] }
+            periodSeconds: 10
+          livenessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""] }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources: {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+        {{- if $backup.enabled }}
+        # Daily pg_dump into its own volume, next to the database (works with any storage binding mode).
+        - name: backup
+          image: {{ include "esm.postgresqlImage" . }}
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          command: ["sh", "/scripts/backup.sh", "loop"]
+          env:
+            - { name: PGHOST, value: 127.0.0.1 }
+            - { name: PGDATABASE, value: {{ .Values.postgresql.database | quote }} }
+            - { name: PGUSER, value: {{ .Values.postgresql.username | quote }} }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "esm.secretName" . }}, key: POSTGRES_PASSWORD } }
+            - { name: BACKUP_TIME, value: {{ $backup.time | quote }} }
+            - { name: RETENTION_DAYS, value: {{ $backup.retentionDays | quote }} }
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: backups, mountPath: /backups }
+            - { name: backup-script, mountPath: /scripts, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+        {{- end }}
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+        {{- if $backup.enabled }}
+        - name: backup-script
+          configMap: { name: {{ $pg }}-backup }
+        {{- end }}
+  # These volumes survive `helm uninstall`; delete the PVCs yourself to remove the data for good.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with .Values.postgresql.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgresql.size }}
+    {{- if $backup.enabled }}
+    - metadata:
+        name: backups
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with ($backup.storageClass | default .Values.postgresql.storageClass) }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $backup.size }}
+    {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $pg }}
+  labels:
+    {{- include "esm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgresql
+spec:
+  selector:
+    {{- include "esm.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: postgresql
+  ports:
+    - { name: postgresql, port: 5432, targetPort: postgresql }
+{{- end }}

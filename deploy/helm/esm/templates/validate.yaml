@@ -1,0 +1,8 @@
+{{- if eq .Values.mode "agent" -}}
+{{- fail "mode=agent (the collector for isolated zones) arrives in milestone M2" -}}
+{{- else if ne .Values.mode "central" -}}
+{{- fail (printf "mode must be 'central' or 'agent', got %q" .Values.mode) -}}
+{{- end -}}
+{{- if and (not .Values.postgresql.bundled) (not .Values.externalDatabase.url) (not .Values.secrets.existingSecret) -}}
+{{- fail "postgresql.bundled=false needs externalDatabase.url (or ESM_DATABASE_URL in secrets.existingSecret)" -}}
+{{- end -}}

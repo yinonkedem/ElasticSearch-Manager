@@ -1,0 +1,28 @@
+ES Manager {{ .Chart.AppVersion }} is installed in namespace {{ .Release.Namespace }}.
+
+1. Open the portal
+{{- if .Values.ingress.enabled }}
+   {{ if .Values.ingress.tls.enabled }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}
+{{- else }}
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "esm.fullname" . }}-api 8080:{{ .Values.api.service.port }}
+   then browse to http://localhost:8080
+{{- if .Values.config.secureCookies }}
+   (Sign-in cookies are marked Secure: browsers send them to localhost, but for real users put the
+   portal behind HTTPS - enable ingress.tls - or set config.secureCookies=false.)
+{{- end }}
+{{- end }}
+
+2. Sign in as "{{ .Values.secrets.bootstrapAdmin.username }}". Read the generated password with:
+   kubectl -n {{ .Release.Namespace }} get secret {{ include "esm.secretName" . }} \
+     -o jsonpath='{.data.ESM_BOOTSTRAP_ADMIN_PASSWORD}' | base64 -d; echo
+   The account is created only when the user table is empty. Create personal accounts, then keep this
+   one as break-glass. Forgot it? kubectl -n {{ .Release.Namespace }} exec -it deploy/{{ include "esm.fullname" . }}-api -- esm create-admin --username {{ .Values.secrets.bootstrapAdmin.username }}
+
+3. Keep the Secret "{{ include "esm.secretName" . }}" backed up: ESM_MASTER_KEYS decrypts the cluster
+   credentials stored in the database. Helm keeps it on uninstall on purpose.
+{{- if and .Values.postgresql.bundled .Values.postgresql.backup.enabled }}
+
+4. Database backups run daily at {{ .Values.postgresql.backup.time }} UTC into the "backups" volume of
+   {{ include "esm.fullname" . }}-postgresql-0 ({{ .Values.postgresql.backup.retentionDays }} days kept). Take one now with:
+   kubectl -n {{ .Release.Namespace }} exec {{ include "esm.fullname" . }}-postgresql-0 -c backup -- sh /scripts/backup.sh now
+{{- end }}

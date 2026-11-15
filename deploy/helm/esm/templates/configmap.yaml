@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "esm.fullname" . }}
+  labels: {{- include "esm.labels" . | nindent 4 }}
+data:
+  ESM_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  ESM_LOG_JSON: "true"
+  ESM_SESSION_TTL_HOURS: {{ .Values.config.sessionTtlHours | quote }}
+  ESM_SECURE_COOKIES: {{ .Values.config.secureCookies | quote }}
+  ESM_FORWARDED_ALLOW_IPS: {{ .Values.config.forwardedAllowIps | quote }}
+  ESM_BOOTSTRAP_ADMIN_USERNAME: {{ .Values.secrets.bootstrapAdmin.username | quote }}
+  ESM_HEARTBEAT_FILE: /tmp/esm-heartbeat

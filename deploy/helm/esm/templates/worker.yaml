@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "esm.fullname" . }}-worker
+  labels:
+    {{- include "esm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      {{- include "esm.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "esm.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "esm.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- include "esm.migrateInitContainer" . | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "esm.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["worker"]
+          {{- include "esm.env" . | nindent 10 }}
+          # The worker has no HTTP port: it touches a heartbeat file every 30 s (leader or standby).
+          startupProbe:
+            exec: { command: ["sh", "-c", "test -f /tmp/esm-heartbeat"] }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            exec: { command: ["sh", "-c", "test $(( $(date +%s) - $(stat -c %Y /tmp/esm-heartbeat) )) -lt 120"] }
+            periodSeconds: 30
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }

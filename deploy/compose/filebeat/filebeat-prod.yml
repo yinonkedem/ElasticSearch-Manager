@@ -1,0 +1,24 @@
+# Dev only: reads the prod zone's Elasticsearch audit log files (JSON lines) and writes them, unchanged,
+# into the data stream logs-elasticsearch.audit-default on es-prod-a. ES Manager's agent tails that stream.
+filebeat.inputs:
+  - type: filestream
+    id: es-audit-prod-a
+    paths: ["/logs/prod-a/*_audit.json"]
+    parsers:
+      - ndjson: { target: "", overwrite_keys: true, add_error_key: true }
+  - type: filestream
+    id: es-audit-prod-b
+    paths: ["/logs/prod-b/*_audit.json"]
+    parsers:
+      - ndjson: { target: "", overwrite_keys: true, add_error_key: true }
+
+output.elasticsearch:
+  hosts: ["https://es-prod-a:9200"]
+  username: elastic
+  password: "${ES_PASSWORD}"
+  ssl.certificate_authorities: ["/usr/share/filebeat/ca.crt"]
+  index: "logs-elasticsearch.audit-default"
+
+setup.template.enabled: false
+setup.ilm.enabled: false
+logging.level: warning

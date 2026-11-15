@@ -1,0 +1,97 @@
+import {
+  BarChartOutlined,
+  BulbOutlined,
+  ClusterOutlined,
+  DashboardOutlined,
+  DatabaseOutlined,
+  FormOutlined,
+  HistoryOutlined,
+  LogoutOutlined,
+  SettingOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
+import { Avatar, Dropdown, Layout, Menu, Space, Tag, Typography, type MenuProps } from 'antd'
+import { useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router'
+
+import { useAuth } from '../auth/AuthContext'
+
+const { Header, Sider, Content } = Layout
+
+type MenuItem = Required<MenuProps>['items'][number]
+
+function menuItems(isAdmin: boolean): MenuItem[] {
+  const items: MenuItem[] = [
+    { key: '/', icon: <DashboardOutlined />, label: 'Fleet' },
+    { key: '/catalog', icon: <DatabaseOutlined />, label: 'Data catalog' },
+    { key: '/projects', icon: <TeamOutlined />, label: 'Projects' },
+    { key: '/requests', icon: <FormOutlined />, label: 'Requests' },
+    { key: '/activity', icon: <HistoryOutlined />, label: 'Activity' },
+    { key: '/advisor', icon: <BulbOutlined />, label: 'Advisor' },
+    { key: '/reports', icon: <BarChartOutlined />, label: 'Reports' },
+  ]
+  if (isAdmin) {
+    items.push({
+      key: 'admin',
+      icon: <SettingOutlined />,
+      label: 'Admin',
+      children: [
+        { key: '/admin/clusters', icon: <ClusterOutlined />, label: 'Clusters' },
+        { key: '/admin/users', icon: <UserOutlined />, label: 'Users' },
+      ],
+    })
+  }
+  return items
+}
+
+/** The longest menu key that prefixes the current path ("/" only matches exactly). */
+function selectedKey(pathname: string): string {
+  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/admin/clusters', '/admin/users']
+  return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'
+}
+
+export function AppLayout() {
+  const { user, logout, hasRole } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [collapsed, setCollapsed] = useState(false)
+  const isAdmin = hasRole('admin')
+
+  const userMenu: MenuProps['items'] = [
+    { key: 'roles', label: <Space size={4}>{user?.roles.map((role) => <Tag key={role}>{role}</Tag>)}</Space>, disabled: true },
+    { type: 'divider' },
+    { key: 'logout', icon: <LogoutOutlined />, label: 'Sign out', onClick: () => void logout() },
+  ]
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} width={220} theme="light">
+        <div style={{ height: 56, display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px' }}>
+          <img src="/favicon.svg" alt="" width={28} height={28} />
+          {!collapsed && <Typography.Text strong>ES Manager</Typography.Text>}
+        </div>
+        <Menu
+          mode="inline"
+          items={menuItems(isAdmin)}
+          selectedKeys={[selectedKey(location.pathname)]}
+          defaultOpenKeys={location.pathname.startsWith('/admin') ? ['admin'] : []}
+          onClick={({ key }) => navigate(key)}
+        />
+      </Sider>
+      <Layout>
+        <Header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', background: 'transparent' }}>
+          <Dropdown menu={{ items: userMenu }} trigger={['click']}>
+            <Space style={{ cursor: 'pointer' }}>
+              <Avatar size="small" icon={<UserOutlined />} />
+              <Typography.Text>{user?.display_name || user?.username}</Typography.Text>
+            </Space>
+          </Dropdown>
+        </Header>
+        <Content style={{ padding: '0 24px 24px' }}>
+          <Outlet />
+        </Content>
+      </Layout>
+    </Layout>
+  )
+}

@@ -1,0 +1,33 @@
+# Example values for the central ES Manager portal inside the air-gap.
+# Copy this file, edit it, and pass it to ./install.sh --values <file>.
+
+image:
+  registry: harbor.example.local/esm     # install.sh --registry sets this too
+imagePullSecrets: []                     # [{name: harbor-pull}] if the registry project is private
+
+ingress:
+  enabled: true
+  className: ""                          # see `kubectl get ingressclass` (e.g. contour, nginx); empty = default
+  host: esm.example.local                # a DNS name your users can resolve
+  tls:
+    enabled: true
+    secretName: esm-tls                  # kubectl -n esm create secret tls esm-tls --cert=esm.crt --key=esm.key
+
+# No ingress controller? Use a LoadBalancer service instead (NSX / Avi in Tanzu):
+# api:
+#   service:
+#     type: LoadBalancer
+
+postgresql:
+  storageClass: ""                       # see `kubectl get storageclass`; empty = cluster default
+  size: 20Gi
+  backup:
+    time: "02:30"                        # daily, UTC
+    retentionDays: 14
+    size: 20Gi
+
+# Already have PostgreSQL inside? Use it instead of the bundled one:
+# postgresql:
+#   bundled: false
+# externalDatabase:
+#   url: postgresql+asyncpg://esm:<password>@pg.example.local:5432/esm

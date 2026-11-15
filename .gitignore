@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+backend/.env
+
+# Node / UI
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# Local dev stack (certificates, secrets)
+deploy/compose/.dev/
+deploy/compose/.env
+
+# Build outputs
+dist/
+
+# OS / editors
+.DS_Store
