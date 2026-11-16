@@ -4,6 +4,7 @@ import { Alert, App, Button, Drawer, Flex, Form, Input, Select, Space } from 'an
 import { useEffect } from 'react'
 
 import { api, type Project, unwrap } from '../../api/client'
+import { GroupSelect } from '../admin/DirectoryPage'
 
 interface Values {
   slug: string
@@ -13,6 +14,7 @@ interface Values {
   criticality: string
   classification: string
   aliases: string[]
+  directory_groups: string[]
   contacts: { role: string; name: string; email?: string; phone?: string }[]
 }
 
@@ -56,10 +58,11 @@ export function ProjectForm({
             criticality: project.criticality,
             classification: project.classification,
             aliases: project.aliases,
+            directory_groups: project.directory_groups,
             contacts: project.contacts as Values['contacts'],
           }
         : { slug: suggestedSlug, name: suggestedSlug ? suggestedSlug.replace(/[-_.]/g, ' ') : undefined,
-            criticality: 'medium', classification: 'internal', aliases: [], contacts: [] },
+            criticality: 'medium', classification: 'internal', aliases: [], directory_groups: [], contacts: [] },
     )
   }, [open, project, suggestedSlug, form])
 
@@ -72,6 +75,7 @@ export function ProjectForm({
         criticality: values.criticality as 'medium',
         classification: values.classification as 'internal',
         aliases: values.aliases ?? [],
+        directory_groups: values.directory_groups ?? [],
         contacts: (values.contacts ?? []).map((c) => ({ ...c, role: c.role as 'lead', email: c.email || null, phone: c.phone || null })),
       }
       return project
@@ -121,6 +125,10 @@ export function ProjectForm({
         <Form.Item label="Other names" name="aliases"
           extra="Names the team's objects use besides the short name (in _meta, role or index names). Press Enter after each.">
           <Select mode="tags" open={false} tokenSeparators={[',', ' ']} placeholder="pay, payments-team" />
+        </Form.Item>
+        <Form.Item label="AD groups" name="directory_groups"
+          extra="Members of these groups belong to the project when they sign in with AD (and become developers if they have no other role).">
+          <GroupSelect mode="tags" placeholder="ES-Payments" />
         </Form.Item>
         <Form.List name="contacts">
           {(fields, { add, remove }) => (

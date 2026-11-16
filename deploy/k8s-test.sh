@@ -60,7 +60,7 @@ echo "readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 curl -fsS "http://127.0.0.1:$PORT/login" | grep -q '<title>ES Manager</title>'
 echo "login page: OK"
 portal=$(curl -fsS "http://127.0.0.1:$PORT/api/portal")
-[[ "$portal" == '{"name":"Test","environment":"test","color":"#b54708"}' ]] || { echo "wrong portal identity: $portal"; exit 1; }
+[[ "$portal" == '{"name":"Test","environment":"test","color":"#b54708",'* ]] || { echo "wrong portal identity: $portal"; exit 1; }
 echo "environment banner: $portal"
 
 password=$(kubectl_ -n "$NS" get secret esm-app -o jsonpath='{.data.ESM_BOOTSTRAP_ADMIN_PASSWORD}' | base64 -d)

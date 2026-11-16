@@ -53,11 +53,21 @@ async def test_portal_shows_its_environment_before_sign_in(settings: Settings) -
             update={"portal_environment": "prod", "portal_name": "Production", "portal_color": "#b42318"}
         )
     )
-    assert body == {"name": "Production", "environment": "prod", "color": "#b42318"}
+    assert body == {
+        "name": "Production",
+        "environment": "prod",
+        "color": "#b42318",
+        "directory_sign_in": False,
+    }
 
 
 async def test_portal_without_environment_has_no_banner(settings: Settings) -> None:
-    assert await _public_portal(settings) == {"name": None, "environment": None, "color": "#52514e"}
+    assert await _public_portal(settings) == {
+        "name": None,
+        "environment": None,
+        "color": "#52514e",
+        "directory_sign_in": False,
+    }
 
 
 async def test_invalid_banner_color_falls_back(settings: Settings) -> None:

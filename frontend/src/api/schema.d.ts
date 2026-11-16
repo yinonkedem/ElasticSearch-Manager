@@ -253,6 +253,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Directory */
+        get: operations["get_directory_api_admin_directory_get"];
+        /** Put Directory */
+        put: operations["put_directory_api_admin_directory_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/directory/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Directory
+         * @description Try the settings (saved or not) step by step; with a user, show their groups and what they get.
+         */
+        post: operations["test_directory_api_admin_directory_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/directory/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Groups
+         * @description Groups whose name contains q, to pick them for roles and projects.
+         */
+        get: operations["search_groups_api_admin_directory_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/telemetry": {
         parameters: {
             query?: never;
@@ -1141,6 +1199,146 @@ export interface components {
             /** Max Timestamp */
             max_timestamp: string | null;
         };
+        /** DirectoryIn */
+        DirectoryIn: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Urls */
+            urls?: string[];
+            /**
+             * Bind Dn
+             * @default
+             */
+            bind_dn: string;
+            /**
+             * User Base
+             * @default
+             */
+            user_base: string;
+            /**
+             * User Filter
+             * @default (&(objectCategory=person)(objectClass=user)(sAMAccountName={username}))
+             */
+            user_filter: string;
+            /**
+             * Username Attribute
+             * @default sAMAccountName
+             */
+            username_attribute: string;
+            /**
+             * Display Name Attribute
+             * @default displayName
+             */
+            display_name_attribute: string;
+            /**
+             * Email Attribute
+             * @default mail
+             */
+            email_attribute: string;
+            /**
+             * Group Mode
+             * @default nested
+             * @enum {string}
+             */
+            group_mode: "nested" | "member_of" | "filter";
+            /** Group Base */
+            group_base?: string | null;
+            /**
+             * Group Filter
+             * @default (&(objectClass=groupOfNames)(member={user_dn}))
+             */
+            group_filter: string;
+            /** Ca Pem */
+            ca_pem?: string | null;
+            /**
+             * Tls Mode
+             * @default strict
+             * @enum {string}
+             */
+            tls_mode: "strict" | "relaxed";
+            /**
+             * Timeout
+             * @default 10
+             */
+            timeout: number;
+            /** Role Mappings */
+            role_mappings?: components["schemas"]["RoleMapping"][];
+            /** Bind Password */
+            bind_password?: string | null;
+        };
+        /** DirectoryOut */
+        DirectoryOut: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Urls */
+            urls?: string[];
+            /**
+             * Bind Dn
+             * @default
+             */
+            bind_dn: string;
+            /**
+             * User Base
+             * @default
+             */
+            user_base: string;
+            /**
+             * User Filter
+             * @default (&(objectCategory=person)(objectClass=user)(sAMAccountName={username}))
+             */
+            user_filter: string;
+            /**
+             * Username Attribute
+             * @default sAMAccountName
+             */
+            username_attribute: string;
+            /**
+             * Display Name Attribute
+             * @default displayName
+             */
+            display_name_attribute: string;
+            /**
+             * Email Attribute
+             * @default mail
+             */
+            email_attribute: string;
+            /**
+             * Group Mode
+             * @default nested
+             * @enum {string}
+             */
+            group_mode: "nested" | "member_of" | "filter";
+            /** Group Base */
+            group_base?: string | null;
+            /**
+             * Group Filter
+             * @default (&(objectClass=groupOfNames)(member={user_dn}))
+             */
+            group_filter: string;
+            /** Ca Pem */
+            ca_pem?: string | null;
+            /**
+             * Tls Mode
+             * @default strict
+             * @enum {string}
+             */
+            tls_mode: "strict" | "relaxed";
+            /**
+             * Timeout
+             * @default 10
+             */
+            timeout: number;
+            /** Role Mappings */
+            role_mappings?: components["schemas"]["RoleMapping"][];
+            /** Has Password */
+            has_password: boolean;
+        };
         /** DiskUsageIn */
         DiskUsageIn: {
             /** Index */
@@ -1501,6 +1699,13 @@ export interface components {
             /** Conflict */
             conflict: boolean;
         };
+        /** GroupOut */
+        GroupOut: {
+            /** Dn */
+            dn: string;
+            /** Name */
+            name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1611,6 +1816,8 @@ export interface components {
             roles: string[];
             /** Role */
             role: string;
+            /** Source */
+            source: string;
         };
         /** NodeOut */
         NodeOut: {
@@ -1704,6 +1911,11 @@ export interface components {
             environment: string | null;
             /** Color */
             color: string;
+            /**
+             * Directory Sign In
+             * @default false
+             */
+            directory_sign_in: boolean;
         };
         /** ProjectDetail */
         ProjectDetail: {
@@ -1727,6 +1939,8 @@ export interface components {
             }[];
             /** Aliases */
             aliases: string[];
+            /** Directory Groups */
+            directory_groups: string[];
             /** Patterns */
             patterns: number;
             /** Indices */
@@ -1768,6 +1982,8 @@ export interface components {
             contacts?: components["schemas"]["Contact"][] | null;
             /** Aliases */
             aliases?: string[] | null;
+            /** Directory Groups */
+            directory_groups?: string[] | null;
         };
         /** ProjectIn */
         ProjectIn: {
@@ -1785,6 +2001,8 @@ export interface components {
             contacts?: components["schemas"]["Contact"][] | null;
             /** Aliases */
             aliases?: string[] | null;
+            /** Directory Groups */
+            directory_groups?: string[] | null;
             /** Slug */
             slug: string;
         };
@@ -1810,6 +2028,8 @@ export interface components {
             }[];
             /** Aliases */
             aliases: string[];
+            /** Directory Groups */
+            directory_groups: string[];
             /** Patterns */
             patterns: number;
             /** Indices */
@@ -1824,6 +2044,16 @@ export interface components {
             search_rate: number;
             /** Members */
             members: number;
+        };
+        /** RoleMapping */
+        RoleMapping: {
+            /** Group */
+            group: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "viewer" | "developer";
         };
         /** RuleIn */
         RuleIn: {
@@ -1933,6 +2163,15 @@ export interface components {
             user: components["schemas"]["UserOut"];
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** Step */
+        Step: {
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+            /** Detail */
+            detail?: string | null;
         };
         /** SuggestionOut */
         SuggestionOut: {
@@ -2050,6 +2289,33 @@ export interface components {
             summary: {
                 [key: string]: number;
             };
+        };
+        /** TestIn */
+        TestIn: {
+            settings: components["schemas"]["DirectoryIn"];
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+        };
+        /** TestOut */
+        TestOut: {
+            /** Ok */
+            ok: boolean;
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            /** User */
+            user?: {
+                [key: string]: unknown;
+            } | null;
+            /** Groups */
+            groups?: {
+                [key: string]: string;
+            }[];
+            /** Roles */
+            roles?: string[];
+            /** Projects */
+            projects?: string[];
         };
         /** UnownedFamily */
         UnownedFamily: {
@@ -2764,6 +3030,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_directory_api_admin_directory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryOut"];
+                };
+            };
+        };
+    };
+    put_directory_api_admin_directory_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_directory_api_admin_directory_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_groups_api_admin_directory_groups_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

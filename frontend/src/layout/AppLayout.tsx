@@ -1,4 +1,5 @@
 import {
+  ApartmentOutlined,
   BarChartOutlined,
   BulbOutlined,
   ClusterOutlined,
@@ -51,6 +52,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean): MenuItem[] {
         { key: '/admin/environments', icon: <EnvironmentOutlined />, label: 'Environments' },
         { key: '/admin/telemetry', icon: <DatabaseFilled />, label: 'Telemetry store' },
         { key: '/admin/users', icon: <UserOutlined />, label: 'Users' },
+        { key: '/admin/directory', icon: <ApartmentOutlined />, label: 'Directory (AD)' },
       ],
     })
   }
@@ -60,7 +62,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean): MenuItem[] {
 /** The longest menu key that prefixes the current path ("/" only matches exactly). */
 function selectedKey(pathname: string): string {
   const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/admin/clusters',
-    '/admin/environments', '/admin/telemetry', '/admin/users']
+    '/admin/environments', '/admin/telemetry', '/admin/users', '/admin/directory']
   return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'
 }
 

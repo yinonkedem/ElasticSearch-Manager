@@ -219,6 +219,18 @@ function People({ project }: { project: ProjectDetail }) {
           { title: 'User', key: 'user', render: (_, m) => <span>{m.display_name || m.username} <Typography.Text type="secondary">{m.username}</Typography.Text></span> },
           { title: 'Portal roles', dataIndex: 'roles', render: (r: string[]) => r.map((x) => <Tag key={x}>{x}</Tag>) },
           {
+            title: 'Added',
+            dataIndex: 'source',
+            render: (s: string) =>
+              s === 'directory' ? (
+                <Tooltip title="From the project's AD groups: kept in step at each sign-in">
+                  <Tag color="blue">from AD</Tag>
+                </Tooltip>
+              ) : (
+                <Tag>by an admin</Tag>
+              ),
+          },
+          {
             title: 'In this project',
             dataIndex: 'role',
             render: (role: string, m) =>
@@ -234,11 +246,16 @@ function People({ project }: { project: ProjectDetail }) {
             ? [{
                 title: '',
                 key: 'remove',
-                render: (_: unknown, m: ProjectMember) => (
-                  <Popconfirm title={`Remove ${m.username} from the project?`} onConfirm={() => remove.mutate(m.user_id)}>
-                    <Button size="small" danger>Remove</Button>
-                  </Popconfirm>
-                ),
+                render: (_: unknown, m: ProjectMember) =>
+                  m.source === 'directory' ? (
+                    <Tooltip title="Comes from the project's AD groups: remove the user from the group in AD">
+                      <Button size="small" disabled>Remove</Button>
+                    </Tooltip>
+                  ) : (
+                    <Popconfirm title={`Remove ${m.username} from the project?`} onConfirm={() => remove.mutate(m.user_id)}>
+                      <Button size="small" danger>Remove</Button>
+                    </Popconfirm>
+                  ),
               }]
             : []),
         ]}
@@ -442,6 +459,7 @@ export function ProjectPage() {
             ),
           },
           { key: 'aliases', label: 'Other names', children: p.aliases.length ? p.aliases.join(', ') : '–' },
+          { key: 'groups', label: 'AD groups', children: p.directory_groups.length ? p.directory_groups.map((g) => <Tag key={g}>{g}</Tag>) : '–' },
           { key: 'members', label: 'Members', children: p.members },
         ]}
       />

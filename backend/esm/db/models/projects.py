@@ -26,6 +26,8 @@ class Project(Base):
     contacts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
     # Other names the team's objects use (in _meta, role names, index names), matched like the slug.
     aliases: Mapped[list[str]] = mapped_column(ARRAY(String(64)), default=list, server_default="{}")
+    # Directory (AD) groups whose members belong to this project: each a group DN or a group name.
+    directory_groups: Mapped[list[str]] = mapped_column(ARRAY(String(512)), default=list, server_default="{}")
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now())
 
@@ -38,6 +40,8 @@ class ProjectMember(Base):
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     role: Mapped[str] = mapped_column(String(16), default="member", server_default="member")  # owner | member
+    # manual: added by an admin; directory: from a project AD group, kept in step at each sign-in.
+    source: Mapped[str] = mapped_column(String(16), default="manual", server_default="manual")
 
 
 class OwnershipRule(Base):

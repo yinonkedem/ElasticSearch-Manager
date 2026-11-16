@@ -36,6 +36,8 @@ The portal runs as non-root pods that satisfy Pod Security **"restricted"**.
       with a DNS name and a TLS certificate, or a `LoadBalancer` service (NSX / Avi in Tanzu).
 - [ ] **Network rules:** the portal pods can reach this environment's Elasticsearch clusters on
       their HTTP port (usually 9200), on the Linux servers where they run.
+- [ ] **Sign-in with AD, optional:** a read-only service account in AD, the portal pods may reach the
+      domain controllers on port 636 (LDAPS), and the CA certificate that signed their certificates.
 - [ ] **History (charts), optional:** one cluster in this environment running Elasticsearch 8.7 or newer,
       where the portal may keep its own `esm-*` data streams: full detail for 30 days, then one point
       per hour until day 400. Without it, everything works except the charts.
@@ -105,7 +107,34 @@ Each environment's portal has its own accounts, its own random admin password an
 > **Back up the Secret `esm-app` of every environment.** Its `ESM_MASTER_KEYS` value decrypts the cluster
 > credentials that the portal stores. Helm deliberately keeps this Secret when you uninstall.
 
-## 6. Connect this environment's clusters
+## 6. Sign-in with Active Directory (optional)
+
+People can sign in with their AD account. Their AD groups decide their portal role, and the projects they
+belong to. The portal connects over **LDAPS** only, with a read-only service account, and never writes to AD.
+
+1. **Create a service account** in AD, for example `svc-esm`: an ordinary user with no admin rights (it only
+   searches users and groups), and a password that does not expire (or that you renew in the portal).
+2. **Open the network path** from the portal's API pods to two or more domain controllers on port 636.
+3. In the portal, open **Admin → Directory (AD)**, signed in as the local `admin`:
+   - LDAPS addresses: `ldaps://dc01.example.local:636`, `ldaps://dc02.example.local:636` (tried in order).
+   - Service account: its DN (`CN=svc-esm,OU=Service Accounts,DC=example,DC=local`) or `svc-esm@example.local`,
+     and its password (stored encrypted, like the cluster passwords).
+   - Search users under: your domain, e.g. `DC=example,DC=local`. The AD defaults (`sAMAccountName`, nested
+     groups) need no change.
+   - CA certificate: the CA that signed the domain controllers' certificates, or leave it empty to use the
+     organization CA bundle (Helm value `caBundle`).
+4. **Map your DBA team's group to admin** under "Portal roles from AD groups" (and other groups to viewer if
+   you like). Type to search AD, or paste a group name or DN.
+5. **Give each project its AD groups**: Projects → a project → Edit → AD groups. Members of those groups become
+   developers of that project when they sign in; memberships follow AD at every sign-in.
+6. Press **Test** with a user name (and password): every step shows a check mark, with the groups found and the
+   role and projects the user would get. Then turn on "Sign-in with AD" and **Save**.
+
+Someone in no mapped group and no project group cannot sign in. Changes in AD apply at the next sign-in; a user
+removed from every group also loses their open sessions when they next try. Keep the local `admin`: it signs
+in even when AD is unreachable, and an AD account can never take over a local account's name.
+
+## 7. Connect this environment's clusters
 
 1. **Prepare each cluster.** Create the read-only `esm_monitor` role and an `esm-monitor` user. The steps
    and the exact privileges are in `es-setup/README.md` in this bundle. Nothing ES Manager reads can change
@@ -132,13 +161,13 @@ example "Missing Authority Key Identifier"), choose certificate checking **Relax
 organization's CA for every cluster at once, set the Helm value `caBundle.pem` instead of uploading the CA per
 cluster.
 
-## 7. Upgrade
+## 8. Upgrade
 
 Transfer the new bundle into each environment and run the same `install.sh` command there, with that
 environment's values file. Each pod applies database migrations before it starts. A database lock makes
 sure only one pod migrates at a time.
 
-## 8. How long history is kept
+## 9. How long history is kept
 
 Once a day the portal removes history that is past its retention, so the database stays small:
 
@@ -152,7 +181,7 @@ Once a day the portal removes history that is past its retention, so the databas
 Deleting an index never deletes the record that it was deleted: that stays in the timeline. To run the
 cleanup now: `kubectl -n esm exec deploy/esm-worker -- esm housekeeping`.
 
-## 9. Backups and restore
+## 10. Backups and restore
 
 A sidecar in the database pod writes a daily `pg_dump` (02:30 UTC by default, 14 days kept) to its
 own volume. To take a backup now:
@@ -175,7 +204,7 @@ kubectl -n esm scale deploy/esm-worker --replicas=1
 The backup container already has the connection settings (`PGHOST`, `PGUSER`, `PGPASSWORD`,
 `PGDATABASE`), so no password needs to be typed.
 
-## 10. Uninstall
+## 11. Uninstall
 
 ```bash
 helm -n esm uninstall esm
@@ -184,7 +213,7 @@ helm -n esm uninstall esm
 These are kept on purpose: the volumes (`data-esm-postgresql-0`, `backups-esm-postgresql-0`) and the
 Secret `esm-app`. Delete them with `kubectl` only if you really want to remove all data.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Symptom | Likely cause and fix |
 |---|---|
@@ -197,4 +226,7 @@ Secret `esm-app`. Delete them with `kubectl` only if you really want to remove a
 | A cluster shows "credentials rejected" | Wrong password, or the user was changed on the cluster: edit the cluster and enter it again |
 | Some features are missing for a cluster | The account lacks a privilege: the cluster's Overview lists which one; see `es-setup/README.md` |
 | See exactly what one collection does | `kubectl -n esm exec deploy/esm-worker -- esm collect-once --cluster <short name>` |
+| AD sign-in: "certificate is not trusted" | Load the CA that signed the domain controllers' certificates in Admin → Directory (AD), or set `caBundle`. For an older internal CA, try certificate checking "Relaxed" |
+| AD sign-in: "No domain controller answered" | The API pods cannot reach port 636 of the listed domain controllers: check the addresses and the firewall |
+| AD sign-in: "not in an AD group that may use ES Manager" | Map one of the user's groups to a role, or add it to their project's AD groups. Admin → Directory (AD) → Test shows the user's groups |
 | Sign-in works but you are logged out at once | Users reach the portal over plain HTTP while `config.secureCookies=true`: enable TLS on the ingress |

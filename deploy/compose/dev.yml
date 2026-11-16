@@ -64,6 +64,28 @@ services:
       timeout: 5s
       retries: 20
 
+  # Stands in for Active Directory (OpenLDAP over LDAPS on localhost:1636). See README, "Sign-in with AD".
+  ldap:
+    image: bitnamilegacy/openldap:2.6
+    environment:
+      LDAP_ROOT: dc=example,dc=local
+      LDAP_ADMIN_USERNAME: admin
+      LDAP_ADMIN_PASSWORD: ldap-admin-pass
+      LDAP_ENABLE_TLS: "yes"
+      LDAP_TLS_CERT_FILE: /certs/ldap.crt
+      LDAP_TLS_KEY_FILE: /certs/ldap.key
+      LDAP_TLS_CA_FILE: /certs/ca.crt
+      LDAP_CUSTOM_LDIF_DIR: /ldifs
+      LDAP_ALLOW_ANON_BINDING: "no"
+    ports: ["127.0.0.1:1636:1636"]
+    volumes:
+      - ./.dev/certs/ldap/ldap.crt:/certs/ldap.crt:ro
+      - ./.dev/certs/ldap/ldap.key:/certs/ldap.key:ro
+      - ./.dev/certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./ldap:/ldifs:ro
+    networks: [central-net]
+    restart: unless-stopped
+
   es-prod-a:
     <<: *es-node
     image: docker.elastic.co/elasticsearch/elasticsearch:${ES9_VERSION:-9.5.6}

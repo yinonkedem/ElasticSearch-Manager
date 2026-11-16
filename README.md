@@ -20,7 +20,7 @@ Every page shows which environment the portal manages, by name and color.
 | M1 | Cluster registration, collection, Fleet, Cluster detail, Data catalog, field search, Activity, charts | done |
 | M2 | One portal per environment (name and color on every page), daily cleanup, scale check, first air-gap release (v0.2) | done |
 | M3 | Data catalog deep dive: a page per index pattern with each field's origin (template, dynamic template, dynamic mapping), template drift, mapping history with field-level diffs, field usage, on-demand disk usage per field | done |
-| M4 | Projects (teams, contacts, criticality), ownership of index patterns (_meta, rules, assignments), unowned patterns with suggested owners, project pages with credentials and growth, "My projects" for developers | done |
+| M4 | Projects (teams, contacts, criticality), ownership of index patterns (_meta, rules, assignments), unowned patterns with suggested owners, project pages with credentials and growth, "My projects" for developers; sign-in with Active Directory over LDAPS, AD groups mapped to portal roles and to projects | done |
 | M5–M8 | Onboarding requests, audit "who did what", advisor and reports, hardening | next: M5 |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
@@ -90,6 +90,11 @@ The seed plants problems the portal must find later:
 portal. Payments owns its data stream through `_meta.project` in its index template, legacy jobs, catalog and
 IoT through ownership rules, and a few patterns stay unowned so you can see the suggestions. The developer
 accounts `alice` (payments) and `bob` (legacy jobs), password `dev-portal-pass`, see only their own project.
+
+`make dev-up` also starts a stand-in for Active Directory (OpenLDAP over LDAPS on localhost:1636), and
+`make seed-portal` connects the portal to it: `yoni` / `yoni-ad-pass` is in ES-DBA (portal admin), `dana` /
+`dana-ad-pass` is in ES-Payments (developer of payments), and `gal` / `gal-ad-pass` is in no group (refused).
+It uses OpenLDAP's attributes (uid, groupOfNames); the AD defaults in Admin → Directory (AD) are for real AD.
 
 To have the portal assign ownership by itself, put the project's short name in `_meta.project` (or
 `_meta.team`) of your index templates, as ES Manager's own provisioning will.

@@ -1,0 +1,64 @@
+# Dev-only directory standing in for Active Directory (OpenLDAP: uid instead of sAMAccountName,
+# groupOfNames instead of AD groups). Passwords here are demo values.
+dn: dc=example,dc=local
+objectClass: dcObject
+objectClass: organization
+dc: example
+o: Example
+
+dn: ou=People,dc=example,dc=local
+objectClass: organizationalUnit
+ou: People
+
+dn: ou=Groups,dc=example,dc=local
+objectClass: organizationalUnit
+ou: Groups
+
+dn: ou=Service,dc=example,dc=local
+objectClass: organizationalUnit
+ou: Service
+
+dn: cn=svc-esm,ou=Service,dc=example,dc=local
+objectClass: inetOrgPerson
+cn: svc-esm
+sn: Service
+uid: svc-esm
+userPassword: svc-esm-pass
+
+dn: cn=Dana Levi,ou=People,dc=example,dc=local
+objectClass: inetOrgPerson
+cn: Dana Levi
+sn: Levi
+uid: dana
+displayName: Dana Levi
+mail: dana@example.local
+userPassword: dana-ad-pass
+
+dn: cn=Yoni Peretz,ou=People,dc=example,dc=local
+objectClass: inetOrgPerson
+cn: Yoni Peretz
+sn: Peretz
+uid: yoni
+displayName: Yoni Peretz (DBA team)
+mail: yoni@example.local
+userPassword: yoni-ad-pass
+
+dn: cn=Gal Stranger,ou=People,dc=example,dc=local
+objectClass: inetOrgPerson
+cn: Gal Stranger
+sn: Stranger
+uid: gal
+displayName: Gal (no group)
+userPassword: gal-ad-pass
+
+dn: cn=ES-DBA,ou=Groups,dc=example,dc=local
+objectClass: groupOfNames
+cn: ES-DBA
+description: The DBA team: portal admins
+member: cn=Yoni Peretz,ou=People,dc=example,dc=local
+
+dn: cn=ES-Payments,ou=Groups,dc=example,dc=local
+objectClass: groupOfNames
+cn: ES-Payments
+description: The payments team
+member: cn=Dana Levi,ou=People,dc=example,dc=local

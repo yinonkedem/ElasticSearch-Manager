@@ -659,6 +659,157 @@
         }
       }
     },
+    "/api/admin/directory": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Directory",
+        "operationId": "get_directory_api_admin_directory_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Put Directory",
+        "operationId": "put_directory_api_admin_directory_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/directory/test": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Test Directory",
+        "description": "Try the settings (saved or not) step by step; with a user, show their groups and what they get.",
+        "operationId": "test_directory_api_admin_directory_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/directory/groups": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Search Groups",
+        "description": "Groups whose name contains q, to pick them for roles and projects.",
+        "operationId": "search_groups_api_admin_directory_groups_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroupOut"
+                  },
+                  "title": "Response Search Groups Api Admin Directory Groups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/telemetry": {
       "get": {
         "tags": [
@@ -3981,6 +4132,263 @@
         ],
         "title": "DataStreamOut"
       },
+      "DirectoryIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Urls"
+          },
+          "bind_dn": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Bind Dn",
+            "default": ""
+          },
+          "user_base": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "User Base",
+            "default": ""
+          },
+          "user_filter": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "User Filter",
+            "default": "(&(objectCategory=person)(objectClass=user)(sAMAccountName={username}))"
+          },
+          "username_attribute": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Username Attribute",
+            "default": "sAMAccountName"
+          },
+          "display_name_attribute": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Display Name Attribute",
+            "default": "displayName"
+          },
+          "email_attribute": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Email Attribute",
+            "default": "mail"
+          },
+          "group_mode": {
+            "type": "string",
+            "enum": [
+              "nested",
+              "member_of",
+              "filter"
+            ],
+            "title": "Group Mode",
+            "default": "nested"
+          },
+          "group_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Base"
+          },
+          "group_filter": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Group Filter",
+            "default": "(&(objectClass=groupOfNames)(member={user_dn}))"
+          },
+          "ca_pem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ca Pem"
+          },
+          "tls_mode": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "relaxed"
+            ],
+            "title": "Tls Mode",
+            "default": "strict"
+          },
+          "timeout": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 2.0,
+            "title": "Timeout",
+            "default": 10
+          },
+          "role_mappings": {
+            "items": {
+              "$ref": "#/components/schemas/RoleMapping"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Role Mappings"
+          },
+          "bind_password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bind Password"
+          }
+        },
+        "type": "object",
+        "title": "DirectoryIn"
+      },
+      "DirectoryOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Urls"
+          },
+          "bind_dn": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Bind Dn",
+            "default": ""
+          },
+          "user_base": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "User Base",
+            "default": ""
+          },
+          "user_filter": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "User Filter",
+            "default": "(&(objectCategory=person)(objectClass=user)(sAMAccountName={username}))"
+          },
+          "username_attribute": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Username Attribute",
+            "default": "sAMAccountName"
+          },
+          "display_name_attribute": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Display Name Attribute",
+            "default": "displayName"
+          },
+          "email_attribute": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Email Attribute",
+            "default": "mail"
+          },
+          "group_mode": {
+            "type": "string",
+            "enum": [
+              "nested",
+              "member_of",
+              "filter"
+            ],
+            "title": "Group Mode",
+            "default": "nested"
+          },
+          "group_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Base"
+          },
+          "group_filter": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Group Filter",
+            "default": "(&(objectClass=groupOfNames)(member={user_dn}))"
+          },
+          "ca_pem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ca Pem"
+          },
+          "tls_mode": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "relaxed"
+            ],
+            "title": "Tls Mode",
+            "default": "strict"
+          },
+          "timeout": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 2.0,
+            "title": "Timeout",
+            "default": 10
+          },
+          "role_mappings": {
+            "items": {
+              "$ref": "#/components/schemas/RoleMapping"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Role Mappings"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_password"
+        ],
+        "title": "DirectoryOut"
+      },
       "DiskUsageIn": {
         "properties": {
           "index": {
@@ -5253,6 +5661,24 @@
         ],
         "title": "FieldOut"
       },
+      "GroupOut": {
+        "properties": {
+          "dn": {
+            "type": "string",
+            "title": "Dn"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dn",
+          "name"
+        ],
+        "title": "GroupOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5665,6 +6091,10 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
           }
         },
         "type": "object",
@@ -5673,7 +6103,8 @@
           "username",
           "display_name",
           "roles",
-          "role"
+          "role",
+          "source"
         ],
         "title": "MemberOut"
       },
@@ -5997,6 +6428,11 @@
           "color": {
             "type": "string",
             "title": "Color"
+          },
+          "directory_sign_in": {
+            "type": "boolean",
+            "title": "Directory Sign In",
+            "default": false
           }
         },
         "type": "object",
@@ -6066,6 +6502,13 @@
             },
             "type": "array",
             "title": "Aliases"
+          },
+          "directory_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Directory Groups"
           },
           "patterns": {
             "type": "integer",
@@ -6142,6 +6585,7 @@
           "classification",
           "contacts",
           "aliases",
+          "directory_groups",
           "patterns",
           "indices",
           "docs",
@@ -6259,6 +6703,21 @@
               }
             ],
             "title": "Aliases"
+          },
+          "directory_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Groups"
           }
         },
         "type": "object",
@@ -6360,6 +6819,21 @@
             ],
             "title": "Aliases"
           },
+          "directory_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory Groups"
+          },
           "slug": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
@@ -6432,6 +6906,13 @@
             "type": "array",
             "title": "Aliases"
           },
+          "directory_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Directory Groups"
+          },
           "patterns": {
             "type": "integer",
             "title": "Patterns"
@@ -6472,6 +6953,7 @@
           "classification",
           "contacts",
           "aliases",
+          "directory_groups",
           "patterns",
           "indices",
           "docs",
@@ -6481,6 +6963,31 @@
           "members"
         ],
         "title": "ProjectOut"
+      },
+      "RoleMapping": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Group"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "viewer",
+              "developer"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "role"
+        ],
+        "title": "RoleMapping"
       },
       "RuleIn": {
         "properties": {
@@ -6824,6 +7331,35 @@
         ],
         "title": "SessionOut"
       },
+      "Step": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ok"
+        ],
+        "title": "Step"
+      },
       "SuggestionOut": {
         "properties": {
           "project_id": {
@@ -7160,6 +7696,99 @@
           "summary"
         ],
         "title": "TemplateDetail"
+      },
+      "TestIn": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/DirectoryIn"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings"
+        ],
+        "title": "TestIn"
+      },
+      "TestOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          },
+          "groups": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "projects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Projects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "steps"
+        ],
+        "title": "TestOut"
       },
       "UnownedFamily": {
         "properties": {

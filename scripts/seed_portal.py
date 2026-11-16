@@ -8,9 +8,29 @@ unowned on purpose, so the portal can suggest their owners.
 """
 
 import argparse
+import socket
+from pathlib import Path
 from typing import Any
 
 import httpx
+
+ROOT = Path(__file__).resolve().parent.parent
+CA = ROOT / "deploy" / "compose" / ".dev" / "certs" / "ca" / "ca.crt"
+# The dev stack's stand-in for Active Directory (OpenLDAP: uid and groupOfNames instead of AD's attributes).
+DEV_DIRECTORY = {
+    "enabled": True,
+    "urls": ["ldaps://localhost:1636"],
+    "bind_dn": "cn=svc-esm,ou=Service,dc=example,dc=local",
+    "bind_password": "svc-esm-pass",
+    "user_base": "dc=example,dc=local",
+    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
+    "username_attribute": "uid",
+    "group_mode": "filter",
+    "group_filter": "(&(objectClass=groupOfNames)(member={user_dn}))",
+    "tls_mode": "strict",
+    "role_mappings": [{"group": "ES-DBA", "role": "admin"}],
+}
+PROJECT_GROUPS = {"payments": ["ES-Payments"]}
 
 DEVELOPER_PASSWORD = "dev-portal-pass"  # noqa: S105 - dev-only demo accounts
 PROJECTS: list[dict[str, Any]] = [
@@ -139,6 +159,16 @@ def main() -> None:
         )
         member.raise_for_status()
 
+    # Sign-in with the dev directory, when it runs (make dev-up starts it): ES-DBA are admins.
+    with socket.socket() as probe:
+        directory_up = probe.connect_ex(("127.0.0.1", 1636)) == 0
+    if directory_up and CA.exists():
+        portal.put("/api/admin/directory", json=DEV_DIRECTORY | {"ca_pem": CA.read_text()}).raise_for_status()
+        for slug, groups in PROJECT_GROUPS.items():
+            portal.patch(
+                f"/api/projects/{existing[slug]}", json={"directory_groups": groups}
+            ).raise_for_status()
+
     projects = portal.get("/api/projects").json()
     unowned = portal.get("/api/ownership/unowned").json()
     print(f"{args.url}: {len(projects)} projects")
@@ -146,6 +176,10 @@ def main() -> None:
         print(f"  {p['slug']:12} {p['patterns']} index pattern(s)")
     print(f"  unowned: {', '.join(f['name'] for f in unowned) or 'none'}")
     print(f"Developers alice and bob sign in with {DEVELOPER_PASSWORD} and see only their project.")
+    if directory_up:
+        print(
+            "AD sign-in (dev directory): yoni / yoni-ad-pass (ES-DBA, admin), dana / dana-ad-pass (payments)."
+        )
 
 
 if __name__ == "__main__":

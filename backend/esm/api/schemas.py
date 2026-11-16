@@ -43,6 +43,7 @@ class PortalIdentity(BaseModel):
     name: str | None
     environment: str | None
     color: str
+    directory_sign_in: bool = False  # accounts of the organization's directory (AD) can sign in
 
 
 class SystemInfo(BaseModel):

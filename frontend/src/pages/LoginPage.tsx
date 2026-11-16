@@ -64,6 +64,11 @@ export function LoginPage() {
           <Button type="primary" htmlType="submit" block loading={submitting}>
             Sign in
           </Button>
+          {portal?.directory_sign_in && (
+            <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0', textAlign: 'center' }}>
+              Use your organization (AD) account.
+            </Typography.Paragraph>
+          )}
         </Form>
       </Card>
     </div>

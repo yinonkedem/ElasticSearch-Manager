@@ -60,7 +60,7 @@ assert urllib.request.urlopen(base + asset, timeout=5).status == 200
 print("UI and assets: served from the image")
 
 portal = json.load(urllib.request.urlopen(base + "/api/portal", timeout=5))
-assert portal == {"name": "Production", "environment": "prod", "color": "#b42318"}, portal
+assert {k: portal[k] for k in ("name", "environment", "color")} == {"name": "Production", "environment": "prod", "color": "#b42318"}, portal
 print("environment banner:", portal)
 
 body = json.dumps({"username": "admin", "password": "smoke-test-password"}).encode()

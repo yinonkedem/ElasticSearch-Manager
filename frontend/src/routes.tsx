@@ -21,6 +21,7 @@ const EnvironmentsPage = lazy(() =>
 )
 const TelemetryPage = lazy(() => import('./pages/admin/TelemetryPage').then((m) => ({ default: m.TelemetryPage })))
 const UsersPage = lazy(() => import('./pages/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
+const DirectoryPage = lazy(() => import('./pages/admin/DirectoryPage').then((m) => ({ default: m.DirectoryPage })))
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -119,6 +120,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole role="admin">
             <TelemetryPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/directory',
+        element: (
+          <RequireRole role="admin">
+            <DirectoryPage />
           </RequireRole>
         ),
       },

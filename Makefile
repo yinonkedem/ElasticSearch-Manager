@@ -14,7 +14,7 @@ help: ## Show this help
 
 # ---------- local dev stack ----------
 dev-certs: ## Create the dev CA and node certificates (once)
-	$(UV) run python scripts/dev_certs.py $(DEV_CERTS) $(ES_HOSTS)
+	$(UV) run python scripts/dev_certs.py $(DEV_CERTS) $(ES_HOSTS) ldap
 
 dev-db: ## Start only PostgreSQL (enough for backend tests)
 	$(COMPOSE) up -d --wait postgres

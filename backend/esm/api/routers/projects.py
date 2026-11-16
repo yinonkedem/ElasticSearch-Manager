@@ -52,6 +52,18 @@ class ProjectFields(BaseModel):
     contacts: list[Contact] | None = Field(default=None, max_length=20)
     # Other names the team's objects use (in _meta, role or index names): matched like the slug.
     aliases: list[str] | None = Field(default=None, max_length=20)
+    # AD groups (DN or name) whose members belong to the project; kept in step at each sign-in.
+    directory_groups: list[str] | None = Field(default=None, max_length=20)
+
+    @field_validator("directory_groups")
+    @classmethod
+    def _groups(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned = sorted({g.strip() for g in value if g.strip()}, key=str.lower)
+        if any(len(g) > 512 for g in cleaned):
+            raise ValueError("A group name or DN is too long")
+        return cleaned
 
     @field_validator("aliases")
     @classmethod
@@ -80,6 +92,7 @@ class ProjectOut(BaseModel):
     classification: str
     contacts: list[dict[str, Any]]
     aliases: list[str]
+    directory_groups: list[str]
     patterns: int
     indices: int
     docs: int
@@ -125,6 +138,7 @@ def _out(project: Project, totals: tuple[Any, ...] | None, members: int) -> Proj
         classification=project.classification,
         contacts=project.contacts or [],
         aliases=project.aliases or [],
+        directory_groups=project.directory_groups or [],
         patterns=int(patterns),
         indices=int(indices),
         docs=int(docs),
@@ -245,6 +259,7 @@ class MemberOut(BaseModel):
     display_name: str | None
     roles: list[str]
     role: str
+    source: str  # manual | directory (from a project AD group)
 
 
 class RuleOut(BaseModel):
@@ -296,7 +311,14 @@ async def project_detail(project_id: int, db: DbSession, user: AnyUser) -> Proje
     totals, members = await _totals(db)
 
     people = [
-        MemberOut(user_id=u.id, username=u.username, display_name=u.display_name, roles=u.roles, role=m.role)
+        MemberOut(
+            user_id=u.id,
+            username=u.username,
+            display_name=u.display_name,
+            roles=u.roles,
+            role=m.role,
+            source=m.source,
+        )
         for m, u in await db.execute(
             select(ProjectMember, User)
             .join(User, User.id == ProjectMember.user_id)
