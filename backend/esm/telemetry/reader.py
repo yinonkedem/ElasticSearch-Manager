@@ -81,6 +81,23 @@ class TelemetryReader:
         except Exception as exc:
             return {"configured": True, "error": str(exc)[:300]}
 
+    async def sum_series(
+        self,
+        db: AsyncSession,
+        stream: str,
+        entities: list[dict[str, str]],
+        metrics: list[tuple[str, str]],
+        range_name: str,
+    ) -> dict[str, Any]:
+        store = await self.store(db)
+        if store is None:
+            return {"configured": False}
+        start, end = time_window(range_name)
+        try:
+            return {"configured": True, **await store.sum_series(stream, entities, metrics, start, end)}
+        except Exception as exc:
+            return {"configured": True, "error": str(exc)[:300]}
+
     async def aclose(self) -> None:
         if self._store:
             await self._store.aclose()

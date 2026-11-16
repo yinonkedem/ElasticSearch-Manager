@@ -1,6 +1,6 @@
 import { WarningFilled } from '@ant-design/icons'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Alert, Breadcrumb, Card, Col, Descriptions, Flex, Result, Row, Skeleton, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, App, Breadcrumb, Card, Col, Descriptions, Flex, Result, Row, Select, Skeleton, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
@@ -8,6 +8,8 @@ import { api, ApiError, type FamilyDetail, type IndexInfo, unwrap } from '../../
 import { useAuth } from '../../auth/AuthContext'
 import { ContentTag, KindTag, ModeTag } from '../../components/CatalogTags'
 import { Meter } from '../../components/Meter'
+import { OwnerTag } from '../../components/ProjectTags'
+import { useProjects } from '../projects/ProjectsPage'
 import { HealthTag } from '../../components/StatusTags'
 import { ChartCard, type RangeName, RangeSelect, type SeriesResponse } from '../../components/TimeSeriesChart'
 import { STATUS } from '../../theme/viz'
@@ -96,6 +98,43 @@ function IndicesTab({ family }: { family: FamilyDetail }) {
   )
 }
 
+/** Who owns this index pattern; admins can assign it to a project, or let _meta and rules decide again. */
+function Owner({ family }: { family: FamilyDetail }) {
+  const { hasRole } = useAuth()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const admin = hasRole('admin')
+  const projects = useProjects()
+  const set = useMutation({
+    mutationFn: async (projectId: number | null) =>
+      unwrap(await api.PUT('/api/catalog/families/{family_id}/owner', { params: { path: { family_id: family.id } }, body: { project_id: projectId } })),
+    onSuccess: (owner) => {
+      void message.success(owner.project ? `Owner: ${owner.project}` : 'No owner')
+      for (const key of ['family', 'families', 'unowned', 'projects', 'project']) void queryClient.invalidateQueries({ queryKey: [key] })
+    },
+    onError: (error) => void message.error(error.message),
+  })
+  return (
+    <Flex gap={6} align="center" wrap>
+      <Typography.Text type="secondary">Owner</Typography.Text>
+      <OwnerTag projectId={family.project_id} project={family.project} source={family.owner_source} detail={family.owner_detail} />
+      {!family.project_id && family.meta_project && (
+        <Tooltip title={`Its ${family.meta_source ?? 'template'} _meta names a project that does not exist yet`}>
+          <Tag bordered={false}>_meta: {family.meta_project}</Tag>
+        </Tooltip>
+      )}
+      {admin && (
+        <Select<number> size="small" style={{ width: 200 }} placeholder="Change owner…" value={null} loading={set.isPending}
+          onChange={(value) => set.mutate(value === 0 ? null : value)}
+          options={[
+            { value: 0, label: 'Decide automatically (_meta, rules)' },
+            ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name })),
+          ]} />
+      )}
+    </Flex>
+  )
+}
+
 function Warnings({ family }: { family: FamilyDetail }) {
   const conflicts = Object.entries(family.type_conflicts ?? {}) as [string, Record<string, string[]>][]
   const limitPct = family.max_field_count && family.fields_limit ? (100 * family.max_field_count) / family.fields_limit : null
@@ -174,7 +213,12 @@ export function FamilyPage() {
 
   return (
     <Flex vertical gap={16}>
-      <Breadcrumb items={[{ title: <Link to="/catalog">Data catalog</Link> }, { title: fam.name }]} />
+      <Breadcrumb
+        items={[
+          { title: hasRole('viewer') ? <Link to="/catalog">Data catalog</Link> : <Link to={fam.project_id ? `/projects/${fam.project_id}` : '/'}>{fam.project ?? 'My projects'}</Link> },
+          { title: fam.name },
+        ]}
+      />
       <Flex vertical gap={4}>
         <Typography.Title level={2} style={{ margin: 0 }}>
           {fam.name}
@@ -186,9 +230,10 @@ export function FamilyPage() {
           {fam.ds_type && <Tag>{fam.ds_type}</Tag>}
           <Typography.Text type="secondary" style={{ marginLeft: 4 }}>
             <Typography.Text code>{fam.pattern}</Typography.Text> on{' '}
-            <Link to={`/clusters/${fam.cluster_id}`}>{fam.cluster}</Link> ({fam.environment})
+            {hasRole('viewer') ? <Link to={`/clusters/${fam.cluster_id}`}>{fam.cluster}</Link> : fam.cluster} ({fam.environment})
           </Typography.Text>
         </Flex>
+        <Owner family={fam} />
       </Flex>
       <Warnings family={fam} />
       <Row gutter={[12, 12]}>

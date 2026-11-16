@@ -206,6 +206,81 @@ class TelemetryStore:
             )
         return {"written": len(documents) - failed, "failed": failed}
 
+    async def sum_series(
+        self,
+        stream: str,
+        entities: list[dict[str, str]],
+        metrics: list[tuple[str, str]],
+        start: datetime,
+        end: datetime,
+    ) -> dict[str, Any]:
+        """Like series, summed over several entities (e.g. a project's families): per bucket, each entity's
+        own value (max, avg...) first, then their sum."""
+        interval = pick_interval(start, end)
+        if not entities:
+            return {"interval": interval, "timestamps": [], "series": {field: [] for field, _ in metrics}}
+        keys = list(entities[0])
+        query = {
+            "size": 0,
+            "query": {
+                "bool": {
+                    "filter": [{"range": {"@timestamp": {"gte": start.isoformat(), "lte": end.isoformat()}}}],
+                    "should": [
+                        {"bool": {"filter": [{"term": {k: v}} for k, v in entity.items()]}}
+                        for entity in entities
+                    ],
+                    "minimum_should_match": 1,
+                }
+            },
+            "aggs": {
+                "t": {
+                    "date_histogram": {
+                        "field": "@timestamp",
+                        "fixed_interval": interval,
+                        "min_doc_count": 0,
+                        "extended_bounds": {
+                            "min": int(start.timestamp() * 1000),
+                            "max": int(end.timestamp() * 1000),
+                        },
+                    },
+                    "aggs": {
+                        "e": {
+                            "multi_terms": {
+                                "terms": [{"field": k} for k in keys],
+                                "size": len(entities) + 10,
+                            },
+                            "aggs": {
+                                f"m{i}": {agg: {"field": field}} for i, (field, agg) in enumerate(metrics)
+                            },
+                        },
+                        **{f"s{i}": {"sum_bucket": {"buckets_path": f"e>m{i}"}} for i in range(len(metrics))},
+                    },
+                }
+            },
+        }
+        try:
+            data = await self._es.post(
+                f"/{self.config.prefix}-{stream}/_search", query, ignore_unavailable=True
+            )
+        except ESError as exc:
+            if exc.status == 404:
+                data = {}
+            else:
+                raise
+        buckets = (data.get("aggregations") or {}).get("t", {}).get("buckets", [])
+        return {
+            "interval": interval,
+            "timestamps": [b["key"] for b in buckets],
+            "series": {
+                # A bucket where no entity reported stays a gap, not a zero.
+                field: [
+                    b.get(f"s{i}", {}).get("value") if b.get("e", {}).get("buckets") else None
+                    for b in buckets
+                ]
+                for i, (field, _) in enumerate(metrics)
+            },
+        }
+
     async def series(
         self,
         stream: str,

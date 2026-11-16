@@ -6,6 +6,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { api, type Family, type FieldHit, unwrap } from '../../api/client'
 import { ContentTag, KindTag, ModeTag } from '../../components/CatalogTags'
+import { OwnerTag } from '../../components/ProjectTags'
+import { useProjects } from '../projects/ProjectsPage'
 import { STATUS } from '../../theme/viz'
 import { ago, bytes, count } from '../../utils/format'
 
@@ -51,6 +53,8 @@ interface Filters {
   content?: string
   q?: string
   include_hidden?: boolean
+  project_id?: number
+  unowned?: boolean
 }
 
 function Families() {
@@ -58,6 +62,7 @@ function Families() {
   const [filters, setFilters] = useState<Filters>({})
   const set = (patch: Partial<Filters>) => setFilters((current) => ({ ...current, ...patch }))
   const fleet = useQuery({ queryKey: ['fleet'], queryFn: async () => unwrap(await api.GET('/api/fleet')) })
+  const projects = useProjects()
   const families = useQuery({
     queryKey: ['families', filters],
     queryFn: async (): Promise<Family[]> => unwrap(await api.GET('/api/catalog/families', { params: { query: filters } })),
@@ -86,6 +91,9 @@ function Families() {
         <Select allowClear placeholder="Content" style={{ width: 130 }}
           options={['logs', 'metrics', 'traces', 'events', 'search', 'entity', 'vector', 'geo', 'unknown'].map((c) => ({ value: c, label: c }))}
           onChange={(v?: string) => set({ content: v })} />
+        <Select allowClear placeholder="Owner" style={{ width: 170 }}
+          options={[{ value: -1, label: 'No owner' }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
+          onChange={(v?: number) => set({ project_id: v && v > 0 ? v : undefined, unowned: v === -1 ? true : undefined })} />
         <Input.Search allowClear placeholder="Name contains…" style={{ width: 220 }} onSearch={(v) => set({ q: v || undefined })} />
         <Flex gap={6} align="center">
           <Switch size="small" onChange={(v) => set({ include_hidden: v })} /> System
@@ -134,6 +142,11 @@ function Families() {
                 {f.cluster}
               </Flex>
             ),
+          },
+          {
+            title: 'Owner',
+            key: 'owner',
+            render: (_, f) => <OwnerTag projectId={f.project_id} project={f.project} source={f.owner_source} detail={f.owner_detail} />,
           },
           { title: 'Indices', dataIndex: 'index_count', align: 'right', sorter: (a, b) => a.index_count - b.index_count },
           { title: 'Documents', dataIndex: 'docs_count', align: 'right', render: (v: number) => count(v), sorter: (a, b) => a.docs_count - b.docs_count },

@@ -12,6 +12,8 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 const ClusterPage = lazy(() => import('./pages/cluster/ClusterPage').then((m) => ({ default: m.ClusterPage })))
 const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })))
 const FamilyPage = lazy(() => import('./pages/catalog/FamilyPage').then((m) => ({ default: m.FamilyPage })))
+const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
+const ProjectPage = lazy(() => import('./pages/projects/ProjectPage').then((m) => ({ default: m.ProjectPage })))
 const ActivityPage = lazy(() => import('./pages/ActivityPage').then((m) => ({ default: m.ActivityPage })))
 const ClustersPage = lazy(() => import('./pages/admin/ClustersPage').then((m) => ({ default: m.ClustersPage })))
 const EnvironmentsPage = lazy(() =>
@@ -47,24 +49,17 @@ export const routes: RouteObject[] = [
           </RequireRole>
         ),
       },
-      {
-        path: 'catalog/families/:familyId',
-        element: (
-          <RequireRole role="viewer">
-            <FamilyPage />
-          </RequireRole>
-        ),
-      },
+      // Developers open the index patterns and projects they belong to (the API checks membership).
+      { path: 'catalog/families/:familyId', element: <FamilyPage /> },
       {
         path: 'projects',
         element: (
-          <PlaceholderPage
-            title="Projects"
-            milestone="M4"
-            description="Each customer team with its contacts, owned index patterns, credentials, usage trends and declared-versus-actual size and retention."
-          />
+          <RequireRole role="viewer">
+            <ProjectsPage />
+          </RequireRole>
         ),
       },
+      { path: 'projects/:projectId', element: <ProjectPage /> },
       {
         path: 'requests',
         element: (

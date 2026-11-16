@@ -20,7 +20,8 @@ Every page shows which environment the portal manages, by name and color.
 | M1 | Cluster registration, collection, Fleet, Cluster detail, Data catalog, field search, Activity, charts | done |
 | M2 | One portal per environment (name and color on every page), daily cleanup, scale check, first air-gap release (v0.2) | done |
 | M3 | Data catalog deep dive: a page per index pattern with each field's origin (template, dynamic template, dynamic mapping), template drift, mapping history with field-level diffs, field usage, on-demand disk usage per field | done |
-| M4–M8 | Projects and ownership, onboarding, audit "who did what", advisor and reports, hardening | next: M4 |
+| M4 | Projects (teams, contacts, criticality), ownership of index patterns (_meta, rules, assignments), unowned patterns with suggested owners, project pages with credentials and growth, "My projects" for developers | done |
+| M5–M8 | Onboarding requests, audit "who did what", advisor and reports, hardening | next: M5 |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -84,6 +85,14 @@ The seed plants problems the portal must find later:
 - `dev-bob` is a superuser and deleted an index (recorded in the audit log)
 - the `orders-sync` API key never expires
 - there are a denied search and failed logins
+
+`make seed-portal` (and `make seed-portal PORTAL=http://127.0.0.1:8081`) creates demo projects in a running
+portal. Payments owns its data stream through `_meta.project` in its index template, legacy jobs, catalog and
+IoT through ownership rules, and a few patterns stay unowned so you can see the suggestions. The developer
+accounts `alice` (payments) and `bob` (legacy jobs), password `dev-portal-pass`, see only their own project.
+
+To have the portal assign ownership by itself, put the project's short name in `_meta.project` (or
+`_meta.team`) of your index templates, as ES Manager's own provisioning will.
 
 The sample document viewer is on for the main dev portal (`ESM_SAMPLE_VIEWER=true` in `backend/.env`) and off in
 `make run-prod`, the way you would decide per environment. In an index pattern's **Sample documents** tab, read

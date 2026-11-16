@@ -82,6 +82,8 @@ class EsIndex(Base):
     field_count: Mapped[int | None] = mapped_column(Integer)
     fields_limit: Mapped[int | None] = mapped_column(Integer)
     has_nested: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # The project its mapping's _meta names (e.g. {"_meta": {"project": "payments"}}), if any.
+    meta_project: Mapped[str | None] = mapped_column(String(128))
     mapping_version: Mapped[int | None] = mapped_column(BigInteger)
     settings_version: Mapped[int | None] = mapped_column(BigInteger)
     aliases_version: Mapped[int | None] = mapped_column(BigInteger)
@@ -162,6 +164,13 @@ class EsFamily(Base):
     indexing_rate: Mapped[float | None] = mapped_column(Float)
     search_rate: Mapped[float | None] = mapped_column(Float)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # The project its _meta names (newest index mapping, data stream or template) and where that was found.
+    meta_project: Mapped[str | None] = mapped_column(String(128))
+    meta_source: Mapped[str | None] = mapped_column(String(32))
+    # Its owner: assigned by an admin, from _meta, or from an ownership rule (ownership.assign_owners).
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), index=True)
+    owner_source: Mapped[str | None] = mapped_column(String(16))  # assigned | meta | rule
+    owner_detail: Mapped[str | None] = mapped_column(String(400))
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

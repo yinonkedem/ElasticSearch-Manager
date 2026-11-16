@@ -131,6 +131,13 @@ def security_setup(es: ES) -> None:
         },
     )
     es.put(
+        "/_security/role/orders_writer",
+        {
+            "indices": [{"names": ["orders-*"], "privileges": ["create_doc", "index"]}],
+            "metadata": {"project": "orders"},
+        },
+    )
+    es.put(
         "/_security/role/payments_reader",
         {
             "indices": [{"names": ["logs-payments.*"], "privileges": ["read", "view_index_metadata"]}],

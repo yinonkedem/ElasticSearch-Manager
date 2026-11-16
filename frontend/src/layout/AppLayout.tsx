@@ -24,7 +24,14 @@ const { Header, Sider, Content } = Layout
 
 type MenuItem = Required<MenuProps>['items'][number]
 
-function menuItems(isAdmin: boolean): MenuItem[] {
+function menuItems(isAdmin: boolean, seesEverything: boolean): MenuItem[] {
+  if (!seesEverything) {
+    // Developers: their own projects (and, from M5 on, their requests).
+    return [
+      { key: '/', icon: <TeamOutlined />, label: 'My projects' },
+      { key: '/requests', icon: <FormOutlined />, label: 'Requests' },
+    ]
+  }
   const items: MenuItem[] = [
     { key: '/', icon: <DashboardOutlined />, label: 'Fleet' },
     { key: '/catalog', icon: <DatabaseOutlined />, label: 'Data catalog' },
@@ -85,7 +92,7 @@ export function AppLayout() {
         </div>
         <Menu
           mode="inline"
-          items={menuItems(isAdmin)}
+          items={menuItems(isAdmin, hasRole('viewer'))}
           selectedKeys={[selectedKey(location.pathname)]}
           defaultOpenKeys={location.pathname.startsWith('/admin') ? ['admin'] : []}
           onClick={({ key }) => navigate(key)}

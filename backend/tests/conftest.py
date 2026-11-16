@@ -78,7 +78,7 @@ async def app(settings: Settings) -> AsyncIterator[FastAPI]:
         async with app.state.engine.begin() as conn:
             await conn.execute(
                 text(
-                    "TRUNCATE users, sessions, portal_audit, app_settings, clusters, mapping_blobs "
+                    "TRUNCATE users, sessions, portal_audit, app_settings, clusters, mapping_blobs, projects "
                     "RESTART IDENTITY CASCADE"
                 )
             )

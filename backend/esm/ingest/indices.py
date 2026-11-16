@@ -3,12 +3,14 @@
 import re
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from esm import ownership
 from esm.catalog import families, inventory, mappings, templates
 from esm.catalog.classify import content_profile, parse_data_stream_name
 from esm.catalog.mappings import Field
@@ -25,6 +27,15 @@ from esm.ingest.context import IngestContext, from_millis, to_int
 
 # name -> effective mapping of that index template (None when the template is unknown)
 TemplateLookup = Callable[[str], dict[str, Any] | None]
+
+
+@dataclass
+class MetaSources:
+    """Projects named in _meta, by data stream and by index template (for ownership)."""
+
+    streams: dict[str, str | None] = field(default_factory=dict)
+    templates: dict[str, str | None] = field(default_factory=dict)
+
 
 BACKING_INDEX = re.compile(r"^\.ds-(?P<stream>.+)-\d{4}\.\d{2}\.\d{2}-\d{6}$")
 # Settings that change by themselves (lifecycle bookkeeping); not reported as changes.
@@ -337,6 +348,7 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
                 row.mapping_hash = digest
             row.field_count = len(fields)
             row.has_nested = any(f.type == "nested" for f in fields)
+            row.meta_project = ownership.meta_project(mapping.get("_meta"))
         row.mapping_version = meta.get("mapping_version")
         row.settings_version = meta.get("settings_version")
         row.aliases_version = meta.get("aliases_version")
@@ -402,13 +414,25 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
     for row in rows:
         row.family_key = assigned[row.uuid].key
     ctx.mark_baseline("metadata")
+    meta = MetaSources(
+        streams={ds["name"]: ownership.meta_project(ds.get("_meta")) for ds in item.get("data_streams", [])},
+        templates={
+            **{
+                n: ownership.meta_project(templates.unwrap(b.get("mappings")).get("_meta"))
+                for n, b in legacy.items()
+            },
+            **{n: ownership.meta_project(b.get("_meta")) for n, b in composable.items()},
+        },
+    )
     await refresh_families(
         ctx,
         rows,
         definitions={f.key: f for f in assigned.values()},
         field_map=field_map,
         template_mapping=template_mapping,
+        meta=meta,
     )
+    await ownership.assign_owners(ctx.db, ctx.cluster.id)
 
 
 async def _apply_data_streams(ctx: IngestContext, item: dict[str, Any], known: bool) -> None:
@@ -553,6 +577,7 @@ async def refresh_families(
     definitions: dict[str, families.Family] | None = None,
     field_map: dict[str, list[Field]] | None = None,
     template_mapping: TemplateLookup | None = None,
+    meta: MetaSources | None = None,
     write_metrics: bool = False,
 ) -> None:
     """Recompute every family's totals from its member indices (and record family telemetry).
@@ -613,6 +638,7 @@ async def refresh_families(
         if field_map is not None:
             fam.type_conflicts = _conflicts(members, field_map) if len(hashes) > 1 else {}
             fam.drift = _drift(fam.template, newest, field_map, template_mapping)
+            fam.meta_project, fam.meta_source = _family_meta(fam, newest, meta)
         fam.updated_at = ctx.now
         fam.deleted_at = None
         if write_metrics and not fam.hidden:
@@ -632,6 +658,17 @@ async def refresh_families(
             fam.deleted_at = ctx.now
     if field_map is not None:
         await _record_mapping_versions(ctx, groups)
+
+
+def _family_meta(fam: EsFamily, newest: EsIndex, meta: MetaSources | None) -> tuple[str | None, str | None]:
+    """The project the family's _meta names: the newest index's mapping, its data stream, or its template."""
+    if newest.meta_project:
+        return newest.meta_project, "index mapping"
+    if meta and fam.kind == "data_stream" and meta.streams.get(fam.name):
+        return meta.streams[fam.name], "data stream"
+    if meta and fam.template and meta.templates.get(fam.template):
+        return meta.templates[fam.template], "index template"
+    return None, None
 
 
 def _drift(

@@ -613,6 +613,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Projects
+         * @description Every project for admins and viewers; a developer's own projects.
+         */
+        get: operations["list_projects_api_projects_get"];
+        put?: never;
+        /** Create Project */
+        post: operations["create_project_api_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Projects
+         * @description The projects the signed-in user is a member of.
+         */
+        get: operations["my_projects_api_me_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Detail */
+        get: operations["project_detail_api_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Project */
+        delete: operations["delete_project_api_projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Project */
+        patch: operations["update_project_api_projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/projects/{project_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project Metrics
+         * @description The project's size, documents and rates over time: the sum of its index patterns.
+         */
+        get: operations["project_metrics_api_projects__project_id__metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Member */
+        put: operations["put_member_api_projects__project_id__members__user_id__put"];
+        post?: never;
+        /** Remove Member */
+        delete: operations["remove_member_api_projects__project_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Rule */
+        post: operations["add_rule_api_projects__project_id__rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_api_projects__project_id__rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ownership/unowned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unowned
+         * @description Index patterns no project owns, with their most likely owners.
+         */
+        get: operations["unowned_api_ownership_unowned_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/families/{family_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Owner
+         * @description Assign an index pattern to a project (this wins over _meta and rules), or let it be decided again.
+         */
+        put: operations["set_owner_api_catalog_families__family_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -896,6 +1068,40 @@ export interface components {
             /** Cluster Id */
             cluster_id?: number | null;
         };
+        /** Contact */
+        Contact: {
+            /**
+             * Role
+             * @default technical
+             * @enum {string}
+             */
+            role: "lead" | "technical" | "on_call" | "other";
+            /** Name */
+            name: string;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** CredentialOut */
+        CredentialOut: {
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Access */
+            access: string | null;
+            /** Via */
+            via: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Never Expires */
+            never_expires: boolean;
+        };
         /** DataStreamOut */
         DataStreamOut: {
             /** Name */
@@ -1134,6 +1340,18 @@ export interface components {
             indexing_rate: number | null;
             /** Search Rate */
             search_rate: number | null;
+            /** Project Id */
+            project_id: number | null;
+            /** Project */
+            project: string | null;
+            /** Owner Source */
+            owner_source: string | null;
+            /** Owner Detail */
+            owner_detail: string | null;
+            /** Meta Project */
+            meta_project: string | null;
+            /** Meta Source */
+            meta_source: string | null;
             /** Indices */
             indices: components["schemas"]["IndexOut"][];
             /** Type Conflicts */
@@ -1232,6 +1450,18 @@ export interface components {
             indexing_rate: number | null;
             /** Search Rate */
             search_rate: number | null;
+            /** Project Id */
+            project_id: number | null;
+            /** Project */
+            project: string | null;
+            /** Owner Source */
+            owner_source: string | null;
+            /** Owner Detail */
+            owner_detail: string | null;
+            /** Meta Project */
+            meta_project: string | null;
+            /** Meta Source */
+            meta_source: string | null;
         };
         /** FieldHit */
         FieldHit: {
@@ -1360,6 +1590,28 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** MemberIn */
+        MemberIn: {
+            /**
+             * Role
+             * @default member
+             * @enum {string}
+             */
+            role: "owner" | "member";
+        };
+        /** MemberOut */
+        MemberOut: {
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Roles */
+            roles: string[];
+            /** Role */
+            role: string;
+        };
         /** NodeOut */
         NodeOut: {
             /** Node Id */
@@ -1425,6 +1677,22 @@ export interface components {
             /** Last Seen At */
             last_seen_at: string | null;
         };
+        /** OwnerIn */
+        OwnerIn: {
+            /** Project Id */
+            project_id: number | null;
+        };
+        /** OwnerOut */
+        OwnerOut: {
+            /** Project Id */
+            project_id: number | null;
+            /** Project */
+            project: string | null;
+            /** Owner Source */
+            owner_source: string | null;
+            /** Owner Detail */
+            owner_detail: string | null;
+        };
         /**
          * PortalIdentity
          * @description Which environment this portal serves: each isolated network has its own portal.
@@ -1436,6 +1704,164 @@ export interface components {
             environment: string | null;
             /** Color */
             color: string;
+        };
+        /** ProjectDetail */
+        ProjectDetail: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Team */
+            team: string | null;
+            /** Criticality */
+            criticality: string;
+            /** Classification */
+            classification: string;
+            /** Contacts */
+            contacts: {
+                [key: string]: unknown;
+            }[];
+            /** Aliases */
+            aliases: string[];
+            /** Patterns */
+            patterns: number;
+            /** Indices */
+            indices: number;
+            /** Docs */
+            docs: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Indexing Rate */
+            indexing_rate: number;
+            /** Search Rate */
+            search_rate: number;
+            /** Members */
+            members: number;
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            /** People */
+            people: components["schemas"]["MemberOut"][];
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+            /** Credentials */
+            credentials: components["schemas"]["CredentialOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+        };
+        /** ProjectFields */
+        ProjectFields: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Team */
+            team?: string | null;
+            /** Criticality */
+            criticality?: ("low" | "medium" | "high" | "critical") | null;
+            /** Classification */
+            classification?: ("public" | "internal" | "confidential" | "restricted") | null;
+            /** Contacts */
+            contacts?: components["schemas"]["Contact"][] | null;
+            /** Aliases */
+            aliases?: string[] | null;
+        };
+        /** ProjectIn */
+        ProjectIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Team */
+            team?: string | null;
+            /** Criticality */
+            criticality?: ("low" | "medium" | "high" | "critical") | null;
+            /** Classification */
+            classification?: ("public" | "internal" | "confidential" | "restricted") | null;
+            /** Contacts */
+            contacts?: components["schemas"]["Contact"][] | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Slug */
+            slug: string;
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Team */
+            team: string | null;
+            /** Criticality */
+            criticality: string;
+            /** Classification */
+            classification: string;
+            /** Contacts */
+            contacts: {
+                [key: string]: unknown;
+            }[];
+            /** Aliases */
+            aliases: string[];
+            /** Patterns */
+            patterns: number;
+            /** Indices */
+            indices: number;
+            /** Docs */
+            docs: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Indexing Rate */
+            indexing_rate: number;
+            /** Search Rate */
+            search_rate: number;
+            /** Members */
+            members: number;
+        };
+        /** RuleIn */
+        RuleIn: {
+            /** Pattern */
+            pattern: string;
+            /** Cluster Id */
+            cluster_id?: number | null;
+            /**
+             * Priority
+             * @default 100
+             */
+            priority: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Id */
+            id: number;
+            /** Pattern */
+            pattern: string;
+            /** Cluster Id */
+            cluster_id: number | null;
+            /** Cluster */
+            cluster: string | null;
+            /** Priority */
+            priority: number;
+            /** Note */
+            note: string | null;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Owns */
+            owns: number;
         };
         /** SampleAccount */
         SampleAccount: {
@@ -1507,6 +1933,17 @@ export interface components {
             user: components["schemas"]["UserOut"];
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Project Id */
+            project_id: number | null;
+            /** Project */
+            project: string;
+            /** Reasons */
+            reasons: string[];
+            /** Score */
+            score: number;
         };
         /** SystemInfo */
         SystemInfo: {
@@ -1613,6 +2050,85 @@ export interface components {
             summary: {
                 [key: string]: number;
             };
+        };
+        /** UnownedFamily */
+        UnownedFamily: {
+            /** Id */
+            id: number;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Environment */
+            environment: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Pattern */
+            pattern: string;
+            /** Template */
+            template: string | null;
+            /** Index Count */
+            index_count: number;
+            /** Docs Count */
+            docs_count: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Shards */
+            shards: number;
+            /** Index Mode */
+            index_mode: string | null;
+            /** Content */
+            content: string | null;
+            /** Ds Type */
+            ds_type: string | null;
+            /** Newest Index */
+            newest_index: string | null;
+            /** Oldest Created At */
+            oldest_created_at: string | null;
+            /** Newest Created At */
+            newest_created_at: string | null;
+            /** Lifecycle Policy */
+            lifecycle_policy: string | null;
+            /** Lifecycle Errors */
+            lifecycle_errors: number;
+            /** Mapping Variants */
+            mapping_variants: number;
+            /** Max Field Count */
+            max_field_count: number | null;
+            /** Fields Limit */
+            fields_limit: number | null;
+            /** Conflicts */
+            conflicts: number;
+            /** Drift */
+            drift: {
+                [key: string]: unknown;
+            } | null;
+            /** Field Usage Since */
+            field_usage_since: string | null;
+            /** Indexing Rate */
+            indexing_rate: number | null;
+            /** Search Rate */
+            search_rate: number | null;
+            /** Project Id */
+            project_id: number | null;
+            /** Project */
+            project: string | null;
+            /** Owner Source */
+            owner_source: string | null;
+            /** Owner Detail */
+            owner_detail: string | null;
+            /** Meta Project */
+            meta_project: string | null;
+            /** Meta Source */
+            meta_source: string | null;
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
         };
         /** UserAdminOut */
         UserAdminOut: {
@@ -2599,6 +3115,8 @@ export interface operations {
                 content?: string | null;
                 q?: string | null;
                 include_hidden?: boolean;
+                project_id?: number | null;
+                unowned?: boolean;
             };
             header?: never;
             path?: never;
@@ -2974,6 +3492,393 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_projects_api_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"][];
+                };
+            };
+        };
+    };
+    create_project_api_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_projects_api_me_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"][];
+                };
+            };
+        };
+    };
+    project_detail_api_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_project_api_projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_api_projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_metrics_api_projects__project_id__metrics_get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+            };
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_member_api_projects__project_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_api_projects__project_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rule_api_projects__project_id__rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_api_projects__project_id__rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unowned_api_ownership_unowned_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnownedFamily"][];
+                };
+            };
+        };
+    };
+    set_owner_api_catalog_families__family_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerOut"];
                 };
             };
             /** @description Validation Error */

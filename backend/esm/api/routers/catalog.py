@@ -13,7 +13,8 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm import disk_usage, samples
-from esm.api.deps import AdminUser, AppSettings, DbSession, ViewerUser, client_ip
+from esm.api.access import can_view_mapping, ensure_family_visible
+from esm.api.deps import AdminUser, AnyUser, AppSettings, DbSession, ViewerUser, client_ip
 from esm.api.routers.fleet import IndexOut, RangeName, object_summary
 from esm.catalog import mappings, templates
 from esm.catalog.classify import time_field
@@ -32,6 +33,7 @@ from esm.db.models import (
     FamilyMappingVersion,
     MappingBlob,
     MappingField,
+    Project,
 )
 from esm.es import api
 from esm.es.client import ESClient, ESError, ESUnavailable
@@ -74,9 +76,19 @@ class FamilyOut(BaseModel):
     field_usage_since: datetime | None
     indexing_rate: float | None
     search_rate: float | None
+    project_id: int | None
+    project: str | None  # the owning project's slug
+    owner_source: str | None  # assigned | meta | rule
+    owner_detail: str | None
+    meta_project: str | None  # the project its _meta names, whether or not it exists
+    meta_source: str | None  # where: index mapping, data stream or index template
 
 
-def family_out(fam: EsFamily, cluster: Cluster) -> FamilyOut:
+async def project_slugs(db: AsyncSession) -> dict[int, str]:
+    return {pid: slug for pid, slug in await db.execute(select(Project.id, Project.slug))}
+
+
+def family_out(fam: EsFamily, cluster: Cluster, slugs: dict[int, str]) -> FamilyOut:
     return FamilyOut(
         id=fam.id,
         cluster_id=cluster.id,
@@ -108,6 +120,12 @@ def family_out(fam: EsFamily, cluster: Cluster) -> FamilyOut:
         field_usage_since=fam.field_usage_since,
         indexing_rate=fam.indexing_rate,
         search_rate=fam.search_rate,
+        project_id=fam.project_id,
+        project=slugs.get(fam.project_id) if fam.project_id else None,
+        owner_source=fam.owner_source,
+        owner_detail=fam.owner_detail,
+        meta_project=fam.meta_project,
+        meta_source=fam.meta_source,
     )
 
 
@@ -122,6 +140,8 @@ async def families(
     content: str | None = None,
     q: str | None = None,
     include_hidden: bool = False,
+    project_id: int | None = None,
+    unowned: bool = False,
 ) -> list[FamilyOut]:
     query = (
         select(EsFamily, Cluster)
@@ -137,13 +157,17 @@ async def families(
         (EsFamily.kind, kind),
         (EsFamily.index_mode, index_mode),
         (EsFamily.content, content),
+        (EsFamily.project_id, project_id),
     ):
         if value is not None:
             query = query.where(column == value)
     if q:
         query = query.where(EsFamily.name.ilike(f"%{q}%"))
+    if unowned:
+        query = query.where(EsFamily.project_id.is_(None))
     rows = await db.execute(query.order_by(EsFamily.store_bytes.desc()).limit(5000))
-    return [family_out(fam, cluster) for fam, cluster in rows]
+    slugs = await project_slugs(db)
+    return [family_out(fam, cluster, slugs) for fam, cluster in rows]
 
 
 # ---------------------------------------------------------------- one family
@@ -259,8 +283,9 @@ def _account(credentials: dict[str, Any]) -> str:
 
 
 @router.get("/catalog/families/{family_id}")
-async def family_detail(family_id: int, db: DbSession, _: ViewerUser, settings: AppSettings) -> FamilyDetail:
+async def family_detail(family_id: int, db: DbSession, user: AnyUser, settings: AppSettings) -> FamilyDetail:
     fam, cluster = await _family_or_404(db, family_id)
+    await ensure_family_visible(db, user, fam)
     members = await _members(db, fam)
     template = await _template(db, fam)
     newest = next((m for m in members if m.mapping_hash), None)
@@ -286,7 +311,7 @@ async def family_detail(family_id: int, db: DbSession, _: ViewerUser, settings: 
         .where(FamilyMappingVersion.cluster_id == fam.cluster_id, FamilyMappingVersion.family_key == fam.key)
     )
     return FamilyDetail(
-        **family_out(fam, cluster).model_dump(),
+        **family_out(fam, cluster, await project_slugs(db)).model_dump(),
         indices=[IndexOut.model_validate(m) for m in members],
         type_conflicts=fam.type_conflicts or {},
         template_summary=(
@@ -312,9 +337,10 @@ async def family_detail(family_id: int, db: DbSession, _: ViewerUser, settings: 
 
 @router.get("/catalog/families/{family_id}/metrics")
 async def family_metrics(
-    family_id: int, request: Request, db: DbSession, _: ViewerUser, range: RangeName = "7d"
+    family_id: int, request: Request, db: DbSession, user: AnyUser, range: RangeName = "7d"
 ) -> dict[str, Any]:
     fam, _cluster = await _family_or_404(db, family_id)
+    await ensure_family_visible(db, user, fam)
     result: dict[str, Any] = await request.app.state.telemetry.series(
         db, "family-metrics", {"cluster.id": str(fam.cluster_id), "family.key": fam.key}, FAMILY_SERIES, range
     )
@@ -352,8 +378,9 @@ class TemplateDetail(BaseModel):
 
 
 @router.get("/catalog/families/{family_id}/template")
-async def family_template(family_id: int, db: DbSession, _: ViewerUser) -> TemplateDetail:
+async def family_template(family_id: int, db: DbSession, user: AnyUser) -> TemplateDetail:
     fam, _cluster = await _family_or_404(db, family_id)
+    await ensure_family_visible(db, user, fam)
     template = await _template(db, fam)
     if template is None:
         return TemplateDetail(
@@ -485,8 +512,9 @@ class FamilyHistory(BaseModel):
 
 
 @router.get("/catalog/families/{family_id}/history")
-async def family_history(family_id: int, db: DbSession, _: ViewerUser) -> FamilyHistory:
+async def family_history(family_id: int, db: DbSession, user: AnyUser) -> FamilyHistory:
     fam, cluster = await _family_or_404(db, family_id)
+    await ensure_family_visible(db, user, fam)
     rows = list(
         await db.scalars(
             select(FamilyMappingVersion)
@@ -571,8 +599,8 @@ class MappingOut(BaseModel):
 
 
 @router.get("/catalog/mappings/{digest}")
-async def mapping_body(digest: str, db: DbSession, _: ViewerUser) -> MappingOut:
-    blob = await db.get(MappingBlob, digest)
+async def mapping_body(digest: str, db: DbSession, user: AnyUser) -> MappingOut:
+    blob = await db.get(MappingBlob, digest) if await can_view_mapping(db, user, digest) else None
     if blob is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
     return MappingOut(hash=blob.hash, field_count=blob.field_count, body=blob.body)
@@ -586,13 +614,14 @@ class MappingChange(BaseModel):
 @router.get("/catalog/mapping-diff")
 async def mapping_diff(
     db: DbSession,
-    _: ViewerUser,
+    user: AnyUser,
     old: str = Query(min_length=64, max_length=64),
     new: str = Query(min_length=64, max_length=64),
 ) -> MappingChange:
     """Field by field, what changed between two stored mappings."""
     found = await _fields(db, [old, new])
-    if not await db.get(MappingBlob, old) or not await db.get(MappingBlob, new):
+    visible = await can_view_mapping(db, user, old) and await can_view_mapping(db, user, new)
+    if not visible or not await db.get(MappingBlob, old) or not await db.get(MappingBlob, new):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
     change = mappings.diff_fields(found[old], found[new])
     return MappingChange(summary=change.summary(), change=change.as_dict())
@@ -629,8 +658,9 @@ def _report_out(report: DiskUsageReport) -> DiskUsageOut:
 
 
 @router.get("/catalog/families/{family_id}/disk-usage")
-async def disk_usage_reports(family_id: int, db: DbSession, _: ViewerUser) -> list[DiskUsageOut]:
+async def disk_usage_reports(family_id: int, db: DbSession, user: AnyUser) -> list[DiskUsageOut]:
     fam, _cluster = await _family_or_404(db, family_id)
+    await ensure_family_visible(db, user, fam)
     rows = await db.scalars(
         select(DiskUsageReport)
         .where(DiskUsageReport.cluster_id == fam.cluster_id, DiskUsageReport.family_key == fam.key)

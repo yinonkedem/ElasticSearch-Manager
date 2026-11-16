@@ -14,6 +14,7 @@ from esm.api.routers import (
     environments,
     fleet,
     health,
+    projects,
     system,
     users,
 )
@@ -97,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_telemetry.router,
         fleet.router,
         catalog.router,
+        projects.router,
     ):
         app.include_router(router)
     mount_ui(app, settings.static_dir)
