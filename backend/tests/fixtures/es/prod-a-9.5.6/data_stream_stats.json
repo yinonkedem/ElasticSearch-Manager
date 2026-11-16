@@ -2,14 +2,14 @@
  {
   "backing_indices": 1,
   "data_stream": "metrics-iot.sensors-prod",
-  "maximum_timestamp": 1794729514681,
-  "store_size_bytes": 70272
+  "maximum_timestamp": 1794730899068,
+  "store_size_bytes": 105120
  },
  {
   "backing_indices": 3,
   "data_stream": "logs-payments.api-prod",
-  "maximum_timestamp": 1794729569681,
-  "store_size_bytes": 222405
+  "maximum_timestamp": 1794730954068,
+  "store_size_bytes": 333420
  },
  {
   "backing_indices": 1,
@@ -19,14 +19,32 @@
  },
  {
   "backing_indices": 1,
+  "data_stream": "esm-node-metrics",
+  "maximum_timestamp": 1794815773202,
+  "store_size_bytes": 377786
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "esm-cluster-metrics",
+  "maximum_timestamp": 1794815796696,
+  "store_size_bytes": 394406
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "esm-family-metrics",
+  "maximum_timestamp": 1794815722154,
+  "store_size_bytes": 290829
+ },
+ {
+  "backing_indices": 1,
   "data_stream": "ilm-history-7",
-  "maximum_timestamp": 1794567611320,
-  "store_size_bytes": 69491
+  "maximum_timestamp": 1794812110139,
+  "store_size_bytes": 92667
  },
  {
   "backing_indices": 1,
   "data_stream": "logs-elasticsearch.audit-default",
-  "maximum_timestamp": 1794478701334,
-  "store_size_bytes": 1685158
+  "maximum_timestamp": 1794815789777,
+  "store_size_bytes": 2781685
  }
 ]

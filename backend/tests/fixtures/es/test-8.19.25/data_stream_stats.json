@@ -2,14 +2,14 @@
  {
   "backing_indices": 3,
   "data_stream": "logs-payments.api-test",
-  "maximum_timestamp": 1794729010131,
-  "store_size_bytes": 65496
+  "maximum_timestamp": 1794730394517,
+  "store_size_bytes": 97659
  },
  {
   "backing_indices": 1,
   "data_stream": "ilm-history-7",
-  "maximum_timestamp": 1794567608808,
-  "store_size_bytes": 42215
+  "maximum_timestamp": 1794729598875,
+  "store_size_bytes": 51415
  },
  {
   "backing_indices": 1,

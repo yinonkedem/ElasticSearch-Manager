@@ -1,7 +1,7 @@
 {
  "nightly": {
   "modified_date_millis": 1794478616688,
-  "next_execution_millis": 1794792600000,
+  "next_execution_millis": 1794879000000,
   "policy": {
    "config": {
     "include_global_state": false,

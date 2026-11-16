@@ -83,15 +83,26 @@ def field_count(mapping: dict[str, Any]) -> int:
     return len(flatten(mapping))
 
 
+def setting_changes(old: Field, new: Field) -> dict[str, dict[str, Any]]:
+    """Field settings (ignore_above, index, analyzer...) that differ: {setting: {"from": a, "to": b}}."""
+    keys = sorted(set(old.params) | set(new.params))
+    return {
+        k: {"from": old.params.get(k), "to": new.params.get(k)}
+        for k in keys
+        if old.params.get(k) != new.params.get(k)
+    }
+
+
 @dataclass
 class MappingDiff:
     added: list[Field] = field(default_factory=list)
     removed: list[Field] = field(default_factory=list)
     retyped: list[tuple[Field, Field]] = field(default_factory=list)
+    changed: list[tuple[Field, Field]] = field(default_factory=list)  # same type, other settings
 
     @property
     def empty(self) -> bool:
-        return not (self.added or self.removed or self.retyped)
+        return not (self.added or self.removed or self.retyped or self.changed)
 
     def summary(self, limit: int = 5) -> str:
         def names(fields: list[Field]) -> str:
@@ -106,6 +117,10 @@ class MappingDiff:
         if self.retyped:
             changes = ", ".join(f"{old.path} {old.type}→{new.type}" for old, new in self.retyped[:limit])
             parts.append(f"{len(self.retyped)} type change(s): {changes}")
+        if self.changed:
+            parts.append(
+                f"{len(self.changed)} field(s) with other settings: {names([n for _, n in self.changed])}"
+            )
         return "; ".join(parts) or "no field changes"
 
     def as_dict(self) -> dict[str, Any]:
@@ -113,12 +128,19 @@ class MappingDiff:
             "added": [{"path": f.path, "type": f.type} for f in self.added],
             "removed": [{"path": f.path, "type": f.type} for f in self.removed],
             "retyped": [{"path": o.path, "from": o.type, "to": n.type} for o, n in self.retyped],
+            "changed": [
+                {"path": n.path, "type": n.type, "settings": setting_changes(o, n)} for o, n in self.changed
+            ],
         }
 
 
 def diff(old: dict[str, Any] | None, new: dict[str, Any]) -> MappingDiff:
-    before = {f.path: f for f in flatten(old or {})}
-    after = {f.path: f for f in flatten(new)}
+    return diff_fields(flatten(old or {}), flatten(new))
+
+
+def diff_fields(old: list[Field], new: list[Field]) -> MappingDiff:
+    before = {f.path: f for f in old}
+    after = {f.path: f for f in new}
     result = MappingDiff()
     for path in sorted(after.keys() - before.keys()):
         result.added.append(after[path])
@@ -127,6 +149,8 @@ def diff(old: dict[str, Any] | None, new: dict[str, Any]) -> MappingDiff:
     for path in sorted(before.keys() & after.keys()):
         if before[path].type != after[path].type:
             result.retyped.append((before[path], after[path]))
+        elif before[path].params != after[path].params:
+            result.changed.append((before[path], after[path]))
     return result
 
 

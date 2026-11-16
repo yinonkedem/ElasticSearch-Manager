@@ -3,6 +3,18 @@
   "index": ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
   "managed_by_lifecycle": false
  },
+ ".ds-esm-cluster-metrics-2026.11.15-000001": {
+  "index": ".ds-esm-cluster-metrics-2026.11.15-000001",
+  "managed_by_lifecycle": false
+ },
+ ".ds-esm-family-metrics-2026.11.15-000001": {
+  "index": ".ds-esm-family-metrics-2026.11.15-000001",
+  "managed_by_lifecycle": false
+ },
+ ".ds-esm-node-metrics-2026.11.15-000001": {
+  "index": ".ds-esm-node-metrics-2026.11.15-000001",
+  "managed_by_lifecycle": false
+ },
  ".ds-ilm-history-7-2026.11.12-000001": {
   "index": ".ds-ilm-history-7-2026.11.12-000001",
   "managed_by_lifecycle": true

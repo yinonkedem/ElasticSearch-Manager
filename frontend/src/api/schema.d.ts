@@ -442,6 +442,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/families/{family_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Family Template */
+        get: operations["family_template_api_catalog_families__family_id__template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/families/{family_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Family History */
+        get: operations["family_history_api_catalog_families__family_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/mappings/{digest}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mapping Body */
+        get: operations["mapping_body_api_catalog_mappings__digest__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/mapping-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mapping Diff
+         * @description Field by field, what changed between two stored mappings.
+         */
+        get: operations["mapping_diff_api_catalog_mapping_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/families/{family_id}/disk-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disk Usage Reports */
+        get: operations["disk_usage_reports_api_catalog_families__family_id__disk_usage_get"];
+        put?: never;
+        /**
+         * Start Disk Usage
+         * @description Analyze how much disk each field of one index takes. Elasticsearch reads the whole index for this,
+         *     so it runs in the background, one analysis per cluster at a time.
+         */
+        post: operations["start_disk_usage_api_catalog_families__family_id__disk_usage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/fields": {
         parameters: {
             query?: never;
@@ -799,6 +892,46 @@ export interface components {
             /** Max Timestamp */
             max_timestamp: string | null;
         };
+        /** DiskUsageIn */
+        DiskUsageIn: {
+            /** Index */
+            index?: string | null;
+        };
+        /** DiskUsageOut */
+        DiskUsageOut: {
+            /** Id */
+            id: number;
+            /** Index Name */
+            index_name: string;
+            /** Status */
+            status: string;
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error: string | null;
+        };
+        /** DynamicTemplateOut */
+        DynamicTemplateOut: {
+            /** Name */
+            name: string;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Fields */
+            fields: string[];
+        };
         /** EnvironmentFleet */
         EnvironmentFleet: {
             /** Id */
@@ -944,8 +1077,16 @@ export interface components {
             mapping_variants: number;
             /** Max Field Count */
             max_field_count: number | null;
+            /** Fields Limit */
+            fields_limit: number | null;
             /** Conflicts */
             conflicts: number;
+            /** Drift */
+            drift: {
+                [key: string]: unknown;
+            } | null;
+            /** Field Usage Since */
+            field_usage_since: string | null;
             /** Indexing Rate */
             indexing_rate: number | null;
             /** Search Rate */
@@ -960,10 +1101,25 @@ export interface components {
             template_summary: {
                 [key: string]: unknown;
             } | null;
+            /** Newest Mapping */
+            newest_mapping: string | null;
             /** Fields */
-            fields: {
+            fields: components["schemas"]["FieldOut"][];
+            /** Field Usage At */
+            field_usage_at: string | null;
+            /** Versions */
+            versions: number;
+            /** Disk Usage */
+            disk_usage: {
                 [key: string]: unknown;
-            }[];
+            } | null;
+        };
+        /** FamilyHistory */
+        FamilyHistory: {
+            /** Versions */
+            versions: components["schemas"]["VersionOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
         };
         /** FamilyOut */
         FamilyOut: {
@@ -1015,8 +1171,16 @@ export interface components {
             mapping_variants: number;
             /** Max Field Count */
             max_field_count: number | null;
+            /** Fields Limit */
+            fields_limit: number | null;
             /** Conflicts */
             conflicts: number;
+            /** Drift */
+            drift: {
+                [key: string]: unknown;
+            } | null;
+            /** Field Usage Since */
+            field_usage_since: string | null;
             /** Indexing Rate */
             indexing_rate: number | null;
             /** Search Rate */
@@ -1040,6 +1204,25 @@ export interface components {
             family: string | null;
             /** Indices */
             indices: number;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Origin */
+            origin: string | null;
+            /** Usage */
+            usage: {
+                [key: string]: number;
+            } | null;
+            /** Conflict */
+            conflict: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1096,6 +1279,8 @@ export interface components {
             field_count: number | null;
             /** Fields Limit */
             fields_limit: number | null;
+            /** Mapping Hash */
+            mapping_hash: string | null;
             /** Indexing Rate */
             indexing_rate: number | null;
             /** Search Rate */
@@ -1107,6 +1292,26 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+        };
+        /** MappingChange */
+        MappingChange: {
+            /** Summary */
+            summary: string;
+            /** Change */
+            change: {
+                [key: string]: unknown;
+            };
+        };
+        /** MappingOut */
+        MappingOut: {
+            /** Hash */
+            hash: string;
+            /** Field Count */
+            field_count: number;
+            /** Body */
+            body: {
+                [key: string]: unknown;
+            };
         };
         /** NodeOut */
         NodeOut: {
@@ -1245,6 +1450,58 @@ export interface components {
              */
             downsample_after_days: number;
         };
+        /** TemplateComponent */
+        TemplateComponent: {
+            /** Name */
+            name: string;
+            /** Exists */
+            exists: boolean;
+            /** Fields */
+            fields: number;
+            /** Builtin */
+            builtin: boolean;
+            /** Managed By Esm */
+            managed_by_esm: boolean;
+        };
+        /** TemplateDetail */
+        TemplateDetail: {
+            /** Template */
+            template: {
+                [key: string]: unknown;
+            } | null;
+            /** Index */
+            index: string | null;
+            /** Components */
+            components: components["schemas"]["TemplateComponent"][];
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            }[];
+            /** Dynamic */
+            dynamic: unknown;
+            /** Dynamic Templates */
+            dynamic_templates: components["schemas"]["DynamicTemplateOut"][];
+            /** From Template */
+            from_template: string[];
+            /** Dynamic Fields */
+            dynamic_fields: {
+                [key: string]: string;
+            }[];
+            /** Elasticsearch Fields */
+            elasticsearch_fields: string[];
+            /** Differs */
+            differs: {
+                [key: string]: unknown;
+            }[];
+            /** Missing */
+            missing: {
+                [key: string]: string;
+            }[];
+            /** Summary */
+            summary: {
+                [key: string]: number;
+            };
+        };
         /** UserAdminOut */
         UserAdminOut: {
             /** Id */
@@ -1322,6 +1579,37 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Number */
+            number: number;
+            /** Hash */
+            hash: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** First Index */
+            first_index: string;
+            /** First Index Created At */
+            first_index_created_at: string | null;
+            /** Field Count */
+            field_count: number | null;
+            /** Indices */
+            indices: number;
+            /** Change */
+            change: {
+                [key: string]: unknown;
+            } | null;
+            /** Summary */
+            summary: string | null;
         };
     };
     responses: never;
@@ -2250,6 +2538,197 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_template_api_catalog_families__family_id__template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_history_api_catalog_families__family_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapping_body_api_catalog_mappings__digest__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                digest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapping_diff_api_catalog_mapping_diff_get: {
+        parameters: {
+            query: {
+                old: string;
+                new: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingChange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disk_usage_reports_api_catalog_families__family_id__disk_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiskUsageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_disk_usage_api_catalog_families__family_id__disk_usage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiskUsageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiskUsageOut"];
                 };
             };
             /** @description Validation Error */

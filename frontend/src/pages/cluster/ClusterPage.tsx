@@ -42,7 +42,11 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
   })
   const health = (cluster.summary.health ?? {}) as Record<string, number | null>
   const shards = (cluster.summary.shards ?? {}) as { unassigned?: Record<string, string>[]; explain?: Record<string, unknown> }
-  const missing = Object.entries(cluster.capabilities).filter(([, c]) => !(c as { ok: boolean }).ok)
+  // Optional extras (disk usage per field) are not part of the read-only setup: no warning for them.
+  const missing = Object.entries(cluster.capabilities).filter(([, c]) => {
+    const cap = c as { ok: boolean; optional?: boolean }
+    return !cap.ok && !cap.optional
+  })
   const unassigned = cluster.unassigned_shards ?? 0
 
   return (

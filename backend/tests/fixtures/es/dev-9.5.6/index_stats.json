@@ -2,13 +2,13 @@
  "_all": {
   "primaries": {
    "indexing": {
-    "index_total": 771
+    "index_total": 5628
    }
   },
   "total": {
    "search": {
-    "query_time_in_millis": 0,
-    "query_total": 0
+    "query_time_in_millis": 142,
+    "query_total": 22
    }
   }
  },
@@ -27,10 +27,52 @@
    },
    "uuid": "CtbKAMgvRAeKB-rRVtmnxA"
   },
+  ".ds-esm-cluster-metrics-2026.11.15-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 2232
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 96,
+     "query_total": 18
+    }
+   },
+   "uuid": "zJGSFlaUQMGkvGEp1Oj3-g"
+  },
+  ".ds-esm-family-metrics-2026.11.15-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 714
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 23,
+     "query_total": 2
+    }
+   },
+   "uuid": "33dG5b1SS8GU9yjO1IIE0A"
+  },
+  ".ds-esm-node-metrics-2026.11.15-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 703
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 23,
+     "query_total": 2
+    }
+   },
+   "uuid": "5zxZSG9sRXOypL2tSoO5Ew"
+  },
   ".ds-ilm-history-7-2026.11.12-000001": {
    "primaries": {
     "indexing": {
-     "index_total": 570
+     "index_total": 1778
     }
    },
    "total": {
@@ -67,7 +109,21 @@
      "query_total": 0
     }
    },
-   "uuid": "YQK9CaTnRnOtDUuA0nPxNw"
+   "uuid": "o2ZZdhgVQNWTrSeyefcuYg"
+  },
+  "orders-archive-2026.11": {
+   "primaries": {
+    "indexing": {
+     "index_total": 0
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "qcahHGPDSFeqruX_rAvpqA"
   },
   "user-profiles": {
    "primaries": {

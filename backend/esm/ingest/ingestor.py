@@ -11,11 +11,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from esm.collect.jobs import Item, JobContext
-from esm.db.models import ChangeEvent, Cluster, ClusterState, EsIndex
+from esm.db.models import ChangeEvent, Cluster, ClusterState, EsFamily, EsIndex
 from esm.es import api
 from esm.es.client import ESError, ESUnavailable
 from esm.ingest import cluster as cluster_items
-from esm.ingest import indices, objects
+from esm.ingest import indices, objects, usage
 from esm.ingest.context import IngestContext
 
 log = structlog.get_logger("esm.ingest")
@@ -29,7 +29,10 @@ HANDLERS: dict[str, Handler] = {
     "indices": indices.apply_indices,
     "metadata": indices.apply_metadata,
     "objects": objects.apply_objects,
+    "usage": usage.apply_usage,
 }
+# Field usage is read from the newest indices of each family (they reflect today's searches).
+USAGE_INDICES_PER_FAMILY = 3
 
 
 class MetricsWriter(Protocol):
@@ -123,6 +126,15 @@ class Ingestor:
             cluster = await db.get(Cluster, cluster_id)
             if cluster is None:
                 return JobContext()
+            visible = set(
+                await db.scalars(
+                    select(EsFamily.key).where(
+                        EsFamily.cluster_id == cluster_id,
+                        EsFamily.hidden.is_(False),
+                        EsFamily.deleted_at.is_(None),
+                    )
+                )
+            )
             rows = await db.execute(
                 select(
                     EsIndex.uuid,
@@ -132,19 +144,30 @@ class Ingestor:
                     EsIndex.aliases_version,
                     EsIndex.status,
                     EsIndex.has_nested,
+                    EsIndex.family_key,
+                    EsIndex.created_at_es,
                 ).where(EsIndex.cluster_id == cluster_id, EsIndex.deleted_at.is_(None))
             )
             known: dict[str, tuple[int | None, int | None, int | None, str | None]] = {}
             nested: list[str] = []
-            for uuid, name, mapping_v, settings_v, aliases_v, status, has_nested in rows:
+            by_family: dict[str, list[tuple[float, str]]] = {}
+            for uuid, name, mapping_v, settings_v, aliases_v, status, has_nested, family, created in rows:
                 known[uuid] = (mapping_v, settings_v, aliases_v, status)
                 if has_nested:
                     nested.append(name)
+                if family in visible and status == "open":
+                    by_family.setdefault(family, []).append((created.timestamp() if created else 0.0, name))
+            newest = [
+                name
+                for members in by_family.values()
+                for _, name in sorted(members, reverse=True)[:USAGE_INDICES_PER_FAMILY]
+            ]
             return JobContext(
                 gates=api.Gates(api.parse_version(cluster.version or "")),
                 capabilities=cluster.capabilities or {},
                 known_versions=known,
                 nested_indices=nested,
+                usage_indices=newest,
                 health_status=cluster.health,
                 reachable=cluster.status not in ("unreachable", "auth_failed"),
             )

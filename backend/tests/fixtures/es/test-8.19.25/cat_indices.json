@@ -1,26 +1,26 @@
 [
  {
   "creation.date": "1794478461525",
-  "docs.count": "18",
+  "docs.count": "20",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-ilm-history-7-2026.11.12-000001",
   "pri": "1",
-  "pri.store.size": "42215",
+  "pri.store.size": "51415",
   "rep": "0",
   "status": "open",
-  "store.size": "42215",
+  "store.size": "51415",
   "uuid": "s7TBU35sRf2ltn8RE44whA"
  },
  {
   "creation.date": "1794478643148",
   "docs.count": "0",
   "docs.deleted": "0",
-  "health": "yellow",
+  "health": "green",
   "index": "yellow-demo",
   "pri": "1",
   "pri.store.size": "249",
-  "rep": "1",
+  "rep": "0",
   "status": "open",
   "store.size": "249",
   "uuid": "NpumrQIbTtSYqYqtzUJ_yw"
@@ -53,15 +53,15 @@
  },
  {
   "creation.date": "1794729588894",
-  "docs.count": "0",
+  "docs.count": "300",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-logs-payments.api-test-2026.11.15-000003",
   "pri": "1",
-  "pri.store.size": "227",
+  "pri.store.size": "32388",
   "rep": "0",
   "status": "open",
-  "store.size": "227",
+  "store.size": "32388",
   "uuid": "vJ7pPYtiSey2vGeRRfpoig"
  },
  {
@@ -71,10 +71,10 @@
   "health": "green",
   "index": ".ds-logs-payments.api-test-2026.11.13-000002",
   "pri": "1",
-  "pri.store.size": "32638",
+  "pri.store.size": "32640",
   "rep": "0",
   "status": "open",
-  "store.size": "32638",
+  "store.size": "32640",
   "uuid": "SnZllo05R469PpYKpViZlw"
  },
  {

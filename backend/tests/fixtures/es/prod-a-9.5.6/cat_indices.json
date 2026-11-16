@@ -6,10 +6,10 @@
   "health": "green",
   "index": ".ds-logs-payments.api-prod-2026.11.13-000002",
   "pri": "1",
-  "pri.store.size": "105035",
+  "pri.store.size": "105038",
   "rep": "0",
   "status": "open",
-  "store.size": "105035",
+  "store.size": "105038",
   "uuid": "yjU4PGpMSWmjm4VERviWrA"
  },
  {
@@ -26,29 +26,42 @@
   "uuid": "3HAli0dwQWGqpkmL9D6vtg"
  },
  {
+  "creation.date": "1794812102934",
+  "docs.count": "125",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-esm-node-metrics-2026.11.16-000001",
+  "pri": "1",
+  "pri.store.size": "377786",
+  "rep": "0",
+  "status": "open",
+  "store.size": "377786",
+  "uuid": "RmuuPDe9QCGOB7-iL_XxKA"
+ },
+ {
   "creation.date": "1794729581451",
-  "docs.count": "1",
+  "docs.count": "1502",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-logs-payments.api-prod-2026.11.15-000003",
   "pri": "1",
-  "pri.store.size": "6232",
+  "pri.store.size": "117244",
   "rep": "0",
   "status": "open",
-  "store.size": "6232",
+  "store.size": "117244",
   "uuid": "OP-dN7POR3iG4xwguQkxdw"
  },
  {
   "creation.date": "1794478623877",
-  "docs.count": "1800",
+  "docs.count": "2700",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-metrics-iot.sensors-prod-2026.11.12-000001",
   "pri": "1",
-  "pri.store.size": "70272",
+  "pri.store.size": "105120",
   "rep": "0",
   "status": "open",
-  "store.size": "70272",
+  "store.size": "105120",
   "uuid": "G8pzj39CTTKotmI0eWhkjg"
  },
  {
@@ -97,10 +110,10 @@
   "health": "green",
   "index": "app-legacy-2026.11.12",
   "pri": "1",
-  "pri.store.size": "10250",
+  "pri.store.size": "10358",
   "rep": "0",
   "status": "open",
-  "store.size": "10250",
+  "store.size": "10358",
   "uuid": "nYwnpGVoTPqIvW0gp-g5fw"
  },
  {
@@ -110,10 +123,10 @@
   "health": "green",
   "index": "app-legacy-2026.11.13",
   "pri": "1",
-  "pri.store.size": "10199",
+  "pri.store.size": "10307",
   "rep": "0",
   "status": "open",
-  "store.size": "10199",
+  "store.size": "10307",
   "uuid": "xgUzdkihQvulsV9249Eyug"
  },
  {
@@ -123,10 +136,10 @@
   "health": "green",
   "index": "app-legacy-2026.11.14",
   "pri": "1",
-  "pri.store.size": "10133",
+  "pri.store.size": "10241",
   "rep": "0",
   "status": "open",
-  "store.size": "10133",
+  "store.size": "10241",
   "uuid": "Hqg6IcQIQKmQ5xMVrJowyQ"
  },
  {
@@ -144,15 +157,15 @@
  },
  {
   "creation.date": "1794478480973",
-  "docs.count": "9374",
+  "docs.count": "36883",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
   "pri": "1",
-  "pri.store.size": "1685158",
+  "pri.store.size": "2781685",
   "rep": "0",
   "status": "open",
-  "store.size": "1685158",
+  "store.size": "2781685",
   "uuid": "ov5DFkf9T127dexICBguDg"
  },
  {
@@ -170,15 +183,15 @@
  },
  {
   "creation.date": "1794478461835",
-  "docs.count": "23",
+  "docs.count": "32",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-ilm-history-7-2026.11.12-000001",
   "pri": "1",
-  "pri.store.size": "69491",
+  "pri.store.size": "92667",
   "rep": "0",
   "status": "open",
-  "store.size": "69491",
+  "store.size": "92667",
   "uuid": "zfCAV-MFR7uuwsigT8Frew"
  },
  {
@@ -232,6 +245,32 @@
   "status": "open",
   "store.size": "10266",
   "uuid": "9_PgkbBJQ16mogOnkOgVhA"
+ },
+ {
+  "creation.date": "1794812101764",
+  "docs.count": "398",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-esm-cluster-metrics-2026.11.16-000001",
+  "pri": "1",
+  "pri.store.size": "394406",
+  "rep": "0",
+  "status": "open",
+  "store.size": "394406",
+  "uuid": "ezu_UZmaSQy-DeL2ij-uyg"
+ },
+ {
+  "creation.date": "1794812110122",
+  "docs.count": "153",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-esm-family-metrics-2026.11.16-000001",
+  "pri": "1",
+  "pri.store.size": "290829",
+  "rep": "0",
+  "status": "open",
+  "store.size": "290829",
+  "uuid": "SybYmudqQKOgWNmgwhxLWA"
  },
  {
   "creation.date": "1794478456772",

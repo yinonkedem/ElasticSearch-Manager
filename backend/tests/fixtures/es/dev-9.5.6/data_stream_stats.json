@@ -7,8 +7,26 @@
  },
  {
   "backing_indices": 1,
+  "data_stream": "esm-node-metrics",
+  "maximum_timestamp": 1794815680145,
+  "store_size_bytes": 289379
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "esm-cluster-metrics",
+  "maximum_timestamp": 1794815683814,
+  "store_size_bytes": 307629
+ },
+ {
+  "backing_indices": 1,
+  "data_stream": "esm-family-metrics",
+  "maximum_timestamp": 1794815683814,
+  "store_size_bytes": 347502
+ },
+ {
+  "backing_indices": 1,
   "data_stream": "ilm-history-7",
-  "maximum_timestamp": 1794478461745,
-  "store_size_bytes": 985115
+  "maximum_timestamp": 1794815670810,
+  "store_size_bytes": 1205370
  }
 ]

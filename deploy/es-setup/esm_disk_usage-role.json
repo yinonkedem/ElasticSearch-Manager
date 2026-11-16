@@ -1,0 +1,13 @@
+{
+  "indices": [
+    {
+      "names": ["*"],
+      "privileges": ["indices:admin/analyze_disk_usage"],
+      "allow_restricted_indices": false
+    }
+  ],
+  "metadata": {
+    "managed_by": "esm",
+    "purpose": "ES Manager (optional): analyze disk usage per field, on demand. Cannot read documents or change anything."
+  }
+}

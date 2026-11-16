@@ -52,10 +52,36 @@ The **Test connection** button in ES Manager shows exactly which features your a
 | Snapshot repositories and SLM policies | cluster `monitor_snapshot`, `read_slm` |
 | Ingest pipelines | cluster `read_pipeline` |
 | Users, roles, role mappings, API keys | cluster `read_security` |
+| Field usage (which fields searches use) | indices `*`: `monitor` (included above) |
 
 None of these can change data, mappings or settings. ES Manager never reads document contents.
 
-## 3. Network and TLS
+## 3. Optional: disk usage per field
+
+The data catalog can show how much disk each field of an index takes (**Disk usage** tab of an index
+pattern). Elasticsearch reads the whole index to measure this, so an admin starts it by hand, one index at a
+time. It needs one more privilege, in its own role:
+
+```
+PUT _security/role/esm_disk_usage
+{
+  "indices": [
+    { "names": ["*"], "privileges": ["indices:admin/analyze_disk_usage"], "allow_restricted_indices": false }
+  ],
+  "metadata": { "managed_by": "esm" }
+}
+
+PUT _security/user/esm-monitor
+{ "roles": ["esm_monitor", "esm_disk_usage"], "full_name": "ES Manager (read-only)" }
+```
+
+(Updating an existing user without `password` keeps its password.)
+
+The role grants only this analysis (measured on 8.19 and 9.5): the account still cannot read documents or
+change or delete anything. ES Manager notices the new privilege within ten minutes; **Test connection**
+shows it at once. Without it, everything else works and the tab explains how to enable it.
+
+## 4. Network and TLS
 
 - The ES Manager worker connects to each cluster's HTTP port (usually 9200) on the nodes you list.
   List two or more nodes per cluster; ES Manager fails over between them.

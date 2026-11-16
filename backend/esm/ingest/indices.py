@@ -2,16 +2,29 @@
 
 import re
 from collections import Counter
+from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from esm.catalog import families, inventory, mappings
+from esm.catalog import families, inventory, mappings, templates
 from esm.catalog.classify import content_profile, parse_data_stream_name
 from esm.catalog.mappings import Field
-from esm.db.models import EsDataStream, EsFamily, EsIndex, EsObject, MappingBlob, MappingField
+from esm.db.models import (
+    EsDataStream,
+    EsFamily,
+    EsIndex,
+    EsObject,
+    FamilyMappingVersion,
+    MappingBlob,
+    MappingField,
+)
 from esm.ingest.context import IngestContext, from_millis, to_int
+
+# name -> effective mapping of that index template (None when the template is unknown)
+TemplateLookup = Callable[[str], dict[str, Any] | None]
 
 BACKING_INDEX = re.compile(r"^\.ds-(?P<stream>.+)-\d{4}\.\d{2}\.\d{2}-\d{6}$")
 # Settings that change by themselves (lifecycle bookkeeping); not reported as changes.
@@ -253,6 +266,8 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
         row.deleted_at = None
         row.name = name
         row.system = bool(meta.get("system"))
+        if row.created_at_es is None:  # known before the first sizes run (mapping history is ordered by it)
+            row.created_at_es = from_millis(meta.get("settings", {}).get("index", {}).get("creation_date"))
         row.data_stream = membership.get(name)
         if meta.get("state"):
             row.status = meta["state"]
@@ -340,17 +355,34 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
                 field_map.get(row.mapping_hash, []), row.index_mode or "standard", row.ds_type
             )
 
-    templates = await ctx.db.scalars(
+    objects = await ctx.db.scalars(
         select(EsObject).where(
             EsObject.cluster_id == ctx.cluster.id,
-            EsObject.kind.in_(("index_template", "legacy_template")),
+            EsObject.kind.in_(("index_template", "legacy_template", "component_template")),
             EsObject.deleted_at.is_(None),
         )
     )
     composable: dict[str, Any] = {}
     legacy: dict[str, Any] = {}
-    for template in templates:
-        (composable if template.kind == "index_template" else legacy)[template.name] = template.body
+    components: dict[str, Any] = {}
+    for obj in objects:
+        {"index_template": composable, "legacy_template": legacy, "component_template": components}[obj.kind][
+            obj.name
+        ] = obj.body
+    resolved: dict[str, dict[str, Any] | None] = {}
+
+    def template_mapping(name: str) -> dict[str, Any] | None:
+        if name not in resolved:
+            if name in composable:
+                resolved[name] = templates.resolve(
+                    name, "index_template", composable[name], components
+                ).mapping
+            elif name in legacy:
+                resolved[name] = templates.resolve(name, "legacy_template", legacy[name], {}).mapping
+            else:
+                resolved[name] = None
+        return resolved[name]
+
     refs = [
         families.IndexRef(
             name=row.name,
@@ -370,7 +402,13 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
     for row in rows:
         row.family_key = assigned[row.uuid].key
     ctx.mark_baseline("metadata")
-    await refresh_families(ctx, rows, definitions={f.key: f for f in assigned.values()}, field_map=field_map)
+    await refresh_families(
+        ctx,
+        rows,
+        definitions={f.key: f for f in assigned.values()},
+        field_map=field_map,
+        template_mapping=template_mapping,
+    )
 
 
 async def _apply_data_streams(ctx: IngestContext, item: dict[str, Any], known: bool) -> None:
@@ -514,9 +552,12 @@ async def refresh_families(
     *,
     definitions: dict[str, families.Family] | None = None,
     field_map: dict[str, list[Field]] | None = None,
+    template_mapping: TemplateLookup | None = None,
     write_metrics: bool = False,
 ) -> None:
-    """Recompute every family's totals from its member indices (and record family telemetry)."""
+    """Recompute every family's totals from its member indices (and record family telemetry).
+
+    With field_map (metadata runs): also type conflicts, drift from the template and mapping history."""
     groups: dict[str, list[EsIndex]] = {}
     for row in rows:
         if row.family_key:
@@ -563,12 +604,15 @@ async def refresh_families(
         fam.lifecycle_policy = _dominant([(r.lifecycle or {}).get("policy") for r in members])
         fam.lifecycle_errors = sum(1 for r in members if r.lifecycle_error)
         fam.mapping_variants = len(hashes)
-        fam.max_field_count = max((r.field_count or 0 for r in members), default=None)
+        fullest = max(members, key=lambda r: (r.field_count or 0) / (r.fields_limit or DEFAULT_FIELDS_LIMIT))
+        fam.max_field_count = fullest.field_count
+        fam.fields_limit = fullest.fields_limit
         fam.indexing_rate = round(sum(r.indexing_rate or 0 for r in members), 3)
         fam.search_rate = round(sum(r.search_rate or 0 for r in members), 3)
         fam.hidden = fam.kind == "system"
         if field_map is not None:
             fam.type_conflicts = _conflicts(members, field_map) if len(hashes) > 1 else {}
+            fam.drift = _drift(fam.template, newest, field_map, template_mapping)
         fam.updated_at = ctx.now
         fam.deleted_at = None
         if write_metrics and not fam.hidden:
@@ -586,6 +630,56 @@ async def refresh_families(
     for key, fam in existing.items():
         if key not in groups and fam.deleted_at is None:
             fam.deleted_at = ctx.now
+    if field_map is not None:
+        await _record_mapping_versions(ctx, groups)
+
+
+def _drift(
+    template: str | None, newest: EsIndex, field_map: dict[str, list[Field]], lookup: TemplateLookup | None
+) -> dict[str, Any] | None:
+    """Where the newest index's fields came from, compared with its template (counts only)."""
+    mapping = lookup(template) if lookup and template else None
+    if mapping is None or not newest.mapping_hash:
+        return None
+    implicit = templates.implicit_fields(newest.index_mode, newest.data_stream is not None)
+    result = templates.compare(field_map.get(newest.mapping_hash, []), mapping, implicit)
+    return {**result.summary(), "template": template, "index": newest.name}
+
+
+# A version still in use is marked seen at most this often (it only decides when old history expires).
+VERSION_SEEN_RESOLUTION = timedelta(hours=1)
+
+
+async def _record_mapping_versions(ctx: IngestContext, groups: dict[str, list[EsIndex]]) -> None:
+    """Remember each distinct mapping every family has had: the history outlives the indices."""
+    values: list[dict[str, Any]] = []
+    for key, members in groups.items():
+        holders: dict[str, list[EsIndex]] = {}
+        for row in members:
+            if row.mapping_hash:
+                holders.setdefault(row.mapping_hash, []).append(row)
+        for digest, rows in holders.items():
+            first = min(rows, key=lambda r: (r.created_at_es is None, r.created_at_es or ctx.now, r.name))
+            values.append(
+                {
+                    "cluster_id": ctx.cluster.id,
+                    "family_key": key,
+                    "hash": digest,
+                    "first_seen_at": ctx.now,
+                    "last_seen_at": ctx.now,
+                    "first_index": first.name[:300],
+                    "first_index_created_at": first.created_at_es,
+                }
+            )
+    for start in range(0, len(values), 1000):
+        statement = insert(FamilyMappingVersion).values(values[start : start + 1000])
+        await ctx.db.execute(
+            statement.on_conflict_do_update(
+                index_elements=["cluster_id", "family_key", "hash"],
+                set_={"last_seen_at": statement.excluded.last_seen_at},
+                where=FamilyMappingVersion.last_seen_at < ctx.now - VERSION_SEEN_RESOLUTION,
+            )
+        )
 
 
 def _conflicts(members: list[EsIndex], field_map: dict[str, list[Field]]) -> dict[str, Any]:

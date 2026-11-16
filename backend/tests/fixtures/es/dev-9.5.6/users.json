@@ -44,6 +44,16 @@
   ],
   "username": "dev-bob"
  },
+ "dev-carol": {
+  "email": null,
+  "enabled": true,
+  "full_name": null,
+  "metadata": {},
+  "roles": [
+   "viewer"
+  ],
+  "username": "dev-carol"
+ },
  "elastic": {
   "email": null,
   "enabled": true,
@@ -65,6 +75,16 @@
    "esm_monitor"
   ],
   "username": "esm-monitor"
+ },
+ "esm-telemetry": {
+  "email": null,
+  "enabled": true,
+  "full_name": "ES Manager telemetry",
+  "metadata": {},
+  "roles": [
+   "esm_telemetry_writer"
+  ],
+  "username": "esm-telemetry"
  },
  "kibana": {
   "email": null,

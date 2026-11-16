@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -1371,6 +1371,285 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Family Metrics Api Catalog Families  Family Id  Metrics Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/families/{family_id}/template": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Family Template",
+        "operationId": "family_template_api_catalog_families__family_id__template_get",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/families/{family_id}/history": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Family History",
+        "operationId": "family_history_api_catalog_families__family_id__history_get",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/mappings/{digest}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Mapping Body",
+        "operationId": "mapping_body_api_catalog_mappings__digest__get",
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Digest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/mapping-diff": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Mapping Diff",
+        "description": "Field by field, what changed between two stored mappings.",
+        "operationId": "mapping_diff_api_catalog_mapping_diff_get",
+        "parameters": [
+          {
+            "name": "old",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "title": "Old"
+            }
+          },
+          {
+            "name": "new",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "title": "New"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingChange"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/families/{family_id}/disk-usage": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Disk Usage Reports",
+        "operationId": "disk_usage_reports_api_catalog_families__family_id__disk_usage_get",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiskUsageOut"
+                  },
+                  "title": "Response Disk Usage Reports Api Catalog Families  Family Id  Disk Usage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Start Disk Usage",
+        "description": "Analyze how much disk each field of one index takes. Elasticsearch reads the whole index for this,\nso it runs in the background, one analysis per cluster at a time.",
+        "operationId": "start_disk_usage_api_catalog_families__family_id__disk_usage_post",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiskUsageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiskUsageOut"
                 }
               }
             }
@@ -2919,6 +3198,129 @@
         ],
         "title": "DataStreamOut"
       },
+      "DiskUsageIn": {
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          }
+        },
+        "type": "object",
+        "title": "DiskUsageIn"
+      },
+      "DiskUsageOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "index_name": {
+            "type": "string",
+            "title": "Index Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "index_name",
+          "status",
+          "requested_by",
+          "requested_at",
+          "finished_at",
+          "result",
+          "error"
+        ],
+        "title": "DiskUsageOut"
+      },
+      "DynamicTemplateOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Definition"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "definition",
+          "fields"
+        ],
+        "title": "DynamicTemplateOut"
+      },
       "EnvironmentFleet": {
         "properties": {
           "id": {
@@ -3341,9 +3743,44 @@
             ],
             "title": "Max Field Count"
           },
+          "fields_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields Limit"
+          },
           "conflicts": {
             "type": "integer",
             "title": "Conflicts"
+          },
+          "drift": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drift"
+          },
+          "field_usage_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Usage Since"
           },
           "indexing_rate": {
             "anyOf": [
@@ -3391,13 +3828,51 @@
             ],
             "title": "Template Summary"
           },
+          "newest_mapping": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Mapping"
+          },
           "fields": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/FieldOut"
             },
             "type": "array",
             "title": "Fields"
+          },
+          "field_usage_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Usage At"
+          },
+          "versions": {
+            "type": "integer",
+            "title": "Versions"
+          },
+          "disk_usage": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Usage"
           }
         },
         "type": "object",
@@ -3426,15 +3901,46 @@
           "lifecycle_errors",
           "mapping_variants",
           "max_field_count",
+          "fields_limit",
           "conflicts",
+          "drift",
+          "field_usage_since",
           "indexing_rate",
           "search_rate",
           "indices",
           "type_conflicts",
           "template_summary",
-          "fields"
+          "newest_mapping",
+          "fields",
+          "field_usage_at",
+          "versions",
+          "disk_usage"
         ],
         "title": "FamilyDetail"
+      },
+      "FamilyHistory": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionOut"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versions",
+          "events"
+        ],
+        "title": "FamilyHistory"
       },
       "FamilyOut": {
         "properties": {
@@ -3599,9 +4105,44 @@
             ],
             "title": "Max Field Count"
           },
+          "fields_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields Limit"
+          },
           "conflicts": {
             "type": "integer",
             "title": "Conflicts"
+          },
+          "drift": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drift"
+          },
+          "field_usage_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Usage Since"
           },
           "indexing_rate": {
             "anyOf": [
@@ -3652,7 +4193,10 @@
           "lifecycle_errors",
           "mapping_variants",
           "max_field_count",
+          "fields_limit",
           "conflicts",
+          "drift",
+          "field_usage_since",
           "indexing_rate",
           "search_rate"
         ],
@@ -3719,6 +4263,62 @@
           "indices"
         ],
         "title": "FieldHit"
+      },
+      "FieldOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage"
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "type",
+          "params",
+          "origin",
+          "usage",
+          "conflict"
+        ],
+        "title": "FieldOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -3956,6 +4556,17 @@
             ],
             "title": "Fields Limit"
           },
+          "mapping_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Hash"
+          },
           "indexing_rate": {
             "anyOf": [
               {
@@ -4004,6 +4615,7 @@
           "lifecycle_error",
           "field_count",
           "fields_limit",
+          "mapping_hash",
           "indexing_rate",
           "search_rate"
         ],
@@ -4030,6 +4642,49 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MappingChange": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "change": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "change"
+        ],
+        "title": "MappingChange"
+      },
+      "MappingOut": {
+        "properties": {
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          },
+          "field_count": {
+            "type": "integer",
+            "title": "Field Count"
+          },
+          "body": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hash",
+          "field_count",
+          "body"
+        ],
+        "title": "MappingOut"
       },
       "NodeOut": {
         "properties": {
@@ -4452,6 +5107,156 @@
         ],
         "title": "TelemetryIn"
       },
+      "TemplateComponent": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exists": {
+            "type": "boolean",
+            "title": "Exists"
+          },
+          "fields": {
+            "type": "integer",
+            "title": "Fields"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin"
+          },
+          "managed_by_esm": {
+            "type": "boolean",
+            "title": "Managed By Esm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "exists",
+          "fields",
+          "builtin",
+          "managed_by_esm"
+        ],
+        "title": "TemplateComponent"
+      },
+      "TemplateDetail": {
+        "properties": {
+          "template": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateComponent"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "fields": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "dynamic": {
+            "title": "Dynamic"
+          },
+          "dynamic_templates": {
+            "items": {
+              "$ref": "#/components/schemas/DynamicTemplateOut"
+            },
+            "type": "array",
+            "title": "Dynamic Templates"
+          },
+          "from_template": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "From Template"
+          },
+          "dynamic_fields": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Dynamic Fields"
+          },
+          "elasticsearch_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Elasticsearch Fields"
+          },
+          "differs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Differs"
+          },
+          "missing": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "summary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template",
+          "index",
+          "components",
+          "fields",
+          "dynamic",
+          "dynamic_templates",
+          "from_template",
+          "dynamic_fields",
+          "elasticsearch_fields",
+          "differs",
+          "missing",
+          "summary"
+        ],
+        "title": "TemplateDetail"
+      },
       "UserAdminOut": {
         "properties": {
           "id": {
@@ -4756,6 +5561,96 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "first_index": {
+            "type": "string",
+            "title": "First Index"
+          },
+          "first_index_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Index Created At"
+          },
+          "field_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Count"
+          },
+          "indices": {
+            "type": "integer",
+            "title": "Indices"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "hash",
+          "first_seen_at",
+          "last_seen_at",
+          "first_index",
+          "first_index_created_at",
+          "field_count",
+          "indices",
+          "change",
+          "summary"
+        ],
+        "title": "VersionOut"
       }
     }
   }

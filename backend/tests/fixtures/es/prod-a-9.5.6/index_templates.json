@@ -10705,6 +10705,404 @@
   "priority": 100,
   "version": 3
  },
+ "esm-cluster-metrics": {
+  "_meta": {
+   "description": "ES Manager telemetry: cluster-metrics",
+   "managed_by": "esm"
+  },
+  "composed_of": [],
+  "created_date_millis": 1794812089480,
+  "data_stream": {
+   "allow_custom_routing": false,
+   "hidden": false
+  },
+  "index_patterns": [
+   "esm-cluster-metrics*"
+  ],
+  "modified_date_millis": 1794812089480,
+  "priority": 300,
+  "template": {
+   "mappings": {
+    "dynamic": "false",
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "cluster": {
+      "properties": {
+       "id": {
+        "time_series_dimension": true,
+        "type": "keyword"
+       },
+       "slug": {
+        "type": "keyword"
+       }
+      }
+     },
+     "cpu": {
+      "properties": {
+       "pct_max": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "disk": {
+      "properties": {
+       "available_bytes": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "used_pct_max": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "docs": {
+      "properties": {
+       "count": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "env": {
+      "type": "keyword"
+     },
+     "health": {
+      "properties": {
+       "code": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "indexing": {
+      "properties": {
+       "rate": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "jvm": {
+      "properties": {
+       "heap_pct_max": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "nodes": {
+      "properties": {
+       "count": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "data": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "search": {
+      "properties": {
+       "rate": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "shards": {
+      "properties": {
+       "active": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "initializing": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "relocating": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "unassigned": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "store": {
+      "properties": {
+       "bytes": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "primary_bytes": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "tasks": {
+      "properties": {
+       "pending": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     }
+    }
+   },
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "esm-metrics"
+     },
+     "mode": "time_series",
+     "number_of_replicas": "0",
+     "number_of_shards": "1",
+     "routing_path": [
+      "cluster.id"
+     ]
+    }
+   }
+  }
+ },
+ "esm-family-metrics": {
+  "_meta": {
+   "description": "ES Manager telemetry: family-metrics",
+   "managed_by": "esm"
+  },
+  "composed_of": [],
+  "created_date_millis": 1794812089513,
+  "data_stream": {
+   "allow_custom_routing": false,
+   "hidden": false
+  },
+  "index_patterns": [
+   "esm-family-metrics*"
+  ],
+  "modified_date_millis": 1794812089513,
+  "priority": 300,
+  "template": {
+   "mappings": {
+    "dynamic": "false",
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "cluster": {
+      "properties": {
+       "id": {
+        "time_series_dimension": true,
+        "type": "keyword"
+       },
+       "slug": {
+        "type": "keyword"
+       }
+      }
+     },
+     "docs": {
+      "properties": {
+       "count": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "env": {
+      "type": "keyword"
+     },
+     "family": {
+      "properties": {
+       "key": {
+        "time_series_dimension": true,
+        "type": "keyword"
+       },
+       "name": {
+        "type": "keyword"
+       }
+      }
+     },
+     "indexing": {
+      "properties": {
+       "rate": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "indices": {
+      "properties": {
+       "count": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "search": {
+      "properties": {
+       "rate": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "store": {
+      "properties": {
+       "bytes": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "primary_bytes": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     }
+    }
+   },
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "esm-metrics"
+     },
+     "mode": "time_series",
+     "number_of_replicas": "0",
+     "number_of_shards": "1",
+     "routing_path": [
+      "cluster.id",
+      "family.key"
+     ]
+    }
+   }
+  }
+ },
+ "esm-node-metrics": {
+  "_meta": {
+   "description": "ES Manager telemetry: node-metrics",
+   "managed_by": "esm"
+  },
+  "composed_of": [],
+  "created_date_millis": 1794812089497,
+  "data_stream": {
+   "allow_custom_routing": false,
+   "hidden": false
+  },
+  "index_patterns": [
+   "esm-node-metrics*"
+  ],
+  "modified_date_millis": 1794812089497,
+  "priority": 300,
+  "template": {
+   "mappings": {
+    "dynamic": "false",
+    "properties": {
+     "@timestamp": {
+      "type": "date"
+     },
+     "cluster": {
+      "properties": {
+       "id": {
+        "time_series_dimension": true,
+        "type": "keyword"
+       },
+       "slug": {
+        "type": "keyword"
+       }
+      }
+     },
+     "cpu": {
+      "properties": {
+       "pct": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "disk": {
+      "properties": {
+       "available_bytes": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "used_pct": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "env": {
+      "type": "keyword"
+     },
+     "jvm": {
+      "properties": {
+       "heap_pct": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "load": {
+      "properties": {
+       "1m": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "node": {
+      "properties": {
+       "id": {
+        "time_series_dimension": true,
+        "type": "keyword"
+       },
+       "name": {
+        "type": "keyword"
+       }
+      }
+     },
+     "shards": {
+      "properties": {
+       "count": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     },
+     "thread_pool": {
+      "properties": {
+       "search_rejected": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       },
+       "write_rejected": {
+        "time_series_metric": "gauge",
+        "type": "double"
+       }
+      }
+     }
+    }
+   },
+   "settings": {
+    "index": {
+     "lifecycle": {
+      "name": "esm-metrics"
+     },
+     "mode": "time_series",
+     "number_of_replicas": "0",
+     "number_of_shards": "1",
+     "routing_path": [
+      "cluster.id",
+      "node.id"
+     ]
+    }
+   }
+  }
+ },
  "ilm-history-7": {
   "_meta": {
    "description": "index template for ILM history indices",

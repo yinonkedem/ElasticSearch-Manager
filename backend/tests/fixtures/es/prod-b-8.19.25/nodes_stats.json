@@ -22,7 +22,7 @@
   },
   "fs": {
    "total": {
-    "available_in_bytes": 913168183296,
+    "available_in_bytes": 911252475904,
     "total_in_bytes": 977843695616
    }
   },
@@ -31,33 +31,33 @@
     "count": 3455
    },
    "indexing": {
-    "index_total": 1376
+    "index_total": 1384
    },
    "search": {
-    "query_total": 4
+    "query_total": 88
    },
    "store": {
-    "size_in_bytes": 525379
+    "size_in_bytes": 473963
    }
   },
   "jvm": {
    "mem": {
     "heap_max_in_bytes": 536870912,
-    "heap_used_in_bytes": 379411520,
-    "heap_used_percent": 70
+    "heap_used_in_bytes": 336450632,
+    "heap_used_percent": 62
    },
-   "uptime_in_millis": 10880050
+   "uptime_in_millis": 34341272
   },
   "name": "es-prod-b",
   "os": {
    "cpu": {
     "load_average": {
-     "1m": 0.45
+     "1m": 0.42
     },
     "percent": 1
    },
    "mem": {
-    "used_percent": 85
+    "used_percent": 79
    }
   },
   "process": {
@@ -75,6 +75,6 @@
     "rejected": 0
    }
   },
-  "timestamp": 1794729604447
+  "timestamp": 1794815835231
  }
 }

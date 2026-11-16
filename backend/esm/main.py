@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -51,9 +52,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.sessionmaker = create_sessionmaker(engine)
         app.state.telemetry = TelemetryReader(settings)
+        app.state.background = set()  # long tasks started by requests (disk usage analysis)
         try:
             yield
         finally:
+            for task in app.state.background:
+                task.cancel()
+            await asyncio.gather(*app.state.background, return_exceptions=True)
             await app.state.telemetry.aclose()
             await engine.dispose()
 

@@ -1,6 +1,6 @@
 {
- "active_primary_shards": 20,
- "active_shards": 20,
+ "active_primary_shards": 23,
+ "active_shards": 23,
  "active_shards_percent_as_number": 100.0,
  "cluster_name": "prod-a",
  "delayed_unassigned_shards": 0,

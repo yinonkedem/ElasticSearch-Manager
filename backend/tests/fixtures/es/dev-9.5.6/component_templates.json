@@ -717,6 +717,17 @@
   },
   "version": 22
  },
+ "demo@settings": {
+  "created_date_millis": 1794730596465,
+  "modified_date_millis": 1794730596465,
+  "template": {
+   "settings": {
+    "index": {
+     "number_of_replicas": "0"
+    }
+   }
+  }
+ },
  "ecs-tsdb@mappings": {
   "_meta": {
    "description": "Default mappings that can be changed by users for\nthe OpenTelemetry metrics index template installed by x-pack\n",

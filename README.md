@@ -19,7 +19,8 @@ Every page shows which environment the portal manages, by name and color.
 | M0 | Foundation: login and roles, schema, UI shell, dev stack, image, Helm chart, air-gap bundle | done |
 | M1 | Cluster registration, collection, Fleet, Cluster detail, Data catalog, field search, Activity, charts | done |
 | M2 | One portal per environment (name and color on every page), daily cleanup, scale check, first air-gap release (v0.2) | done |
-| M3–M8 | Data catalog deep dive, projects, onboarding, audit "who did what", advisor and reports, hardening | next: M3 |
+| M3 | Data catalog deep dive: a page per index pattern with each field's origin (template, dynamic template, dynamic mapping), template drift, mapping history with field-level diffs, field usage, on-demand disk usage per field | done |
+| M4–M8 | Projects and ownership, onboarding, audit "who did what", advisor and reports, hardening | next: M4 |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -83,6 +84,12 @@ The seed plants problems the portal must find later:
 - `dev-bob` is a superuser and deleted an index (recorded in the audit log)
 - the `orders-sync` API key never expires
 - there are a denied search and failed logins
+
+`make evolve` then simulates a day of use, so the catalog has history to show: version 2 of the `app-legacy`
+template (with a dynamic template) and a new daily index with a field nobody planned, a new field and a changed
+`ignore_above` on `catalog-products-v1`, 120 more dynamic fields on `events-dynamic` (97% of its limit), and
+searches for field usage. Run it after the portal has collected once; the portal shows the changes after its
+next collection (mappings within 10 minutes, templates within 15, field usage within an hour).
 
 ## Tests and checks
 

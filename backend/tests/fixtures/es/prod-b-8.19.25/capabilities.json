@@ -1,4 +1,11 @@
 {
+ "disk_usage": {
+  "label": "Disk usage per field (on demand)",
+  "needs": "indices '*': indices:admin/analyze_disk_usage (role esm_disk_usage)",
+  "ok": false,
+  "optional": true,
+  "reason": "not granted"
+ },
  "health": {
   "label": "Cluster health, nodes and disk",
   "needs": "cluster: monitor",

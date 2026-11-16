@@ -176,7 +176,15 @@ async def index_stats(es: ESClient) -> dict[str, Any]:
 
 INDEX_VERSIONS = _fields(
     "metadata.indices.*",
-    ["state", "mapping_version", "settings_version", "aliases_version", "settings.index.uuid", "system"],
+    [
+        "state",
+        "mapping_version",
+        "settings_version",
+        "aliases_version",
+        "settings.index.uuid",
+        "settings.index.creation_date",
+        "system",
+    ],
 )
 
 
@@ -232,6 +240,40 @@ async def count_documents(es: ESClient, name: str) -> int:
     """Top-level document count (cat/stats counts include hidden nested documents)."""
     data = await es.get(f"/{quote(name, safe='')}/_count", expand_wildcards="all", ignore_unavailable=True)
     return int(data.get("count", 0))
+
+
+FIELD_USAGE = ",".join(
+    f"*.shards.{part}"
+    for part in (
+        "tracking_started_at_millis",
+        "stats.fields.*.any",
+        "stats.fields.*.inverted_index.terms",
+        "stats.fields.*.doc_values",
+        "stats.fields.*.points",
+        "stats.fields.*.stored_fields",
+        "stats.fields.*.knn_vectors",
+    )
+)
+
+
+async def field_usage(es: ESClient, names: list[str]) -> dict[str, Any]:
+    """Per index and shard: how many searches touched each field since the shard started (monitor)."""
+    out: dict[str, Any] = {}
+    for batch in batches(names):
+        data = await es.get(
+            f"/{quote_names(batch)}/_field_usage_stats", ignore_unavailable=True, filter_path=FIELD_USAGE
+        )
+        out.update({name: body for name, body in (data or {}).items() if name != "_shards"})
+    return out
+
+
+async def disk_usage(es: ESClient, name: str) -> dict[str, Any]:
+    """Disk space per field of one index. Reads the whole index: run on demand only (optional privilege
+    indices:admin/analyze_disk_usage). flush=false keeps it read-only."""
+    result: dict[str, Any] = await es.post(
+        f"/{quote(name, safe='')}/_disk_usage", run_expensive_tasks=True, flush=False
+    )
+    return result
 
 
 async def cat_aliases(es: ESClient) -> list[dict[str, Any]]:
@@ -447,6 +489,27 @@ CAPABILITIES: tuple[Capability, ...] = (
 )
 
 
+# Optional extras beyond the read-only role: (key, label, index privilege). Checked with _has_privileges,
+# so nothing is run; see deploy/es-setup/esm_disk_usage-role.json.
+OPTIONAL_PRIVILEGES: tuple[tuple[str, str, str], ...] = (
+    ("disk_usage", "Disk usage per field (on demand)", "indices:admin/analyze_disk_usage"),
+)
+
+
+async def _has_index_privilege(es: ESClient, privilege: str) -> tuple[bool, str | None]:
+    try:
+        data = await es.post(
+            "/_security/user/_has_privileges", {"index": [{"names": ["*"], "privileges": [privilege]}]}
+        )
+    except ESError as exc:
+        reason = exc.reason.lower()
+        if "security" in reason and ("disabled" in reason or "not enabled" in reason):
+            return True, None  # no security: everything is allowed
+        return False, f"{exc.error_type}: {exc.reason}"[:300]
+    granted = bool((data or {}).get("has_all_requested"))
+    return granted, None if granted else "not granted"
+
+
 async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
     """Try one cheap read per feature. 403 = not allowed; 404 = allowed, nothing configured yet."""
     result: dict[str, dict[str, Any]] = {}
@@ -461,4 +524,8 @@ async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
                 ok, reason = False, f"{exc.error_type}: {exc.reason}"[:300]
                 break
         result[cap.key] = {"label": cap.label, "ok": ok, "needs": cap.privileges, "reason": reason}
+    for key, label, privilege in OPTIONAL_PRIVILEGES:
+        ok, reason = await _has_index_privilege(es, privilege)
+        needs = f"indices '*': {privilege} (role esm_disk_usage)"
+        result[key] = {"label": label, "ok": ok, "needs": needs, "reason": reason, "optional": True}
     return result

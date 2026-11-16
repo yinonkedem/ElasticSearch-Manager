@@ -66,6 +66,16 @@
   ],
   "username": "esm-monitor"
  },
+ "esm-telemetry": {
+  "email": null,
+  "enabled": true,
+  "full_name": "ES Manager telemetry",
+  "metadata": {},
+  "roles": [
+   "esm_telemetry_writer"
+  ],
+  "username": "esm-telemetry"
+ },
  "kibana": {
   "email": null,
   "enabled": true,

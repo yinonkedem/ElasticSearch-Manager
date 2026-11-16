@@ -301,6 +301,39 @@
    "enabled": true
   }
  },
+ "esm_telemetry_writer": {
+  "applications": [],
+  "cluster": [
+   "monitor",
+   "manage_index_templates",
+   "manage_ilm"
+  ],
+  "indices": [
+   {
+    "allow_restricted_indices": false,
+    "names": [
+     "esm-*",
+     ".ds-esm-*",
+     "downsample-*-.ds-esm-*"
+    ],
+    "privileges": [
+     "create_doc",
+     "auto_configure",
+     "read",
+     "view_index_metadata",
+     "manage"
+    ]
+   }
+  ],
+  "metadata": {
+   "managed_by": "esm",
+   "purpose": "ES Manager: write and read its own telemetry data streams (esm-*) on the telemetry cluster only"
+  },
+  "run_as": [],
+  "transient_metadata": {
+   "enabled": true
+  }
+ },
  "inference_admin": {
   "applications": [],
   "cluster": [

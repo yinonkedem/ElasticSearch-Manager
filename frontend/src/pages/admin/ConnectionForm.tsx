@@ -1,8 +1,8 @@
-import { CheckCircleFilled, CloseCircleFilled, UploadOutlined } from '@ant-design/icons'
+import { CheckCircleFilled, CloseCircleFilled, MinusCircleOutlined, UploadOutlined } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Flex, Form, Input, Radio, Select, Tag, Typography, Upload } from 'antd'
 
 import type { ConnectionCheck } from '../../api/client'
-import { STATUS } from '../../theme/viz'
+import { INK, STATUS } from '../../theme/viz'
 
 export interface ConnectionValues {
   hosts: string[]
@@ -133,11 +133,17 @@ export function TestResult({ result }: { result: ConnectionCheck | null }) {
                   <span key={key}>
                     {cap.ok ? (
                       <CheckCircleFilled style={{ color: STATUS.good, marginRight: 6 }} aria-label="allowed" />
+                    ) : cap.optional ? (
+                      <MinusCircleOutlined style={{ color: INK.muted, marginRight: 6 }} aria-label="optional, not granted" />
                     ) : (
                       <CloseCircleFilled style={{ color: STATUS.critical, marginRight: 6 }} aria-label="not allowed" />
                     )}
                     {cap.label}
-                    {!cap.ok && <Tag style={{ marginLeft: 6 }}>needs {cap.needs}</Tag>}
+                    {!cap.ok && (
+                      <Tag style={{ marginLeft: 6 }}>
+                        {cap.optional ? 'optional: ' : ''}needs {cap.needs}
+                      </Tag>
+                    )}
                   </span>
                 ))}
               </Flex>

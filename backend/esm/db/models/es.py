@@ -12,6 +12,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -148,8 +149,16 @@ class EsFamily(Base):
     lifecycle_policy: Mapped[str | None] = mapped_column(String(300))
     lifecycle_errors: Mapped[int] = mapped_column(Integer, default=0)
     mapping_variants: Mapped[int] = mapped_column(Integer, default=0)
+    # Field count and limit of the member closest to its index.mapping.total_fields.limit.
     max_field_count: Mapped[int | None] = mapped_column(Integer)
+    fields_limit: Mapped[int | None] = mapped_column(Integer)
     type_conflicts: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # Newest index versus its template: how many fields came from where (templates.Comparison.summary).
+    drift: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Searches per field since the shards started tracking (newest indices), from _field_usage_stats.
+    field_usage: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    field_usage_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    field_usage_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     indexing_rate: Mapped[float | None] = mapped_column(Float)
     search_rate: Mapped[float | None] = mapped_column(Float)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -198,3 +207,34 @@ class MappingField(Base):
     path: Mapped[str] = mapped_column(String(512), primary_key=True)
     type: Mapped[str] = mapped_column(String(64))
     params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+
+
+class FamilyMappingVersion(Base):
+    """Each distinct mapping a family's indices have had: its mapping history, kept after the indices go."""
+
+    __tablename__ = "family_mapping_versions"
+
+    cluster_id: Mapped[int] = mapped_column(ForeignKey(CLUSTER_FK, ondelete="CASCADE"), primary_key=True)
+    family_key: Mapped[str] = mapped_column(String(400), primary_key=True)
+    hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    first_index: Mapped[str] = mapped_column(String(300))
+    first_index_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DiskUsageReport(Base):
+    """An on-demand analysis of the disk space each field of one index takes."""
+
+    __tablename__ = "disk_usage_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(ForeignKey(CLUSTER_FK, ondelete="CASCADE"), index=True)
+    family_key: Mapped[str | None] = mapped_column(String(400))
+    index_name: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(16))  # running | done | failed
+    requested_by: Mapped[str | None] = mapped_column(String(128))
+    requested_at: Mapped[datetime] = created_at_column()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(Text)

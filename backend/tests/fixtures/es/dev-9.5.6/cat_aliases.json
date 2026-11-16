@@ -1,1 +1,8 @@
-[]
+[
+ {
+  "alias": "profiles",
+  "filter": "-",
+  "index": "user-profiles",
+  "is_write_index": "-"
+ }
+]

@@ -31,6 +31,9 @@ dev-reset: ## Delete the dev stack and all its data (e.g. when the 30-day trial 
 seed: ## Load realistic demo data into the 4 dev clusters
 	$(UV) run python scripts/seed_dev.py
 
+evolve: ## Simulate a day of changes on the dev clusters: template v2, mapping changes, new fields, searches
+	$(UV) run python scripts/seed_dev.py --evolve
+
 # ---------- run ----------
 run: ## Start the portal on http://localhost:8080: builds the UI, then runs the API and the worker (Ctrl+C stops both)
 	cd frontend && npm run build
@@ -92,5 +95,5 @@ bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 airgap-smoke: ## Run the bundled amd64 image with no internet access and check it serves the portal
 	deploy/airgap/smoke-test.sh $(VERSION)
 
-.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed run run-prod migrate api worker collect e2e ui lint test test-backend \
+.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed evolve run run-prod migrate api worker collect e2e ui lint test test-backend \
         test-frontend openapi image k8s-test bundle airgap-smoke

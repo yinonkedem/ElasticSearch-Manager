@@ -785,6 +785,60 @@
   },
   "version": 1
  },
+ "esm-metrics": {
+  "in_use_by": {
+   "composable_templates": [
+    "esm-cluster-metrics",
+    "esm-node-metrics",
+    "esm-family-metrics"
+   ],
+   "data_streams": [
+    "esm-node-metrics",
+    "esm-cluster-metrics",
+    "esm-family-metrics"
+   ],
+   "indices": [
+    ".ds-esm-family-metrics-2026.11.15-000001",
+    ".ds-esm-node-metrics-2026.11.15-000001",
+    ".ds-esm-cluster-metrics-2026.11.15-000001"
+   ]
+  },
+  "modified_date": "2026-11-15T08:22:56.231Z",
+  "policy": {
+   "_meta": {
+    "managed_by": "esm"
+   },
+   "phases": {
+    "delete": {
+     "actions": {
+      "delete": {
+       "delete_searchable_snapshot": true
+      }
+     },
+     "min_age": "400d"
+    },
+    "hot": {
+     "actions": {
+      "rollover": {
+       "max_age": "1d",
+       "max_primary_shard_size": "50gb"
+      }
+     },
+     "min_age": "0ms"
+    },
+    "warm": {
+     "actions": {
+      "downsample": {
+       "fixed_interval": "1h",
+       "wait_timeout": "1d"
+      }
+     },
+     "min_age": "30d"
+    }
+   }
+  },
+  "version": 1
+ },
  "ilm-history-ilm-policy": {
   "in_use_by": {
    "composable_templates": [],

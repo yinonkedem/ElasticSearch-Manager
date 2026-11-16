@@ -2,7 +2,7 @@
  "_all": {
   "primaries": {
    "indexing": {
-    "index_total": 1017
+    "index_total": 1317
    }
   },
   "total": {
@@ -72,7 +72,7 @@
   ".ds-logs-payments.api-test-2026.11.15-000003": {
    "primaries": {
     "indexing": {
-     "index_total": 0
+     "index_total": 300
     }
    },
    "total": {

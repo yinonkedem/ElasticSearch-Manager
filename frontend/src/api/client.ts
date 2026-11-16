@@ -17,6 +17,13 @@ export type DataStreamInfo = Schemas['DataStreamOut']
 export type EsObjectInfo = Schemas['ObjectOut']
 export type Family = Schemas['FamilyOut']
 export type FamilyDetail = Schemas['FamilyDetail']
+export type FieldInfo = Schemas['FieldOut']
+export type TemplateDetail = Schemas['TemplateDetail']
+export type FamilyHistory = Schemas['FamilyHistory']
+export type MappingVersion = Schemas['VersionOut']
+export type MappingBody = Schemas['MappingOut']
+export type MappingChange = Schemas['MappingChange']
+export type DiskUsageReport = Schemas['DiskUsageOut']
 export type FieldHit = Schemas['FieldHit']
 export type ChangeEvent = Schemas['EventOut']
 export type ClusterAdmin = Schemas['ClusterAdminOut']
@@ -31,7 +38,7 @@ export interface ConnectionCheck {
   cluster?: { name?: string; uuid?: string; version?: string; build_flavor?: string }
   user?: { username?: string; roles?: string[]; realm?: string; type?: string }
   license?: { type?: string; status?: string; expiry_date?: string } | null
-  capabilities?: Record<string, { label: string; ok: boolean; needs: string; reason: string | null }>
+  capabilities?: Record<string, { label: string; ok: boolean; needs: string; reason: string | null; optional?: boolean }>
 }
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])

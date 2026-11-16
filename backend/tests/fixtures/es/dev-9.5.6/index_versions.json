@@ -4,10 +4,50 @@
   "mapping_version": 2,
   "settings": {
    "index": {
+    "creation_date": "1794478456781",
     "uuid": "CtbKAMgvRAeKB-rRVtmnxA"
    }
   },
   "settings_version": 2,
+  "state": "open",
+  "system": false
+ },
+ ".ds-esm-cluster-metrics-2026.11.15-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "creation_date": "1794730981986",
+    "uuid": "zJGSFlaUQMGkvGEp1Oj3-g"
+   }
+  },
+  "settings_version": 123,
+  "state": "open",
+  "system": false
+ },
+ ".ds-esm-family-metrics-2026.11.15-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "creation_date": "1794730989662",
+    "uuid": "33dG5b1SS8GU9yjO1IIE0A"
+   }
+  },
+  "settings_version": 123,
+  "state": "open",
+  "system": false
+ },
+ ".ds-esm-node-metrics-2026.11.15-000001": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "creation_date": "1794730982999",
+    "uuid": "5zxZSG9sRXOypL2tSoO5Ew"
+   }
+  },
+  "settings_version": 123,
   "state": "open",
   "system": false
  },
@@ -16,6 +56,7 @@
   "mapping_version": 3,
   "settings": {
    "index": {
+    "creation_date": "1794478461843",
     "uuid": "9_Nw6yc8SBCqs52RQEudhQ"
    }
   },
@@ -28,6 +69,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794478452634",
     "uuid": "VcmZPWgtRm675bSUvQq7Nw"
    }
   },
@@ -40,6 +82,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794478645368",
     "uuid": "55J448FQT9SYRaSzsW9U_g"
    }
   },
@@ -52,7 +95,21 @@
   "mapping_version": 2,
   "settings": {
    "index": {
-    "uuid": "YQK9CaTnRnOtDUuA0nPxNw"
+    "creation_date": "1794730963895",
+    "uuid": "o2ZZdhgVQNWTrSeyefcuYg"
+   }
+  },
+  "settings_version": 1,
+  "state": "open",
+  "system": false
+ },
+ "orders-archive-2026.11": {
+  "aliases_version": 1,
+  "mapping_version": 1,
+  "settings": {
+   "index": {
+    "creation_date": "1794730596384",
+    "uuid": "qcahHGPDSFeqruX_rAvpqA"
    }
   },
   "settings_version": 1,
@@ -60,14 +117,15 @@
   "system": false
  },
  "user-profiles": {
-  "aliases_version": 1,
-  "mapping_version": 1,
+  "aliases_version": 2,
+  "mapping_version": 2,
   "settings": {
    "index": {
+    "creation_date": "1794478644287",
     "uuid": "sJle1EbrTtWcGqdCvMJRJQ"
    }
   },
-  "settings_version": 1,
+  "settings_version": 2,
   "state": "open",
   "system": false
  }

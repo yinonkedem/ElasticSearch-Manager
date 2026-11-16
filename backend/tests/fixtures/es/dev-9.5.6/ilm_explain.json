@@ -6,10 +6,33 @@
   "policy": ".deprecation-indexing-ilm-policy",
   "step": "check-rollover-ready"
  },
+ ".ds-esm-cluster-metrics-2026.11.15-000001": {
+  "action": "rollover",
+  "index": ".ds-esm-cluster-metrics-2026.11.15-000001",
+  "phase": "hot",
+  "policy": "esm-metrics",
+  "step": "check-rollover-ready"
+ },
+ ".ds-esm-family-metrics-2026.11.15-000001": {
+  "action": "rollover",
+  "index": ".ds-esm-family-metrics-2026.11.15-000001",
+  "phase": "hot",
+  "policy": "esm-metrics",
+  "step": "check-rollover-ready"
+ },
+ ".ds-esm-node-metrics-2026.11.15-000001": {
+  "action": "rollover",
+  "index": ".ds-esm-node-metrics-2026.11.15-000001",
+  "phase": "hot",
+  "policy": "esm-metrics",
+  "step": "check-rollover-ready"
+ },
  "broken-ilm-000001": {
   "action": "rollover",
   "failed_step": "check-rollover-ready",
+  "failed_step_retry_count": 1766,
   "index": "broken-ilm-000001",
+  "is_auto_retryable_error": true,
   "phase": "hot",
   "policy": "broken-rollover",
   "step": "ERROR",

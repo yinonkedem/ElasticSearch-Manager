@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -613,5 +614,115 @@ def main() -> None:
         print(summary(cluster))
 
 
+# ---------------------------------------------------------------- a day of changes (make evolve)
+def evolve_legacy_template(es: ES) -> None:
+    """Template v2: status becomes an explicit keyword, trace.id is added and labels.* map to keyword.
+    Today's index gets it, plus one field nobody planned (client.addr): mapping history and drift."""
+    es.put(
+        "/_index_template/app-legacy",
+        {
+            "index_patterns": ["app-legacy-*"],
+            "priority": 200,
+            "template": {
+                "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+                "mappings": {
+                    "dynamic_templates": [
+                        {
+                            "labels_as_keyword": {
+                                "path_match": "labels.*",
+                                "match_mapping_type": "string",
+                                "mapping": {"type": "keyword"},
+                            }
+                        }
+                    ],
+                    "properties": {
+                        "@timestamp": {"type": "date"},
+                        "message": {"type": "text"},
+                        "status": {"type": "keyword"},
+                        "trace": {"properties": {"id": {"type": "keyword"}}},
+                    },
+                },
+            },
+            "_meta": {"version": 2},
+        },
+    )
+    index = f"app-legacy-{NOW:%Y.%m.%d}"
+    if es.exists(f"/{index}"):
+        return
+    docs = [
+        {
+            "@timestamp": (NOW - timedelta(minutes=5 * i)).isoformat(),
+            "message": f"legacy job {i} finished",
+            "status": rng.choice(["OK", "FAILED"]),
+            "host": {"name": f"legacy-{i % 3}"},
+            "trace": {"id": f"{rng.getrandbits(64):016x}"},
+            "labels": {"team": "legacy", "env": "prod"},
+            "client": {"addr": f"10.0.0.{i % 20}"},
+        }
+        for i in range(40)
+    ]
+    es.bulk(index, docs, ids=[f"{NOW:%Y%m%d}-{i}" for i in range(40)])
+
+
+def evolve_catalog(es: ES) -> None:
+    """Changes on a live index: a new field, and a longer ignore_above on name.keyword."""
+    es.put(
+        "/catalog-products-v1/_mapping",
+        {
+            "properties": {
+                "name": {"type": "text", "fields": {"keyword": {"type": "keyword", "ignore_above": 512}}},
+                "discount": {"type": "scaled_float", "scaling_factor": 100},
+            }
+        },
+    )
+
+
+def evolve_events(es: ES) -> None:
+    """120 more dynamically mapped attributes: events-dynamic reaches 97% of its 1000-field limit."""
+    properties = es.call("GET", "/events-dynamic/_mapping")["events-dynamic"]["mappings"]["properties"]
+    if "attr_969" not in properties:
+        doc = {f"attr_{i:03d}": i for i in range(850, 970)} | {"@timestamp": ago(minutes=1)}
+        es.bulk("events-dynamic", [doc], ids=["wide-2"])
+
+
+SEARCHES: dict[str, dict[str, list[dict[str, Any]]]] = {
+    "prod-a": {
+        "logs-payments.api-prod": [
+            {"query": {"term": {"log.level": "error"}}, "sort": [{"@timestamp": "desc"}]},
+            {"aggs": {"codes": {"terms": {"field": "http.response.status_code"}}}},
+            {"query": {"range": {"@timestamp": {"gte": "now-1d"}}}},
+        ],
+        "catalog-products": [
+            {"query": {"match": {"name": "pro"}}},
+            {"query": {"term": {"category": "laptops"}}, "aggs": {"brands": {"terms": {"field": "brand"}}}},
+        ],
+        "app-legacy-*": [{"query": {"match": {"message": "finished"}}}],
+    },
+    "test": {"logs-payments.api-test": [{"query": {"term": {"log.level": "error"}}}]},
+    "dev": {
+        "events-dynamic": [{"query": {"term": {"attr_001": 1}}}],
+        "user-profiles": [
+            {"query": {"term": {"department": "rnd"}}, "aggs": {"r": {"terms": {"field": "role"}}}}
+        ],
+    },
+}
+
+
+def evolve() -> None:
+    """What a day of use looks like: template v2 and a new daily index, mapping changes on live indices,
+    more dynamic fields, and searches (field usage). Run after the portal has collected once."""
+    es = {name: ES(name, url) for name, url in CLUSTERS.items()}
+    evolve_legacy_template(es["prod-a"])
+    evolve_catalog(es["prod-a"])
+    evolve_events(es["dev"])
+    for cluster, targets in SEARCHES.items():
+        for index, bodies in targets.items():
+            for body in bodies:
+                es[cluster].call("POST", f"/{index}/_search", {"size": 1, **body})
+    print("Changed: app-legacy template (v2) and today's index, catalog-products-v1 mapping, events-dynamic")
+    print("fields; ran searches. The portal shows them after its next collection (mappings within 10 min,")
+    print("templates within 15 min, field usage within an hour).")
+
+
 if __name__ == "__main__":
-    main()
+    evolve() if "--evolve" in sys.argv[1:] else main()

@@ -57,3 +57,29 @@ export function ContentTag({ content }: { content: string | null | undefined }) 
     </Tooltip>
   )
 }
+
+/** Where a field of an index came from, compared with the index template. */
+export function OriginTag({ origin }: { origin: string | null | undefined }) {
+  if (!origin) return null
+  if (origin === 'template') return <Tag>template</Tag>
+  if (origin === 'elasticsearch') {
+    return (
+      <Tooltip title="Elasticsearch adds this field by itself (data streams and logsdb indices need it)">
+        <Tag bordered={false}>by Elasticsearch</Tag>
+      </Tooltip>
+    )
+  }
+  if (origin.startsWith('dynamic_template:')) {
+    return (
+      <Tooltip title={`Created by the template's dynamic template "${origin.slice('dynamic_template:'.length)}"`}>
+        <Tag color="geekblue">dynamic template</Tag>
+      </Tooltip>
+    )
+  }
+  // A state, not a category: the template does not define this field.
+  return (
+    <Tooltip title="Added by dynamic mapping when a document contained it: the template does not define it">
+      <Tag color="warning">dynamic</Tag>
+    </Tooltip>
+  )
+}

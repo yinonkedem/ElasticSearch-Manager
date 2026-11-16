@@ -46,6 +46,147 @@
  },
  {
   "_meta": {
+   "description": "ES Manager telemetry: cluster-metrics",
+   "managed_by": "esm"
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": false,
+  "ilm_policy": "esm-metrics",
+  "index_mode": "time_series",
+  "indices": [
+   {
+    "ilm_policy": "esm-metrics",
+    "index_mode": "time_series",
+    "index_name": ".ds-esm-cluster-metrics-2026.11.16-000001",
+    "index_uuid": "ezu_UZmaSQy-DeL2ij-uyg",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "mappings": {},
+  "name": "esm-cluster-metrics",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "esm-cluster-metrics",
+  "time_series": {
+   "temporal_ranges": [
+    {
+     "end": "2026-11-16T08:07:11.000Z",
+     "start": "2026-11-16T04:55:01.000Z"
+    }
+   ]
+  },
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
+   "description": "ES Manager telemetry: family-metrics",
+   "managed_by": "esm"
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": false,
+  "ilm_policy": "esm-metrics",
+  "index_mode": "time_series",
+  "indices": [
+   {
+    "ilm_policy": "esm-metrics",
+    "index_mode": "time_series",
+    "index_name": ".ds-esm-family-metrics-2026.11.16-000001",
+    "index_uuid": "SybYmudqQKOgWNmgwhxLWA",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "mappings": {},
+  "name": "esm-family-metrics",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "esm-family-metrics",
+  "time_series": {
+   "temporal_ranges": [
+    {
+     "end": "2026-11-16T08:07:11.000Z",
+     "start": "2026-11-16T04:55:10.000Z"
+    }
+   ]
+  },
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
+   "description": "ES Manager telemetry: node-metrics",
+   "managed_by": "esm"
+  },
+  "allow_custom_routing": false,
+  "failure_store": {
+   "enabled": false,
+   "indices": [],
+   "rollover_on_write": true
+  },
+  "generation": 1,
+  "hidden": false,
+  "ilm_policy": "esm-metrics",
+  "index_mode": "time_series",
+  "indices": [
+   {
+    "ilm_policy": "esm-metrics",
+    "index_mode": "time_series",
+    "index_name": ".ds-esm-node-metrics-2026.11.16-000001",
+    "index_uuid": "RmuuPDe9QCGOB7-iL_XxKA",
+    "managed_by": "Index Lifecycle Management",
+    "prefer_ilm": true
+   }
+  ],
+  "mappings": {},
+  "name": "esm-node-metrics",
+  "next_generation_managed_by": "Index Lifecycle Management",
+  "prefer_ilm": true,
+  "replicated": false,
+  "rollover_on_write": false,
+  "settings": {},
+  "status": "GREEN",
+  "system": false,
+  "template": "esm-node-metrics",
+  "time_series": {
+   "temporal_ranges": [
+    {
+     "end": "2026-11-16T08:07:11.000Z",
+     "start": "2026-11-16T04:55:02.000Z"
+    }
+   ]
+  },
+  "timestamp_field": {
+   "name": "@timestamp"
+  }
+ },
+ {
+  "_meta": {
    "description": "index template for ILM history indices",
    "managed": true
   },
@@ -225,7 +366,7 @@
   "time_series": {
    "temporal_ranges": [
     {
-     "end": "2026-11-15T08:11:01.000Z",
+     "end": "2026-11-16T08:07:11.000Z",
      "start": "2026-11-12T08:17:03.000Z"
     }
    ]

@@ -22,42 +22,42 @@
   },
   "fs": {
    "total": {
-    "available_in_bytes": 913168494592,
+    "available_in_bytes": 911252525056,
     "total_in_bytes": 977843695616
    }
   },
   "indices": {
    "docs": {
-    "count": 815
+    "count": 5668
    },
    "indexing": {
-    "index_total": 805
+    "index_total": 5676
    },
    "search": {
-    "query_total": 18
+    "query_total": 280
    },
    "store": {
-    "size_in_bytes": 1456189
+    "size_in_bytes": 2484223
    }
   },
   "jvm": {
    "mem": {
     "heap_max_in_bytes": 536870912,
-    "heap_used_in_bytes": 290758592,
-    "heap_used_percent": 54
+    "heap_used_in_bytes": 418740920,
+    "heap_used_percent": 77
    },
-   "uptime_in_millis": 10880558
+   "uptime_in_millis": 34341373
   },
   "name": "es-dev",
   "os": {
    "cpu": {
     "load_average": {
-     "1m": 0.45
+     "1m": 0.42
     },
     "percent": 1
    },
    "mem": {
-    "used_percent": 85
+    "used_percent": 86
    }
   },
   "process": {
@@ -75,6 +75,6 @@
     "rejected": 0
    }
   },
-  "timestamp": 1794729605051
+  "timestamp": 1794815835428
  }
 }

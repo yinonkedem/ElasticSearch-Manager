@@ -94,7 +94,7 @@
  "yellow-demo": {
   "settings": {
    "index.creation_date": "1794478643148",
-   "index.number_of_replicas": "1",
+   "index.number_of_replicas": "0",
    "index.number_of_shards": "1",
    "index.provided_name": "yellow-demo",
    "index.routing.allocation.include._tier_preference": "data_content",

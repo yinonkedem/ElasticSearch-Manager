@@ -4,6 +4,7 @@
   "mapping_version": 2,
   "settings": {
    "index": {
+    "creation_date": "1794478456465",
     "uuid": "3aj_YMXGSZmuJE7KK1b3ZA"
    }
   },
@@ -16,6 +17,7 @@
   "mapping_version": 2,
   "settings": {
    "index": {
+    "creation_date": "1794478461525",
     "uuid": "s7TBU35sRf2ltn8RE44whA"
    }
   },
@@ -28,6 +30,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794478641003",
     "uuid": "bNj4ZIx-T6mUWPzkD-Qgcg"
    }
   },
@@ -40,6 +43,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794567606852",
     "uuid": "SnZllo05R469PpYKpViZlw"
    }
   },
@@ -52,6 +56,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794729588894",
     "uuid": "vJ7pPYtiSey2vGeRRfpoig"
    }
   },
@@ -64,6 +69,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794478452133",
     "uuid": "mR61ZBdBRseDWk1fGgUi8g"
    }
   },
@@ -76,6 +82,7 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794478642088",
     "uuid": "qJHQtHxyRk2afWZfFW0a-Q"
    }
   },
@@ -88,10 +95,11 @@
   "mapping_version": 1,
   "settings": {
    "index": {
+    "creation_date": "1794478643148",
     "uuid": "NpumrQIbTtSYqYqtzUJ_yw"
    }
   },
-  "settings_version": 1,
+  "settings_version": 2,
   "state": "open",
   "system": false
  }

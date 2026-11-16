@@ -23,6 +23,7 @@ class JobContext:
     capabilities: dict[str, Any] = field(default_factory=dict)
     known_versions: KnownVersions = field(default_factory=dict)
     nested_indices: list[str] = field(default_factory=list)
+    usage_indices: list[str] = field(default_factory=list)  # newest open indices of each family
     health_status: str | None = None
     reachable: bool = True
 
@@ -159,6 +160,13 @@ async def security(es: ESClient, ctx: JobContext) -> Item:
     }
 
 
+async def usage(es: ESClient, ctx: JobContext) -> Item:
+    """Which fields searches touch, in the newest indices of each family (since each shard started)."""
+    if not ctx.usage_indices or not ctx.allowed("indices"):
+        return {"type": "usage", "indices": {}}
+    return {"type": "usage", "indices": await api.field_usage(es, ctx.usage_indices)}
+
+
 async def shards(es: ESClient, ctx: JobContext) -> Item:
     if ctx.health_status in (None, "green"):
         return {"type": "shards", "unassigned": [], "explain": None}
@@ -190,6 +198,7 @@ JOBS: tuple[Job, ...] = (
     Job("metadata", 600, 6, 300, metadata),
     Job("indices", 300, 9, 120, indices),
     Job("shards", 300, 12, 60, shards),
+    Job("usage", 3600, 120, 120, usage),  # after the first metadata run has found the families
 )
 
 

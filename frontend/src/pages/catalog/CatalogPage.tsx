@@ -2,12 +2,46 @@ import { WarningFilled } from '@ant-design/icons'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Alert, Flex, Input, Select, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { api, type Family, type FieldHit, unwrap } from '../../api/client'
 import { ContentTag, KindTag, ModeTag } from '../../components/CatalogTags'
 import { STATUS } from '../../theme/viz'
 import { ago, bytes, count } from '../../utils/format'
-import { FamilyDrawer } from './FamilyDrawer'
+
+const FIELD_LIMIT_WARN = 0.8
+
+function familyLink(id: number, field?: string): string {
+  return field ? `/catalog/families/${id}?tab=fields&field=${encodeURIComponent(field)}` : `/catalog/families/${id}`
+}
+
+/** Field count against the limit, with conflicts and fields added by dynamic mapping. */
+function MappingCell({ family }: { family: Family }) {
+  const ratio = family.max_field_count && family.fields_limit ? family.max_field_count / family.fields_limit : 0
+  const dynamic = (family.drift as { dynamic?: number } | null)?.dynamic ?? 0
+  return (
+    <Flex gap={6} align="center" wrap>
+      <Tooltip title={family.fields_limit ? `Limit: ${count(family.fields_limit)} fields` : undefined}>
+        <span>
+          {ratio >= FIELD_LIMIT_WARN && <WarningFilled style={{ color: STATUS.warning, marginRight: 4 }} aria-label="near the field limit" />}
+          {family.max_field_count ?? '–'} fields
+        </span>
+      </Tooltip>
+      {family.conflicts > 0 && (
+        <Tooltip title="Some fields have different types in different indices">
+          <Tag color="warning" icon={<WarningFilled />}>
+            {family.conflicts} conflict{family.conflicts > 1 ? 's' : ''}
+          </Tag>
+        </Tooltip>
+      )}
+      {dynamic > 0 && (
+        <Tooltip title="Fields of the newest index that the template does not define (added by dynamic mapping)">
+          <Tag>{dynamic} dynamic</Tag>
+        </Tooltip>
+      )}
+    </Flex>
+  )
+}
 
 interface Filters {
   environment?: string
@@ -19,7 +53,8 @@ interface Filters {
   include_hidden?: boolean
 }
 
-function Families({ onOpen }: { onOpen: (id: number) => void }) {
+function Families() {
+  const navigate = useNavigate()
   const [filters, setFilters] = useState<Filters>({})
   const set = (patch: Partial<Filters>) => setFilters((current) => ({ ...current, ...patch }))
   const fleet = useQuery({ queryKey: ['fleet'], queryFn: async () => unwrap(await api.GET('/api/fleet')) })
@@ -70,7 +105,7 @@ function Families({ onOpen }: { onOpen: (id: number) => void }) {
         dataSource={families.data}
         style={{ opacity: families.isFetching && !families.isPending ? 0.6 : 1 }}
         pagination={{ pageSize: 50, showSizeChanger: false, hideOnSinglePage: true }}
-        onRow={(f) => ({ onClick: () => onOpen(f.id), style: { cursor: 'pointer' } })}
+        onRow={(f) => ({ onClick: () => void navigate(familyLink(f.id)), style: { cursor: 'pointer' } })}
         scroll={{ x: 1100 }}
         locale={{ emptyText: 'No index patterns yet. They appear after the first collection of a cluster.' }}
         columns={[
@@ -79,7 +114,9 @@ function Families({ onOpen }: { onOpen: (id: number) => void }) {
             key: 'name',
             render: (_, f) => (
               <Flex vertical gap={2}>
-                <Typography.Text strong>{f.name}</Typography.Text>
+                <Link to={familyLink(f.id)} onClick={(e) => e.stopPropagation()}>
+                  <Typography.Text strong>{f.name}</Typography.Text>
+                </Link>
                 <Flex gap={2} wrap>
                   <KindTag kind={f.kind} />
                   <ModeTag mode={f.index_mode} />
@@ -120,22 +157,7 @@ function Families({ onOpen }: { onOpen: (id: number) => void }) {
                 <Typography.Text type="secondary">{f.lifecycle_policy ?? 'none'}</Typography.Text>
               ),
           },
-          {
-            title: 'Mapping',
-            key: 'mapping',
-            render: (_, f) => (
-              <Flex gap={6} align="center">
-                <span>{f.max_field_count ?? '–'} fields</span>
-                {f.conflicts > 0 && (
-                  <Tooltip title="Some fields have different types in different indices">
-                    <Tag color="warning" icon={<WarningFilled />}>
-                      {f.conflicts} conflict{f.conflicts > 1 ? 's' : ''}
-                    </Tag>
-                  </Tooltip>
-                )}
-              </Flex>
-            ),
-          },
+          { title: 'Mapping', key: 'mapping', render: (_, f) => <MappingCell family={f} /> },
           { title: 'Newest index', dataIndex: 'newest_created_at', render: (v: string) => ago(v) },
         ]}
       />
@@ -143,7 +165,7 @@ function Families({ onOpen }: { onOpen: (id: number) => void }) {
   )
 }
 
-function FieldSearch({ onOpen }: { onOpen: (id: number) => void }) {
+function FieldSearch() {
   const [name, setName] = useState('')
   const [exact, setExact] = useState(false)
   const hits = useQuery({
@@ -191,12 +213,7 @@ function FieldSearch({ onOpen }: { onOpen: (id: number) => void }) {
           {
             title: 'Index pattern',
             key: 'family',
-            render: (_, h) =>
-              h.family_id ? (
-                <Typography.Link onClick={() => onOpen(h.family_id as number)}>{h.family}</Typography.Link>
-              ) : (
-                '–'
-              ),
+            render: (_, h) => (h.family_id ? <Link to={familyLink(h.family_id, h.path)}>{h.family}</Link> : '–'),
           },
           { title: 'Cluster', key: 'cluster', render: (_, h) => <Flex gap={6}><Tag>{h.environment}</Tag>{h.cluster}</Flex> },
           { title: 'Indices', dataIndex: 'indices', align: 'right' },
@@ -207,7 +224,7 @@ function FieldSearch({ onOpen }: { onOpen: (id: number) => void }) {
 }
 
 export function CatalogPage() {
-  const [open, setOpen] = useState<number | null>(null)
+  const [params, setParams] = useSearchParams()
   return (
     <>
       <Typography.Title level={2}>Data catalog</Typography.Title>
@@ -216,12 +233,13 @@ export function CatalogPage() {
         is mapped. Built from mappings and settings only.
       </Typography.Paragraph>
       <Tabs
+        activeKey={params.get('tab') ?? 'families'}
+        onChange={(key) => setParams({ tab: key }, { replace: true })}
         items={[
-          { key: 'families', label: 'Index patterns', children: <Families onOpen={setOpen} /> },
-          { key: 'fields', label: 'Field search', children: <FieldSearch onOpen={setOpen} /> },
+          { key: 'families', label: 'Index patterns', children: <Families /> },
+          { key: 'fields', label: 'Field search', children: <FieldSearch /> },
         ]}
       />
-      <FamilyDrawer familyId={open} onClose={() => setOpen(null)} />
     </>
   )
 }

@@ -2,13 +2,13 @@
  "_all": {
   "primaries": {
    "indexing": {
-    "index_total": 15202
+    "index_total": 45789
    }
   },
   "total": {
    "search": {
-    "query_time_in_millis": 29,
-    "query_total": 3
+    "query_time_in_millis": 55,
+    "query_total": 18
    }
   }
  },
@@ -27,10 +27,52 @@
    },
    "uuid": "D3ohkDOrTNWzAH3o6TnTFA"
   },
+  ".ds-esm-cluster-metrics-2026.11.16-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 402
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 18,
+     "query_total": 3
+    }
+   },
+   "uuid": "ezu_UZmaSQy-DeL2ij-uyg"
+  },
+  ".ds-esm-family-metrics-2026.11.16-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 153
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 2,
+     "query_total": 1
+    }
+   },
+   "uuid": "SybYmudqQKOgWNmgwhxLWA"
+  },
+  ".ds-esm-node-metrics-2026.11.16-000001": {
+   "primaries": {
+    "indexing": {
+     "index_total": 126
+    }
+   },
+   "total": {
+    "search": {
+     "query_time_in_millis": 0,
+     "query_total": 0
+    }
+   },
+   "uuid": "RmuuPDe9QCGOB7-iL_XxKA"
+  },
   ".ds-ilm-history-7-2026.11.12-000001": {
    "primaries": {
     "indexing": {
-     "index_total": 17
+     "index_total": 26
     }
    },
    "total": {
@@ -44,7 +86,7 @@
   ".ds-logs-elasticsearch.audit-default-2026.11.12-000001": {
    "primaries": {
     "indexing": {
-     "index_total": 9433
+     "index_total": 36929
     }
    },
    "total": {
@@ -86,7 +128,7 @@
   ".ds-logs-payments.api-prod-2026.11.15-000003": {
    "primaries": {
     "indexing": {
-     "index_total": 1
+     "index_total": 1502
     }
    },
    "total": {
@@ -100,7 +142,7 @@
   ".ds-metrics-iot.sensors-prod-2026.11.12-000001": {
    "primaries": {
     "indexing": {
-     "index_total": 1800
+     "index_total": 2700
     }
    },
    "total": {
@@ -119,8 +161,8 @@
    },
    "total": {
     "search": {
-     "query_time_in_millis": 0,
-     "query_total": 0
+     "query_time_in_millis": 1,
+     "query_total": 1
     }
    },
    "uuid": "YjqI0hWqR_-Xb2r43f8jSA"
@@ -133,8 +175,8 @@
    },
    "total": {
     "search": {
-     "query_time_in_millis": 0,
-     "query_total": 0
+     "query_time_in_millis": 1,
+     "query_total": 1
     }
    },
    "uuid": "TYmI0fM4TPyZhlDwf9GxIA"
@@ -147,8 +189,8 @@
    },
    "total": {
     "search": {
-     "query_time_in_millis": 0,
-     "query_total": 0
+     "query_time_in_millis": 1,
+     "query_total": 1
     }
    },
    "uuid": "4CX7mwMNTxeB3wTLL2N4dQ"
@@ -161,8 +203,8 @@
    },
    "total": {
     "search": {
-     "query_time_in_millis": 0,
-     "query_total": 0
+     "query_time_in_millis": 1,
+     "query_total": 1
     }
    },
    "uuid": "9CGepK5gTn6U80RaBoTs1g"
@@ -175,8 +217,8 @@
    },
    "total": {
     "search": {
-     "query_time_in_millis": 0,
-     "query_total": 0
+     "query_time_in_millis": 1,
+     "query_total": 1
     }
    },
    "uuid": "FABpLcIeQLevLtAh8uQh4Q"
@@ -190,7 +232,7 @@
    "total": {
     "search": {
      "query_time_in_millis": 0,
-     "query_total": 0
+     "query_total": 1
     }
    },
    "uuid": "9_PgkbBJQ16mogOnkOgVhA"
@@ -204,7 +246,7 @@
    "total": {
     "search": {
      "query_time_in_millis": 0,
-     "query_total": 0
+     "query_total": 1
     }
    },
    "uuid": "X_MNvT2fQlek_Z4NWbojsg"
@@ -218,7 +260,7 @@
    "total": {
     "search": {
      "query_time_in_millis": 0,
-     "query_total": 0
+     "query_total": 1
     }
    },
    "uuid": "jlYf1s2ATQCZvk_CvMe0vw"
@@ -231,8 +273,8 @@
    },
    "total": {
     "search": {
-     "query_time_in_millis": 0,
-     "query_total": 0
+     "query_time_in_millis": 1,
+     "query_total": 1
     }
    },
    "uuid": "nYwnpGVoTPqIvW0gp-g5fw"
@@ -246,7 +288,7 @@
    "total": {
     "search": {
      "query_time_in_millis": 0,
-     "query_total": 0
+     "query_total": 1
     }
    },
    "uuid": "xgUzdkihQvulsV9249Eyug"
@@ -260,7 +302,7 @@
    "total": {
     "search": {
      "query_time_in_millis": 0,
-     "query_total": 0
+     "query_total": 1
     }
    },
    "uuid": "Hqg6IcQIQKmQ5xMVrJowyQ"

@@ -1,10 +1,10 @@
 [
  {
-  "disk.avail": "913168183296",
-  "disk.indices": "525379",
+  "disk.avail": "911252475904",
+  "disk.indices": "473963",
   "disk.percent": "6",
   "disk.total": "977843695616",
-  "disk.used": "64675512320",
+  "disk.used": "66591219712",
   "node": "es-prod-b",
   "shards": "19"
  }

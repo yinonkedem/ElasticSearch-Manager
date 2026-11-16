@@ -11,6 +11,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 // Pages with charts and big tables load on first visit, keeping the first page light.
 const ClusterPage = lazy(() => import('./pages/cluster/ClusterPage').then((m) => ({ default: m.ClusterPage })))
 const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })))
+const FamilyPage = lazy(() => import('./pages/catalog/FamilyPage').then((m) => ({ default: m.FamilyPage })))
 const ActivityPage = lazy(() => import('./pages/ActivityPage').then((m) => ({ default: m.ActivityPage })))
 const ClustersPage = lazy(() => import('./pages/admin/ClustersPage').then((m) => ({ default: m.ClustersPage })))
 const EnvironmentsPage = lazy(() =>
@@ -43,6 +44,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole role="viewer">
             <CatalogPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'catalog/families/:familyId',
+        element: (
+          <RequireRole role="viewer">
+            <FamilyPage />
           </RequireRole>
         ),
       },

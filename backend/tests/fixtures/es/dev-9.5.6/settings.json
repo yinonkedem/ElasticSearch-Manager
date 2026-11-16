@@ -17,6 +17,71 @@
    "index.version.created": "9111002"
   }
  },
+ ".ds-esm-cluster-metrics-2026.11.15-000001": {
+  "settings": {
+   "index.creation_date": "1794730981986",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.lifecycle.name": "esm-metrics",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-esm-cluster-metrics-2026.11.15-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "cluster.id"
+   ],
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
+   "index.time_series.start_time": "2026-11-15T06:23:01.000Z",
+   "index.uuid": "zJGSFlaUQMGkvGEp1Oj3-g",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-esm-family-metrics-2026.11.15-000001": {
+  "settings": {
+   "index.creation_date": "1794730989662",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.lifecycle.name": "esm-metrics",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-esm-family-metrics-2026.11.15-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "cluster.id",
+    "family.key"
+   ],
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
+   "index.time_series.start_time": "2026-11-15T06:23:09.000Z",
+   "index.uuid": "33dG5b1SS8GU9yjO1IIE0A",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-esm-node-metrics-2026.11.15-000001": {
+  "settings": {
+   "index.creation_date": "1794730982999",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.lifecycle.name": "esm-metrics",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-esm-node-metrics-2026.11.15-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "cluster.id",
+    "node.id"
+   ],
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
+   "index.time_series.start_time": "2026-11-15T06:23:02.000Z",
+   "index.uuid": "5zxZSG9sRXOypL2tSoO5Ew",
+   "index.version.created": "9111002"
+  }
+ },
  ".ds-ilm-history-7-2026.11.12-000001": {
   "settings": {
    "index.auto_expand_replicas": "0-1",
@@ -44,13 +109,24 @@
  },
  "events-dynamic": {
   "settings": {
-   "index.creation_date": "1794478643211",
+   "index.creation_date": "1794730963895",
    "index.mapping.total_fields.limit": "1000",
    "index.number_of_replicas": "0",
    "index.number_of_shards": "1",
    "index.provided_name": "events-dynamic",
    "index.routing.allocation.include._tier_preference": "data_content",
-   "index.uuid": "YQK9CaTnRnOtDUuA0nPxNw",
+   "index.uuid": "o2ZZdhgVQNWTrSeyefcuYg",
+   "index.version.created": "9111002"
+  }
+ },
+ "orders-archive-2026.11": {
+  "settings": {
+   "index.creation_date": "1794730596384",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": "orders-archive-2026.11",
+   "index.routing.allocation.include._tier_preference": "data_content",
+   "index.uuid": "qcahHGPDSFeqruX_rAvpqA",
    "index.version.created": "9111002"
   }
  },
@@ -60,6 +136,7 @@
    "index.number_of_replicas": "0",
    "index.number_of_shards": "1",
    "index.provided_name": "user-profiles",
+   "index.refresh_interval": "30s",
    "index.routing.allocation.include._tier_preference": "data_content",
    "index.uuid": "sJle1EbrTtWcGqdCvMJRJQ",
    "index.version.created": "9111002"

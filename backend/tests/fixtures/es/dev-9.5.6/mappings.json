@@ -137,6 +137,321 @@
    }
   }
  },
+ ".ds-esm-cluster-metrics-2026.11.15-000001": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "type": "date"
+    },
+    "cluster": {
+     "properties": {
+      "id": {
+       "time_series_dimension": true,
+       "type": "keyword"
+      },
+      "slug": {
+       "type": "keyword"
+      }
+     }
+    },
+    "cpu": {
+     "properties": {
+      "pct_max": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "disk": {
+     "properties": {
+      "available_bytes": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "used_pct_max": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "docs": {
+     "properties": {
+      "count": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "env": {
+     "type": "keyword"
+    },
+    "health": {
+     "properties": {
+      "code": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "indexing": {
+     "properties": {
+      "rate": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "jvm": {
+     "properties": {
+      "heap_pct_max": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "nodes": {
+     "properties": {
+      "count": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "data": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "search": {
+     "properties": {
+      "rate": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "shards": {
+     "properties": {
+      "active": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "initializing": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "relocating": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "unassigned": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "store": {
+     "properties": {
+      "bytes": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "primary_bytes": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "tasks": {
+     "properties": {
+      "pending": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    }
+   }
+  }
+ },
+ ".ds-esm-family-metrics-2026.11.15-000001": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "type": "date"
+    },
+    "cluster": {
+     "properties": {
+      "id": {
+       "time_series_dimension": true,
+       "type": "keyword"
+      },
+      "slug": {
+       "type": "keyword"
+      }
+     }
+    },
+    "docs": {
+     "properties": {
+      "count": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "env": {
+     "type": "keyword"
+    },
+    "family": {
+     "properties": {
+      "key": {
+       "time_series_dimension": true,
+       "type": "keyword"
+      },
+      "name": {
+       "type": "keyword"
+      }
+     }
+    },
+    "indexing": {
+     "properties": {
+      "rate": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "indices": {
+     "properties": {
+      "count": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "search": {
+     "properties": {
+      "rate": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "store": {
+     "properties": {
+      "bytes": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "primary_bytes": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    }
+   }
+  }
+ },
+ ".ds-esm-node-metrics-2026.11.15-000001": {
+  "mappings": {
+   "_data_stream_timestamp": {
+    "enabled": true
+   },
+   "dynamic": "false",
+   "properties": {
+    "@timestamp": {
+     "type": "date"
+    },
+    "cluster": {
+     "properties": {
+      "id": {
+       "time_series_dimension": true,
+       "type": "keyword"
+      },
+      "slug": {
+       "type": "keyword"
+      }
+     }
+    },
+    "cpu": {
+     "properties": {
+      "pct": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "disk": {
+     "properties": {
+      "available_bytes": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "used_pct": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "env": {
+     "type": "keyword"
+    },
+    "jvm": {
+     "properties": {
+      "heap_pct": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "load": {
+     "properties": {
+      "1m": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "node": {
+     "properties": {
+      "id": {
+       "time_series_dimension": true,
+       "type": "keyword"
+      },
+      "name": {
+       "type": "keyword"
+      }
+     }
+    },
+    "shards": {
+     "properties": {
+      "count": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    },
+    "thread_pool": {
+     "properties": {
+      "search_rejected": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      },
+      "write_rejected": {
+       "time_series_metric": "gauge",
+       "type": "double"
+      }
+     }
+    }
+   }
+  }
+ },
  ".ds-ilm-history-7-2026.11.12-000001": {
   "mappings": {
    "_data_stream_timestamp": {
@@ -2797,6 +3112,9 @@
    }
   }
  },
+ "orders-archive-2026.11": {
+  "mappings": {}
+ },
  "user-profiles": {
   "mappings": {
    "properties": {
@@ -2804,6 +3122,9 @@
      "type": "keyword"
     },
     "manager_id": {
+     "type": "keyword"
+    },
+    "office": {
      "type": "keyword"
     },
     "role": {

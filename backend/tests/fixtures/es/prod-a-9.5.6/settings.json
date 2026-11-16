@@ -17,6 +17,71 @@
    "index.version.created": "9111002"
   }
  },
+ ".ds-esm-cluster-metrics-2026.11.16-000001": {
+  "settings": {
+   "index.creation_date": "1794812101764",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.lifecycle.name": "esm-metrics",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-esm-cluster-metrics-2026.11.16-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "cluster.id"
+   ],
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
+   "index.time_series.start_time": "2026-11-16T04:55:01.000Z",
+   "index.uuid": "ezu_UZmaSQy-DeL2ij-uyg",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-esm-family-metrics-2026.11.16-000001": {
+  "settings": {
+   "index.creation_date": "1794812110122",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.lifecycle.name": "esm-metrics",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-esm-family-metrics-2026.11.16-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "cluster.id",
+    "family.key"
+   ],
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
+   "index.time_series.start_time": "2026-11-16T04:55:10.000Z",
+   "index.uuid": "SybYmudqQKOgWNmgwhxLWA",
+   "index.version.created": "9111002"
+  }
+ },
+ ".ds-esm-node-metrics-2026.11.16-000001": {
+  "settings": {
+   "index.creation_date": "1794812102934",
+   "index.disable_sequence_numbers": "true",
+   "index.hidden": "true",
+   "index.lifecycle.name": "esm-metrics",
+   "index.mapping.synthetic_id": "true",
+   "index.mode": "time_series",
+   "index.number_of_replicas": "0",
+   "index.number_of_shards": "1",
+   "index.provided_name": ".ds-esm-node-metrics-2026.11.16-000001",
+   "index.routing.allocation.include._tier_preference": "data_hot",
+   "index.routing_path": [
+    "cluster.id",
+    "node.id"
+   ],
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
+   "index.time_series.start_time": "2026-11-16T04:55:02.000Z",
+   "index.uuid": "RmuuPDe9QCGOB7-iL_XxKA",
+   "index.version.created": "9111002"
+  }
+ },
  ".ds-ilm-history-7-2026.11.12-000001": {
   "settings": {
    "index.auto_expand_replicas": "0-1",
@@ -115,7 +180,7 @@
     "sensor.id",
     "site"
    ],
-   "index.time_series.end_time": "2026-11-15T08:11:01.000Z",
+   "index.time_series.end_time": "2026-11-16T08:07:11.000Z",
    "index.time_series.start_time": "2026-11-12T08:17:03.000Z",
    "index.uuid": "G8pzj39CTTKotmI0eWhkjg",
    "index.version.created": "9111002"

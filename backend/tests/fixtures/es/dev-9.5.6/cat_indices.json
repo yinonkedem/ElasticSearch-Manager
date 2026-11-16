@@ -1,42 +1,42 @@
 [
  {
+  "creation.date": "1794730989662",
+  "docs.count": "714",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-esm-family-metrics-2026.11.15-000001",
+  "pri": "1",
+  "pri.store.size": "347502",
+  "rep": "0",
+  "status": "open",
+  "store.size": "347502",
+  "uuid": "33dG5b1SS8GU9yjO1IIE0A"
+ },
+ {
   "creation.date": "1794478461843",
-  "docs.count": "573",
+  "docs.count": "1780",
   "docs.deleted": "0",
   "health": "green",
   "index": ".ds-ilm-history-7-2026.11.12-000001",
   "pri": "1",
-  "pri.store.size": "985115",
+  "pri.store.size": "1205370",
   "rep": "0",
   "status": "open",
-  "store.size": "985115",
+  "store.size": "1205370",
   "uuid": "9_Nw6yc8SBCqs52RQEudhQ"
  },
  {
-  "creation.date": "1794478645368",
-  "docs.count": "0",
+  "creation.date": "1794730982999",
+  "docs.count": "702",
   "docs.deleted": "0",
   "health": "green",
-  "index": "broken-ilm-000001",
+  "index": ".ds-esm-node-metrics-2026.11.15-000001",
   "pri": "1",
-  "pri.store.size": "249",
+  "pri.store.size": "289379",
   "rep": "0",
   "status": "open",
-  "store.size": "249",
-  "uuid": "55J448FQT9SYRaSzsW9U_g"
- },
- {
-  "creation.date": "1794478643211",
-  "docs.count": "1",
-  "docs.deleted": "0",
-  "health": "green",
-  "index": "events-dynamic",
-  "pri": "1",
-  "pri.store.size": "228776",
-  "rep": "0",
-  "status": "open",
-  "store.size": "228776",
-  "uuid": "YQK9CaTnRnOtDUuA0nPxNw"
+  "store.size": "289379",
+  "uuid": "5zxZSG9sRXOypL2tSoO5Ew"
  },
  {
   "creation.date": "1794478644287",
@@ -52,6 +52,45 @@
   "uuid": "sJle1EbrTtWcGqdCvMJRJQ"
  },
  {
+  "creation.date": "1794730963895",
+  "docs.count": "1",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "events-dynamic",
+  "pri": "1",
+  "pri.store.size": "228776",
+  "rep": "0",
+  "status": "open",
+  "store.size": "228776",
+  "uuid": "o2ZZdhgVQNWTrSeyefcuYg"
+ },
+ {
+  "creation.date": "1794730981986",
+  "docs.count": "2227",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": ".ds-esm-cluster-metrics-2026.11.15-000001",
+  "pri": "1",
+  "pri.store.size": "307629",
+  "rep": "0",
+  "status": "open",
+  "store.size": "307629",
+  "uuid": "zJGSFlaUQMGkvGEp1Oj3-g"
+ },
+ {
+  "creation.date": "1794478645368",
+  "docs.count": "0",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "broken-ilm-000001",
+  "pri": "1",
+  "pri.store.size": "249",
+  "rep": "0",
+  "status": "open",
+  "store.size": "249",
+  "uuid": "55J448FQT9SYRaSzsW9U_g"
+ },
+ {
   "creation.date": "1794478456781",
   "docs.count": "2",
   "docs.deleted": "0",
@@ -63,5 +102,18 @@
   "status": "open",
   "store.size": "12374",
   "uuid": "CtbKAMgvRAeKB-rRVtmnxA"
+ },
+ {
+  "creation.date": "1794730596384",
+  "docs.count": "0",
+  "docs.deleted": "0",
+  "health": "green",
+  "index": "orders-archive-2026.11",
+  "pri": "1",
+  "pri.store.size": "249",
+  "rep": "0",
+  "status": "open",
+  "store.size": "249",
+  "uuid": "qcahHGPDSFeqruX_rAvpqA"
  }
 ]

@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from esm.catalog import mappings, templates
 from esm.catalog.mappings import mapping_hash
 from esm.db.models import EsObject
 from esm.ingest.context import IngestContext
@@ -23,6 +24,15 @@ LABELS = {
     "api_key": "API key",
 }
 SECURITY = frozenset({"user", "role", "role_mapping", "api_key"})
+# Elasticsearch 9 stamps templates each time they are written: not part of what a template defines.
+TEMPLATE_DATES = ("created_date", "created_date_millis", "modified_date", "modified_date_millis")
+
+
+def definition(kind: str, body: dict[str, Any]) -> dict[str, Any]:
+    """The part of an object that defines it (compared and hashed for change detection)."""
+    if kind in ("index_template", "component_template"):
+        return {k: v for k, v in body.items() if k not in TEMPLATE_DATES}
+    return body
 
 
 def _snapshot_summary(snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -81,7 +91,19 @@ def normalize(
         builtin = False
     elif kind == "index_template":
         builtin = builtin or bool((raw.get("_meta") or {}).get("managed"))
+    if kind in ("index_template", "component_template"):
+        info = {k: raw[k] for k in TEMPLATE_DATES if k in raw}
+        body = definition(kind, raw)
     return body, info, builtin
+
+
+def _template_mappings(kind: str, body: dict[str, Any]) -> dict[str, Any] | None:
+    """The mappings a template or component template defines (its own, not composed)."""
+    if kind in ("index_template", "component_template"):
+        return templates.unwrap((body.get("template") or {}).get("mappings"))
+    if kind == "legacy_template":
+        return templates.unwrap(body.get("mappings"))
+    return None
 
 
 def _changed_keys(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
@@ -138,7 +160,7 @@ async def apply_objects(ctx: IngestContext, item: dict[str, Any]) -> None:
                         ctx.event(
                             f"{kind}.created", kind, display, f"{label} {display} created", severity=severity
                         )
-            elif row.hash != digest and known:
+            elif known and row.hash != digest and mapping_hash(definition(kind, row.body)) != digest:
                 if builtin:
                     builtin_changes += 1
                 elif kind == "cluster_settings":
@@ -153,15 +175,17 @@ async def apply_objects(ctx: IngestContext, item: dict[str, Any]) -> None:
                         details={"changes": changes},
                     )
                 else:
-                    keys = ", ".join(_changed_keys(row.body, body)[:6])
-                    ctx.event(
-                        f"{kind}.updated",
-                        kind,
-                        display,
-                        f"{label} {display} updated ({keys})",
-                        severity=severity,
-                        details={"changed": _changed_keys(row.body, body)},
-                    )
+                    previous = definition(kind, row.body)
+                    keys = ", ".join(_changed_keys(previous, body)[:6])
+                    summary = f"{label} {display} updated ({keys})"
+                    details: dict[str, Any] = {"changed": _changed_keys(previous, body)}
+                    before, after = _template_mappings(kind, row.body), _template_mappings(kind, body)
+                    if before is not None and after is not None:
+                        change = mappings.diff(before, after)
+                        if not change.empty:  # which fields new indices will get differently
+                            summary += f": mapping {change.summary()}"
+                            details["mapping"] = change.as_dict()
+                    ctx.event(f"{kind}.updated", kind, display, summary, severity=severity, details=details)
             if kind == "snapshot_repository" and known:
                 _snapshot_events(ctx, name, row.info or {}, info)
             row.hash = digest

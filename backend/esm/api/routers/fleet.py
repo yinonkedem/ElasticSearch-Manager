@@ -208,6 +208,7 @@ class IndexOut(BaseModel):
     lifecycle_error: str | None
     field_count: int | None
     fields_limit: int | None
+    mapping_hash: str | None
     indexing_rate: float | None
     search_rate: float | None
 
