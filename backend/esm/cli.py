@@ -188,10 +188,13 @@ def rotate_key() -> None:
         count = 0
         try:
             async with create_sessionmaker(engine)() as db:
-                for cluster in await db.scalars(select(Cluster).where(Cluster.credentials_enc.is_not(None))):
-                    assert cluster.credentials_enc is not None
-                    cluster.credentials_enc = box.rotate(cluster.credentials_enc)
-                    count += 1
+                for cluster in await db.scalars(select(Cluster)):
+                    if cluster.credentials_enc:
+                        cluster.credentials_enc = box.rotate(cluster.credentials_enc)
+                        count += 1
+                    if cluster.sample_credentials_enc:  # the sample viewer's account
+                        cluster.sample_credentials_enc = box.rotate(cluster.sample_credentials_enc)
+                        count += 1
                 telemetry = await db.get(AppSetting, "telemetry")
                 if telemetry and telemetry.value.get("credentials_enc"):
                     telemetry.value = {

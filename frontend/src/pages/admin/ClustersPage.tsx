@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Drawer, Flex, Form, Input, Popconfirm, Select, Space, Switch, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Drawer, Flex, Form, Input, Popconfirm, Select, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -207,7 +207,20 @@ export function ClustersPage() {
               ),
           },
           { title: 'Version', dataIndex: 'version' },
-          { title: 'Account', key: 'account', render: (_, c) => c.username ?? (c.auth_type === 'api_key' ? 'API key' : '–') },
+          {
+            title: 'Account',
+            key: 'account',
+            render: (_, c) => (
+              <Flex gap={6} align="center" wrap>
+                {c.username ?? (c.auth_type === 'api_key' ? 'API key' : '–')}
+                {c.has_sample_account && (
+                  <Tooltip title="An account that may read documents is saved for the sample document viewer">
+                    <Tag>+ sample reader</Tag>
+                  </Tooltip>
+                )}
+              </Flex>
+            ),
+          },
           {
             title: 'TLS',
             dataIndex: 'tls_mode',

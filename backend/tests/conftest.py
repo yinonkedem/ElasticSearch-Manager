@@ -61,6 +61,7 @@ def database_url() -> Iterator[str]:
 @pytest.fixture
 def settings(database_url: str) -> Settings:
     return Settings(
+        _env_file=None,  # the tests do not depend on a developer's backend/.env
         database_url=database_url,
         secure_cookies=False,
         log_json=False,

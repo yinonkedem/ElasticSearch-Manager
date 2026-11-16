@@ -51,6 +51,8 @@ class Cluster(Base):
     auth_type: Mapped[str] = mapped_column(String(16), default="basic", server_default="basic")
     # Encrypted with the master key (ESM_MASTER_KEYS); never returned by the API.
     credentials_enc: Mapped[str | None] = mapped_column(Text)
+    # Optional account that may read documents, for the sample viewer only (never used to collect).
+    sample_credentials_enc: Mapped[str | None] = mapped_column(Text)
     ca_pem: Mapped[str | None] = mapped_column(Text)
     tls_mode: Mapped[str] = mapped_column(String(16), default="strict", server_default="strict")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")

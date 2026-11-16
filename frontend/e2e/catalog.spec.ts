@@ -35,3 +35,16 @@ test('field search leads to the field on its index pattern', async ({ page }) =>
   await expect(page.getByRole('cell', { name: 'department', exact: true })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'role', exact: true })).toBeHidden() // filtered to the field
 })
+
+test('an admin reads sample documents with a separate account', async ({ page }) => {
+  // The viewer is on in the dev portal (ESM_SAMPLE_VIEWER=true); esm-sample may read every index.
+  await signIn(page)
+  await page.goto('/catalog')
+  await page.getByRole('link', { name: 'user-profiles' }).click()
+  await page.getByRole('tab', { name: 'Sample documents' }).click()
+  await page.getByPlaceholder('your own user, or esm-sample').fill('esm-sample')
+  await page.getByLabel('Password', { exact: true }).fill('esm-sample-pass')
+  await page.getByRole('button', { name: 'Show documents' }).click()
+  await expect(page.getByText(/document\(s\) of user-profiles in stored order/)).toBeVisible()
+  await expect(page.getByText('"department"', { exact: false }).first()).toBeVisible()
+})

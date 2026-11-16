@@ -85,6 +85,10 @@ The seed plants problems the portal must find later:
 - the `orders-sync` API key never expires
 - there are a denied search and failed logins
 
+The sample document viewer is on for the main dev portal (`ESM_SAMPLE_VIEWER=true` in `backend/.env`) and off in
+`make run-prod`, the way you would decide per environment. In an index pattern's **Sample documents** tab, read
+with `esm-sample` / `esm-sample-pass` (read-only on every index).
+
 `make evolve` then simulates a day of use, so the catalog has history to show: version 2 of the `app-legacy`
 template (with a dynamic template) and a new daily index with a field nobody planned, a new field and a changed
 `ignore_above` on `catalog-products-v1`, 120 more dynamic fields on `events-dynamic` (97% of its limit), and

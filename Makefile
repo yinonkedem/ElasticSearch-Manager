@@ -44,7 +44,7 @@ run-prod: ## Start a second portal, for the prod clusters only, on http://127.0.
 	@$(COMPOSE) exec -T postgres psql -U esm -d esm -tAc "SELECT 1 FROM pg_database WHERE datname = 'esm_prod'" \
 		| grep -q 1 || $(COMPOSE) exec -T postgres createdb -U esm esm_prod
 	cd backend && export ESM_DATABASE_URL=postgresql+asyncpg://esm:esm@localhost:5432/esm_prod ESM_PORT=8081 \
-		ESM_PORTAL_ENVIRONMENT=prod ESM_PORTAL_NAME=Production ESM_PORTAL_COLOR='#b42318' \
+		ESM_PORTAL_ENVIRONMENT=prod ESM_PORTAL_NAME=Production ESM_PORTAL_COLOR='#b42318' ESM_SAMPLE_VIEWER=false \
 		ESM_HEARTBEAT_FILE=/tmp/esm-heartbeat-prod && uv run esm migrate && (uv run esm api & uv run esm worker & wait)
 
 migrate: ## Apply database migrations (creates the dev admin from backend/.env)

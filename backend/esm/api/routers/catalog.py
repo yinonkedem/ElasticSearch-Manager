@@ -6,16 +6,21 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+import pydantic
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from esm import disk_usage
+from esm import disk_usage, samples
 from esm.api.deps import AdminUser, AppSettings, DbSession, ViewerUser, client_ip
 from esm.api.routers.fleet import IndexOut, RangeName, object_summary
 from esm.catalog import mappings, templates
+from esm.catalog.classify import time_field
 from esm.catalog.mappings import Field
+from esm.clusters import connection, credentials_payload, secret_box
+from esm.config import Settings
+from esm.crypto import MasterKeyMissing
 from esm.db.models import (
     ChangeEvent,
     Cluster,
@@ -28,6 +33,8 @@ from esm.db.models import (
     MappingBlob,
     MappingField,
 )
+from esm.es import api
+from esm.es.client import ESClient, ESError, ESUnavailable
 from esm.portal_audit import record
 from esm.telemetry.reader import FAMILY_SERIES
 
@@ -235,10 +242,24 @@ class FamilyDetail(FamilyOut):
     field_usage_at: datetime | None
     versions: int
     disk_usage: dict[str, Any] | None  # may this cluster's account analyze disk usage
+    samples: dict[str, Any]  # sample viewer: enabled on this portal, and the account saved for the cluster
+
+
+def _saved_sample_account(cluster: Cluster, settings: Settings) -> str | None:
+    if not cluster.sample_credentials_enc:
+        return None
+    try:
+        return _account(secret_box(settings).decrypt(cluster.sample_credentials_enc))
+    except MasterKeyMissing:
+        return "saved account"
+
+
+def _account(credentials: dict[str, Any]) -> str:
+    return str(credentials.get("username") or "API key")
 
 
 @router.get("/catalog/families/{family_id}")
-async def family_detail(family_id: int, db: DbSession, _: ViewerUser) -> FamilyDetail:
+async def family_detail(family_id: int, db: DbSession, _: ViewerUser, settings: AppSettings) -> FamilyDetail:
     fam, cluster = await _family_or_404(db, family_id)
     members = await _members(db, fam)
     template = await _template(db, fam)
@@ -282,6 +303,10 @@ async def family_detail(family_id: int, db: DbSession, _: ViewerUser) -> FamilyD
         field_usage_at=fam.field_usage_at,
         versions=versions or 0,
         disk_usage=(cluster.capabilities or {}).get("disk_usage"),
+        samples={
+            "enabled": settings.sample_viewer,
+            "saved_account": _saved_sample_account(cluster, settings),
+        },
     )
 
 
@@ -677,6 +702,147 @@ async def start_disk_usage(
     request.app.state.background.add(task)
     task.add_done_callback(request.app.state.background.discard)
     return _report_out(report)
+
+
+# ---------------------------------------------------------------- sample documents (admins, when enabled)
+class SampleAccount(BaseModel):
+    auth_type: Literal["basic", "api_key"] = "basic"
+    username: str | None = pydantic.Field(default=None, max_length=256)
+    password: str | None = pydantic.Field(default=None, max_length=1024)
+    api_key: str | None = pydantic.Field(default=None, max_length=4096)
+
+
+class SamplesIn(BaseModel):
+    index: str | None = None  # default: the newest open index of the pattern
+    size: int = pydantic.Field(default=5, ge=1, le=samples.MAX_DOCUMENTS)
+    order: Literal["newest", "random"] = "newest"
+    query: str | None = pydantic.Field(default=None, max_length=1000)  # Lucene query string syntax
+    # An account that may read the index, for this request only; without it the saved account is used.
+    account: SampleAccount | None = None
+    remember: bool = False  # save the account above (encrypted) for this cluster
+
+
+class SampleDocument(BaseModel):
+    index: str
+    id: str
+    source: dict[str, Any] | None
+
+
+class SamplesOut(BaseModel):
+    index: str
+    account: str
+    documents: list[SampleDocument]
+    hidden_values: int  # values of sensitive-looking fields that were hidden
+    sorted_by: str | None  # the time field newest-first used; null: random, or the index has no time field
+    saved_account: str | None
+
+
+@router.post("/catalog/families/{family_id}/samples")
+async def sample_documents(
+    family_id: int,
+    body: SamplesIn,
+    request: Request,
+    db: DbSession,
+    admin: AdminUser,
+    settings: AppSettings,
+) -> SamplesOut:
+    """A few documents of one index, read live with an account that may read it. Nothing is stored;
+    every view is recorded in the portal audit log."""
+    if not settings.sample_viewer:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "The sample document viewer is off for this portal (Helm value config.sampleViewer).",
+        )
+    fam, cluster = await _family_or_404(db, family_id)
+    try:
+        box = secret_box(settings)
+        if body.account:
+            credentials = credentials_payload(
+                body.account.auth_type, body.account.username, body.account.password, body.account.api_key
+            )
+            if not (credentials.get("password") or credentials.get("api_key")):
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "Enter the password or the API key"
+                )
+        elif cluster.sample_credentials_enc:
+            credentials = box.decrypt(cluster.sample_credentials_enc)
+        else:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Enter an Elasticsearch account that may read this index, or save one for this cluster.",
+            )
+    except MasterKeyMissing as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    members = [m for m in await _members(db, fam) if m.status == "open"]
+    target = (
+        next((m for m in members if m.name == body.index), None) if body.index else next(iter(members), None)
+    )
+    if target is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No open index of this pattern has that name")
+    fields = (await _fields(db, [target.mapping_hash]))[target.mapping_hash] if target.mapping_hash else []
+    newest_by = time_field(fields) if body.order == "newest" else None
+    search = samples.search_body(body.size, body.order, body.query, newest_by)
+    conn = connection(cluster.hosts, cluster.tls_mode, cluster.ca_pem, credentials)
+    try:
+        async with ESClient(conn, ca_bundle=settings.ca_bundle) as es:
+            found = await api.search_samples(es, target.name, search)
+    except ESError as exc:
+        if exc.status == 401:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Elasticsearch rejected this account.") from exc
+        if exc.status == 403:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"This account may not read {target.name} (it needs the read privilege).",
+            ) from exc
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"{exc.error_type}: {exc.reason}") from exc
+    except ESUnavailable as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"The cluster did not answer: {exc}") from exc
+
+    names = samples.sensitive_names(settings.sample_redact)
+    documents: list[SampleDocument] = []
+    hidden = 0
+    for hit in (found.get("hits") or {}).get("hits") or []:
+        source, count = (
+            samples.redact(hit.get("_source"), names) if hit.get("_source") is not None else (None, 0)
+        )
+        hidden += count
+        documents.append(SampleDocument(index=str(hit.get("_index")), id=str(hit.get("_id")), source=source))
+    ip = client_ip(request)
+    if body.account and body.remember:  # only an account that just worked is saved
+        cluster.sample_credentials_enc = box.encrypt(credentials)
+        record(
+            db,
+            "cluster.sample_account_saved",
+            user=admin,
+            target_type="cluster",
+            target_id=cluster.id,
+            details={"account": _account(credentials)},
+            ip=ip,
+        )
+    record(
+        db,
+        "catalog.sample_view",
+        user=admin,
+        target_type="index",
+        target_id=f"{cluster.slug}/{target.name}",
+        details={
+            "documents": len(documents),
+            "order": body.order,
+            "query": body.query,
+            "account": _account(credentials),
+            "account_kind": "entered" if body.account else "saved",
+        },
+        ip=ip,
+    )
+    await db.commit()
+    return SamplesOut(
+        index=target.name,
+        account=_account(credentials),
+        documents=documents,
+        hidden_values=hidden,
+        sorted_by=newest_by,
+        saved_account=_saved_sample_account(cluster, settings),
+    )
 
 
 # ---------------------------------------------------------------- field search and activity

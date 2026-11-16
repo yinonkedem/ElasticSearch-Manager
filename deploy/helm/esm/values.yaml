@@ -42,6 +42,10 @@ config:
   # Proxies allowed to set X-Forwarded-For (the ingress controller). "*" is fine with networkPolicy enabled.
   forwardedAllowIps: "*"
   extraEnv: []             # [{name: ESM_..., value: ...}]
+  # Sample document viewer: admins may look at a few documents of an index, read live with a separate account
+  # that may read it (entered each time, or saved encrypted per cluster). Never stored; every view is audited.
+  sampleViewer: false
+  sampleRedact: ""         # more field-name fragments whose values are hidden, e.g. "phone,email"
   # Daily cleanup: how many days history is kept.
   retention:
     deletedObjectsDays: 30   # indices, templates and other objects that no longer exist in the cluster

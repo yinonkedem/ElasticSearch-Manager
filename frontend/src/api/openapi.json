@@ -623,6 +623,42 @@
         }
       }
     },
+    "/api/admin/clusters/{cluster_id}/sample-account": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Forget Sample Account",
+        "description": "Delete the account saved for the sample document viewer of this cluster.",
+        "operationId": "forget_sample_account_api_admin_clusters__cluster_id__sample_account_delete",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/telemetry": {
       "get": {
         "tags": [
@@ -1667,6 +1703,59 @@
         }
       }
     },
+    "/api/catalog/families/{family_id}/samples": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Sample Documents",
+        "description": "A few documents of one index, read live with an account that may read it. Nothing is stored;\nevery view is recorded in the portal audit log.",
+        "operationId": "sample_documents_api_catalog_families__family_id__samples_post",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SamplesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamplesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/catalog/fields": {
       "get": {
         "tags": [
@@ -1937,6 +2026,10 @@
             "type": "boolean",
             "title": "Has Secret"
           },
+          "has_sample_account": {
+            "type": "boolean",
+            "title": "Has Sample Account"
+          },
           "has_ca": {
             "type": "boolean",
             "title": "Has Ca"
@@ -2028,6 +2121,7 @@
           "auth_type",
           "username",
           "has_secret",
+          "has_sample_account",
           "has_ca",
           "tls_mode",
           "enabled",
@@ -3873,6 +3967,11 @@
               }
             ],
             "title": "Disk Usage"
+          },
+          "samples": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Samples"
           }
         },
         "type": "object",
@@ -3914,7 +4013,8 @@
           "fields",
           "field_usage_at",
           "versions",
-          "disk_usage"
+          "disk_usage",
+          "samples"
         ],
         "title": "FamilyDetail"
       },
@@ -4940,6 +5040,203 @@
         ],
         "title": "PortalIdentity",
         "description": "Which environment this portal serves: each isolated network has its own portal."
+      },
+      "SampleAccount": {
+        "properties": {
+          "auth_type": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "api_key"
+            ],
+            "title": "Auth Type",
+            "default": "basic"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          }
+        },
+        "type": "object",
+        "title": "SampleAccount"
+      },
+      "SampleDocument": {
+        "properties": {
+          "index": {
+            "type": "string",
+            "title": "Index"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "id",
+          "source"
+        ],
+        "title": "SampleDocument"
+      },
+      "SamplesIn": {
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "size": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "default": 5
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "random"
+            ],
+            "title": "Order",
+            "default": "newest"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SampleAccount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remember": {
+            "type": "boolean",
+            "title": "Remember",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "SamplesIn"
+      },
+      "SamplesOut": {
+        "properties": {
+          "index": {
+            "type": "string",
+            "title": "Index"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/SampleDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "hidden_values": {
+            "type": "integer",
+            "title": "Hidden Values"
+          },
+          "sorted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sorted By"
+          },
+          "saved_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "account",
+          "documents",
+          "hidden_values",
+          "sorted_by",
+          "saved_account"
+        ],
+        "title": "SamplesOut"
       },
       "SessionOut": {
         "properties": {

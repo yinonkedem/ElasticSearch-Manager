@@ -233,6 +233,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/clusters/{cluster_id}/sample-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget Sample Account
+         * @description Delete the account saved for the sample document viewer of this cluster.
+         */
+        delete: operations["forget_sample_account_api_admin_clusters__cluster_id__sample_account_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/telemetry": {
         parameters: {
             query?: never;
@@ -535,6 +555,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/families/{family_id}/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sample Documents
+         * @description A few documents of one index, read live with an account that may read it. Nothing is stored;
+         *     every view is recorded in the portal audit log.
+         */
+        post: operations["sample_documents_api_catalog_families__family_id__samples_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/fields": {
         parameters: {
             query?: never;
@@ -600,6 +641,8 @@ export interface components {
             username: string | null;
             /** Has Secret */
             has_secret: boolean;
+            /** Has Sample Account */
+            has_sample_account: boolean;
             /** Has Ca */
             has_ca: boolean;
             /** Tls Mode */
@@ -1113,6 +1156,10 @@ export interface components {
             disk_usage: {
                 [key: string]: unknown;
             } | null;
+            /** Samples */
+            samples: {
+                [key: string]: unknown;
+            };
         };
         /** FamilyHistory */
         FamilyHistory: {
@@ -1389,6 +1436,71 @@ export interface components {
             environment: string | null;
             /** Color */
             color: string;
+        };
+        /** SampleAccount */
+        SampleAccount: {
+            /**
+             * Auth Type
+             * @default basic
+             * @enum {string}
+             */
+            auth_type: "basic" | "api_key";
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /** SampleDocument */
+        SampleDocument: {
+            /** Index */
+            index: string;
+            /** Id */
+            id: string;
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** SamplesIn */
+        SamplesIn: {
+            /** Index */
+            index?: string | null;
+            /**
+             * Size
+             * @default 5
+             */
+            size: number;
+            /**
+             * Order
+             * @default newest
+             * @enum {string}
+             */
+            order: "newest" | "random";
+            /** Query */
+            query?: string | null;
+            account?: components["schemas"]["SampleAccount"] | null;
+            /**
+             * Remember
+             * @default false
+             */
+            remember: boolean;
+        };
+        /** SamplesOut */
+        SamplesOut: {
+            /** Index */
+            index: string;
+            /** Account */
+            account: string;
+            /** Documents */
+            documents: components["schemas"]["SampleDocument"][];
+            /** Hidden Values */
+            hidden_values: number;
+            /** Sorted By */
+            sorted_by: string | null;
+            /** Saved Account */
+            saved_account: string | null;
         };
         /** SessionOut */
         SessionOut: {
@@ -2119,6 +2231,35 @@ export interface operations {
             };
         };
     };
+    forget_sample_account_api_admin_clusters__cluster_id__sample_account_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_telemetry_api_admin_telemetry_get: {
         parameters: {
             query?: never;
@@ -2729,6 +2870,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiskUsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sample_documents_api_catalog_families__family_id__samples_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SamplesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SamplesOut"];
                 };
             };
             /** @description Validation Error */

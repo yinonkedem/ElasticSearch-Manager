@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     events_retention_days: int = 400  # the change timeline
     audit_retention_days: int = 730  # who did what inside the portal
 
+    # Sample document viewer: admins see a few documents of an index, read live and never stored.
+    # Off unless turned on for this portal (environment).
+    sample_viewer: bool = False
+    # More field-name fragments whose values the viewer hides, comma-separated (password, token...: always).
+    sample_redact: str = ""
+
     @field_validator("portal_environment")
     @classmethod
     def _environment_short_name(cls, value: str | None) -> str | None:

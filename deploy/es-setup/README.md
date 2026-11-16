@@ -81,7 +81,31 @@ The role grants only this analysis (measured on 8.19 and 9.5): the account still
 change or delete anything. ES Manager notices the new privilege within ten minutes; **Test connection**
 shows it at once. Without it, everything else works and the tab explains how to enable it.
 
-## 4. Network and TLS
+## 4. Optional: sample documents
+
+When the portal's sample document viewer is on (Helm value `config.sampleViewer: true`, off by default), admins
+can look at a few documents of an index. Reading documents needs an account that may read them: never the
+`esm-monitor` account. Either each admin enters an account when looking (for example their own, so the
+Elasticsearch audit log shows who read), or you save one per cluster in the portal (encrypted). For a saved
+account, create a dedicated user:
+
+```
+PUT _security/role/esm_sample_reader
+{
+  "indices": [ { "names": ["*"], "privileges": ["read"], "allow_restricted_indices": false } ],
+  "metadata": { "managed_by": "esm" }
+}
+
+PUT _security/user/esm-sample
+{ "password": "<a strong password>", "roles": ["esm_sample_reader"], "full_name": "ES Manager (sample documents)" }
+```
+
+Narrow `names` to the index patterns admins may look at, and hide fields the portal must never show with
+field-level security, for example `"field_security": { "grant": ["*"], "except": ["customer.email", "card.*"] }`.
+The portal also hides values of fields named like passwords, tokens or card numbers (add names with the Helm
+value `config.sampleRedact`).
+
+## 5. Network and TLS
 
 - The ES Manager worker connects to each cluster's HTTP port (usually 9200) on the nodes you list.
   List two or more nodes per cluster; ES Manager fails over between them.

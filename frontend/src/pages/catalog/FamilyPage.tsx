@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { api, ApiError, type FamilyDetail, type IndexInfo, unwrap } from '../../api/client'
+import { useAuth } from '../../auth/AuthContext'
 import { ContentTag, KindTag, ModeTag } from '../../components/CatalogTags'
 import { Meter } from '../../components/Meter'
 import { HealthTag } from '../../components/StatusTags'
@@ -14,6 +15,7 @@ import { ago, bytes, count, dateTime, rate } from '../../utils/format'
 import { DiskUsageTab } from './DiskUsageTab'
 import { FieldsTab } from './FieldsTab'
 import { HistoryTab, useFamilyHistory } from './HistoryTab'
+import { SamplesTab } from './SamplesTab'
 import { TemplateTab } from './TemplateTab'
 
 const FIELD_LIMIT_WARN = 80
@@ -146,6 +148,7 @@ export function FamilyPage() {
   const { familyId } = useParams()
   const id = Number(familyId)
   const [params, setParams] = useSearchParams()
+  const { hasRole } = useAuth()
   const tab = params.get('tab') ?? 'fields'
   const detail = useQuery({
     queryKey: ['family', id],
@@ -214,7 +217,7 @@ export function FamilyPage() {
                   (fam.lifecycle_policy ?? 'none')
                 ),
               },
-              { key: 'indices', label: 'Indices', children: `${fam.index_count} (${fam.shards} shards)` },
+              { key: 'indices', label: 'Indices', children: `${fam.index_count} (${fam.shards} shard${fam.shards === 1 ? '' : 's'})` },
               { key: 'docs', label: 'Documents', children: count(fam.docs_count) },
               { key: 'size', label: 'Size', children: `${bytes(fam.store_bytes)} (${bytes(fam.pri_store_bytes)} primary)` },
               { key: 'versions', label: 'Mapping versions', children: fam.versions },
@@ -247,6 +250,10 @@ export function FamilyPage() {
           { key: 'indices', label: `Indices (${fam.indices.length})`, children: <IndicesTab family={fam} /> },
           { key: 'growth', label: 'Growth', children: <Growth familyId={fam.id} /> },
           { key: 'disk', label: 'Disk usage', children: <DiskUsageTab family={fam} /> },
+          // Admins only, and only where this portal's environment turned the viewer on.
+          ...((fam.samples as { enabled?: boolean }).enabled && hasRole('admin')
+            ? [{ key: 'samples', label: 'Sample documents', children: <SamplesTab family={fam} /> }]
+            : []),
         ]}
       />
     </Flex>

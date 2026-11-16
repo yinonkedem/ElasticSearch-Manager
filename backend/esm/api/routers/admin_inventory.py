@@ -186,6 +186,7 @@ class ClusterAdminOut(BaseModel):
     auth_type: str
     username: str | None
     has_secret: bool
+    has_sample_account: bool  # an account saved for the sample document viewer
     has_ca: bool
     tls_mode: str
     enabled: bool
@@ -224,6 +225,7 @@ def _out(cluster: Cluster, box: SecretBox | None) -> ClusterAdminOut:
         auth_type=cluster.auth_type,
         username=creds.get("username"),
         has_secret=bool(creds.get("password") or creds.get("api_key")),
+        has_sample_account=bool(cluster.sample_credentials_enc),
         has_ca=bool(cluster.ca_pem),
         tls_mode=cluster.tls_mode,
         enabled=cluster.enabled,
@@ -412,3 +414,23 @@ async def test_connection(
     )
     await db.commit()
     return result
+
+
+@router.delete("/clusters/{cluster_id}/sample-account", status_code=status.HTTP_204_NO_CONTENT)
+async def forget_sample_account(
+    cluster_id: int, request: Request, db: DbSession, admin: AdminUser
+) -> Response:
+    """Delete the account saved for the sample document viewer of this cluster."""
+    cluster = await _get_cluster(db, cluster_id)
+    if cluster.sample_credentials_enc:
+        cluster.sample_credentials_enc = None
+        record(
+            db,
+            "cluster.sample_account_deleted",
+            user=admin,
+            target_type="cluster",
+            target_id=cluster.id,
+            ip=client_ip(request),
+        )
+        await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

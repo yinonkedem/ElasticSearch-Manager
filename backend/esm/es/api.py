@@ -276,6 +276,17 @@ async def disk_usage(es: ESClient, name: str) -> dict[str, Any]:
     return result
 
 
+SAMPLE_FIELDS = "hits.hits._index,hits.hits._id,hits.hits._source,timed_out"
+
+
+async def search_samples(es: ESClient, name: str, body: dict[str, Any]) -> dict[str, Any]:
+    """A few documents of one index, for the sample viewer (needs read on that index)."""
+    result: dict[str, Any] = await es.post(
+        f"/{quote(name, safe='')}/_search", body, filter_path=SAMPLE_FIELDS
+    )
+    return result
+
+
 async def cat_aliases(es: ESClient) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = await es.get(
         "/_cat/aliases", format="json", h="alias,index,is_write_index,filter", expand_wildcards="all"

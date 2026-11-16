@@ -1,0 +1,13 @@
+{
+  "indices": [
+    {
+      "names": ["*"],
+      "privileges": ["read"],
+      "allow_restricted_indices": false
+    }
+  ],
+  "metadata": {
+    "managed_by": "esm",
+    "purpose": "ES Manager (optional): read a few documents for the sample viewer. Narrow names or add field_security as needed."
+  }
+}

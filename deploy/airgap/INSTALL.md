@@ -120,6 +120,13 @@ Each environment's portal has its own accounts, its own random admin password an
    role (`es-setup/esm_telemetry_writer-role.json`) and a user for it. Then set it in
    **Admin → Telemetry store**. The portal creates its own `esm-*` data streams and lifecycle policy there.
 
+Two extras are optional, and off until you enable them (`es-setup/README.md`, sections 3 and 4):
+
+- **Disk usage per field:** add the role `esm_disk_usage` to the `esm-monitor` user.
+- **Sample documents:** set the Helm value `config.sampleViewer: true` for this environment's portal. Admins
+  can then look at a few documents of an index, with an account that may read it, entered each time or saved
+  per cluster. Documents are never stored, and every view is recorded in the portal audit log.
+
 If your internal CA certificates are older and **Test connection** reports a strict-check problem (for
 example "Missing Authority Key Identifier"), choose certificate checking **Relaxed**. To trust your
 organization's CA for every cluster at once, set the Helm value `caBundle.pem` instead of uploading the CA per

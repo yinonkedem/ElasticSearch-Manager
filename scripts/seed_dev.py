@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CA = ROOT / "deploy" / "compose" / ".dev" / "certs" / "ca" / "ca.crt"
 PASSWORD = os.environ.get("ES_PASSWORD", "esm-dev-pass")
 USER_PASSWORD = "dev-user-pass-123"  # noqa: S105 - dev-only demo accounts
+# The account the sample document viewer may save (deploy/es-setup/esm_sample_reader-role.json).
+SAMPLE_USER, SAMPLE_PASSWORD = "esm-sample", "esm-sample-pass"
+SAMPLE_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_sample_reader-role.json").read_text())
 # The read-only account ES Manager uses (same role as deploy/es-setup/esm_monitor-role.json).
 MONITOR_USER, MONITOR_PASSWORD = "esm-monitor", "esm-monitor-pass"
 MONITOR_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_monitor-role.json").read_text())
@@ -109,6 +112,15 @@ def security_setup(es: ES) -> None:
     es.put(
         f"/_security/user/{MONITOR_USER}",
         {"password": MONITOR_PASSWORD, "roles": ["esm_monitor"], "full_name": "ES Manager (read-only)"},
+    )
+    es.put("/_security/role/esm_sample_reader", SAMPLE_ROLE)
+    es.put(
+        f"/_security/user/{SAMPLE_USER}",
+        {
+            "password": SAMPLE_PASSWORD,
+            "roles": ["esm_sample_reader"],
+            "full_name": "ES Manager (sample documents)",
+        },
     )
     es.put(
         "/_security/role/payments_writer",
@@ -685,6 +697,17 @@ def evolve_events(es: ES) -> None:
         es.bulk("events-dynamic", [doc], ids=["wide-2"])
 
 
+def evolve_profiles(es: ES) -> None:
+    """A document where someone logged a session token by mistake: the sample viewer hides it."""
+    doc = {
+        "user_id": "u9999",
+        "department": "rnd",
+        "role": "engineer",
+        "session_token": "eyJhbGciOi.demo.only",
+    }
+    es.bulk("user-profiles", [doc], ids=["u9999"])
+
+
 SEARCHES: dict[str, dict[str, list[dict[str, Any]]]] = {
     "prod-a": {
         "logs-payments.api-prod": [
@@ -715,6 +738,7 @@ def evolve() -> None:
     evolve_legacy_template(es["prod-a"])
     evolve_catalog(es["prod-a"])
     evolve_events(es["dev"])
+    evolve_profiles(es["dev"])
     for cluster, targets in SEARCHES.items():
         for index, bodies in targets.items():
             for body in bodies:

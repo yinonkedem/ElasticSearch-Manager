@@ -49,6 +49,7 @@ const FAMILY = {
     { path: 'status.keyword', type: 'keyword', params: { ignore_above: 256 }, origin: 'dynamic', usage: unused, conflict: false },
   ],
   field_usage_at: '2026-11-16T10:00:00Z', versions: 2, disk_usage: { ok: false, optional: true },
+  samples: { enabled: true, saved_account: null },
 }
 
 const HISTORY = {
@@ -79,8 +80,9 @@ const TEMPLATE = {
   differs: [], missing: [], summary: { template: 2, dynamic: 2, dynamic_templates: 0, elasticsearch: 0, differs: 0, missing: 0 },
 }
 
-function renderFamily() {
+function renderFamily(extra: Record<string, (request: Request) => Response | Promise<Response>> = {}) {
   fakeApi({
+    ...extra,
     'GET /api/auth/me': () => json(ADMIN_SESSION),
     'GET /api/portal': () => json(PORTAL),
     'GET /api/catalog/families/5': () => json(FAMILY),
@@ -130,5 +132,32 @@ describe('index pattern page', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Disk usage' }))
     expect(await screen.findByText('Not enabled on this cluster')).toBeInTheDocument()
+  })
+
+  it('shows sample documents read with an account entered for this request only', async () => {
+    let sent: Record<string, unknown> = {}
+    renderFamily({
+      'POST /api/catalog/families/5/samples': async (request) => {
+        sent = (await request.json()) as Record<string, unknown>
+        return json({
+          index: 'app-legacy-2026.11.16',
+          account: 'dana',
+          documents: [{ index: 'app-legacy-2026.11.16', id: 'doc-1', source: { message: 'job done', password: '•••• hidden' } }],
+          hidden_values: 1,
+          sorted_by: '@timestamp',
+          saved_account: null,
+        })
+      },
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Sample documents' }))
+    await user.type(await screen.findByLabelText('User'), 'dana')
+    await user.type(screen.getByLabelText('Password'), 'her-own-password')
+    await user.click(screen.getByRole('button', { name: 'Show documents' }))
+
+    expect(await screen.findByText('doc-1')).toBeInTheDocument()
+    expect(screen.getByText(/1 sensitive-looking value\(s\) hidden/)).toBeInTheDocument()
+    expect(sent).toMatchObject({ size: 5, order: 'newest', remember: false, account: { username: 'dana', password: 'her-own-password' } })
+    expect(screen.getByLabelText('Password')).toHaveValue('') // not kept after use
   })
 })
