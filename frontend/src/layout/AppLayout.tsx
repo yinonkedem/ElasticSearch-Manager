@@ -14,10 +14,11 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import { Avatar, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
+import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
 
 const { Header, Sider, Content } = Layout
 
@@ -62,6 +63,11 @@ export function AppLayout() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const isAdmin = hasRole('admin')
+  const portal = usePortal().data
+
+  useEffect(() => {
+    document.title = portal?.name ? `ES Manager · ${portal.name}` : 'ES Manager'
+  }, [portal?.name])
 
   const userMenu: MenuProps['items'] = [
     { key: 'roles', label: <Space size={4}>{user?.roles.map((role) => <Tag key={role}>{role}</Tag>)}</Space>, disabled: true },
@@ -70,8 +76,9 @@ export function AppLayout() {
   ]
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} width={220} theme="light">
+    // The color bar across the top says which environment this portal manages, on every page.
+    <Layout style={{ minHeight: '100vh', borderTop: bannerBorder(portal) }}>
+      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} breakpoint="lg" width={220} theme="light">
         <div style={{ height: 56, display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px' }}>
           <img src="/favicon.svg" alt="" width={28} height={28} />
           {!collapsed && <Typography.Text strong>ES Manager</Typography.Text>}
@@ -85,11 +92,14 @@ export function AppLayout() {
         />
       </Sider>
       <Layout>
-        <Header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', background: 'transparent' }}>
+        <Header style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '0 24px', background: 'transparent' }}>
+          <div style={{ flex: 1, lineHeight: 'normal' }}>
+            <EnvironmentTag portal={portal} />
+          </div>
           <Dropdown menu={{ items: userMenu }} trigger={['click']}>
             <Space style={{ cursor: 'pointer' }}>
               <Avatar size="small" icon={<UserOutlined />} />
-              <Typography.Text>{user?.display_name || user?.username}</Typography.Text>
+              <Typography.Text style={{ whiteSpace: 'nowrap' }}>{user?.display_name || user?.username}</Typography.Text>
             </Space>
           </Dropdown>
         </Header>

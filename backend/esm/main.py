@@ -87,6 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         users.router,
         environments.router,
         system.router,
+        system.public_router,
         admin_inventory.router,
         admin_telemetry.router,
         fleet.router,

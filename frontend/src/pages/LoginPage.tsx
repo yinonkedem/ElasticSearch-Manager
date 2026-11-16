@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
 
 interface Credentials {
   username: string
@@ -17,6 +18,7 @@ export function LoginPage() {
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const portal = usePortal().data
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   if (user) {
@@ -37,7 +39,7 @@ export function LoginPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, borderTop: bannerBorder(portal) }}>
       <Card style={{ width: 380 }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <img src="/favicon.svg" alt="" width={48} height={48} />
@@ -45,6 +47,11 @@ export function LoginPage() {
             ES Manager
           </Typography.Title>
           <Typography.Text type="secondary">Elasticsearch fleet portal</Typography.Text>
+          {portal?.name && (
+            <div style={{ marginTop: 14 }}>
+              <EnvironmentTag portal={portal} size="large" />
+            </div>
+          )}
         </div>
         {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />}
         <Form<Credentials> layout="vertical" onFinish={onFinish} requiredMark={false}>

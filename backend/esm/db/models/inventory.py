@@ -22,7 +22,7 @@ class Environment(Base):
 
 
 class Collector(Base):
-    """Who polls a cluster: the central worker, or an agent inside an isolated network zone (M2)."""
+    """Who polls a cluster. Today always this portal's own worker ("central"): one portal per environment."""
 
     __tablename__ = "collectors"
 

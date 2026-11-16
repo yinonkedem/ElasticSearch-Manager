@@ -36,6 +36,14 @@ run: ## Start the portal on http://localhost:8080: builds the UI, then runs the 
 	cd frontend && npm run build
 	cd backend && uv run esm migrate && (uv run esm api & uv run esm worker & wait)
 
+run-prod: ## Start a second portal, for the prod clusters only, on http://127.0.0.1:8081 (own database)
+	cd frontend && npm run build
+	@$(COMPOSE) exec -T postgres psql -U esm -d esm -tAc "SELECT 1 FROM pg_database WHERE datname = 'esm_prod'" \
+		| grep -q 1 || $(COMPOSE) exec -T postgres createdb -U esm esm_prod
+	cd backend && export ESM_DATABASE_URL=postgresql+asyncpg://esm:esm@localhost:5432/esm_prod ESM_PORT=8081 \
+		ESM_PORTAL_ENVIRONMENT=prod ESM_PORTAL_NAME=Production ESM_PORTAL_COLOR='#b42318' \
+		ESM_HEARTBEAT_FILE=/tmp/esm-heartbeat-prod && uv run esm migrate && (uv run esm api & uv run esm worker & wait)
+
 migrate: ## Apply database migrations (creates the dev admin from backend/.env)
 	cd backend && uv run esm migrate
 
@@ -84,5 +92,5 @@ bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 airgap-smoke: ## Run the bundled amd64 image with no internet access and check it serves the portal
 	deploy/airgap/smoke-test.sh $(VERSION)
 
-.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed run migrate api worker collect e2e ui lint test test-backend \
+.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed run run-prod migrate api worker collect e2e ui lint test test-backend \
         test-frontend openapi image k8s-test bundle airgap-smoke

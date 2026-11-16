@@ -26,5 +26,15 @@ export const ENVIRONMENTS = [
   { id: 3, slug: 'dev', name: 'Development', is_production: false, sort_order: 30 },
 ]
 
-/** /api/fleet: environments with their clusters (none registered yet). */
-export const FLEET = ENVIRONMENTS.map((env) => ({ ...env, clusters: [] }))
+export const PORTAL = { name: 'Production', environment: 'prod', color: '#b42318' }
+
+const CLUSTER = {
+  id: 7, slug: 'prod-a', name: 'Prod A', environment: 'prod', collector: 'central', enabled: true, status: 'ok',
+  status_message: null, health: 'green', version: '9.5.6', license_type: 'platinum', license_expires_at: null,
+  last_seen_at: new Date().toISOString(), tls_mode: 'strict', nodes: 3, data_nodes: 3, active_shards: 40,
+  unassigned_shards: 0, pending_tasks: 0, indices: 12, docs: 120000, store_bytes: 5_000_000_000, disk_pct_max: 41,
+  heap_pct_max: 52, cpu_pct_max: 7, indexing_rate: 120, search_rate: 4,
+}
+
+/** /api/fleet: a production portal with one cluster; test and dev are empty there. */
+export const FLEET = ENVIRONMENTS.map((env) => ({ ...env, clusters: env.slug === 'prod' ? [CLUSTER] : [] }))

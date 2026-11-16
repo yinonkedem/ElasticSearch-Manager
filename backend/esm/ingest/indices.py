@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from esm.catalog import families, inventory, mappings
@@ -183,7 +183,18 @@ async def apply_indices(ctx: IngestContext, item: dict[str, Any]) -> None:
 async def _store_mapping(ctx: IngestContext, mapping: dict[str, Any]) -> tuple[str, list[Field]]:
     digest = mappings.mapping_hash(mapping)
     fields = mappings.flatten(mapping)
-    if await ctx.db.scalar(select(MappingBlob.hash).where(MappingBlob.hash == digest)) is None:
+    if digest in ctx.stored_mappings:
+        return digest, fields
+    ctx.stored_mappings.add(digest)
+    # Refresh the stored copy. The row lock this takes also stops housekeeping, which removes mappings no
+    # index stored for a while, from deleting this one at the same moment.
+    stored = await ctx.db.scalar(
+        update(MappingBlob)
+        .where(MappingBlob.hash == digest)
+        .values(last_stored_at=func.now())
+        .returning(MappingBlob.hash)
+    )
+    if stored is None:
         # Several clusters may store the same mapping at the same moment: ignore the loser's insert.
         await ctx.db.execute(
             insert(MappingBlob)

@@ -184,7 +184,8 @@ class MappingBlob(Base):
     hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     body: Mapped[dict[str, Any]] = mapped_column(JSONB)
     field_count: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = created_at_column()
+    # When an index last stored this mapping. Housekeeping removes mappings unused for a while.
+    last_stored_at: Mapped[datetime] = created_at_column()
 
 
 class MappingField(Base):

@@ -8,6 +8,7 @@ export type AdminUser = Schemas['UserAdminOut']
 export type Environment = Schemas['EnvironmentOut']
 export type Role = 'admin' | 'viewer' | 'developer'
 export type ClusterCard = Schemas['ClusterCard']
+export type PortalInfo = Schemas['PortalIdentity']
 export type EnvironmentFleet = Schemas['EnvironmentFleet']
 export type ClusterDetail = Schemas['ClusterDetail']
 export type NodeInfo = Schemas['NodeOut']

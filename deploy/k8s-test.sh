@@ -47,6 +47,7 @@ helm upgrade --install esm "$ROOT/deploy/helm/esm" --kube-context "$CTX" -n "$NS
   --set image.repository="${IMAGE%%:*}" --set image.tag="${IMAGE##*:}" --set image.pullPolicy=Never \
   --set postgresql.image.pullPolicy=Never \
   --set postgresql.size=2Gi --set postgresql.backup.size=2Gi \
+  --set portal.environment=test --set portal.name=Test --set-string portal.color='#b54708' \
   --wait --timeout 8m
 
 kubectl_ -n "$NS" get pods -o wide
@@ -58,6 +59,9 @@ for _ in $(seq 1 30); do curl -fsS "http://127.0.0.1:$PORT/readyz" >/dev/null 2>
 echo "readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 curl -fsS "http://127.0.0.1:$PORT/login" | grep -q '<title>ES Manager</title>'
 echo "login page: OK"
+portal=$(curl -fsS "http://127.0.0.1:$PORT/api/portal")
+[[ "$portal" == '{"name":"Test","environment":"test","color":"#b54708"}' ]] || { echo "wrong portal identity: $portal"; exit 1; }
+echo "environment banner: $portal"
 
 password=$(kubectl_ -n "$NS" get secret esm-app -o jsonpath='{.data.ESM_BOOTSTRAP_ADMIN_PASSWORD}' | base64 -d)
 status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \

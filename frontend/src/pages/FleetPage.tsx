@@ -56,22 +56,22 @@ function ClusterTile({ cluster }: { cluster: ClusterCard }) {
       <Flex vertical gap={14}>
         {cluster.status !== 'ok' && <CollectionTag status={cluster.status} message={cluster.status_message} />}
         <Row gutter={[12, 12]}>
-          <Col span={8}>
+          <Col xs={12} sm={8}>
             <Figure label="Nodes" value={cluster.nodes == null ? '–' : `${cluster.nodes}`} />
           </Col>
-          <Col span={8}>
+          <Col xs={12} sm={8}>
             <Figure label="Indices" value={count(cluster.indices)} />
           </Col>
-          <Col span={8}>
+          <Col xs={12} sm={8}>
             <Figure label="Size" value={bytes(cluster.store_bytes)} />
           </Col>
-          <Col span={8}>
+          <Col xs={12} sm={8}>
             <Figure label="Documents" value={count(cluster.docs)} />
           </Col>
-          <Col span={8}>
+          <Col xs={12} sm={8}>
             <Figure label="Unassigned shards" value={count(unassigned)} alert={unassigned > 0} />
           </Col>
-          <Col span={8}>
+          <Col xs={12} sm={8}>
             <Figure label="Indexing" value={rate(cluster.indexing_rate)} />
           </Col>
         </Row>
@@ -83,9 +83,9 @@ function ClusterTile({ cluster }: { cluster: ClusterCard }) {
             <HeapMeter value={cluster.heap_pct_max} />
           </Col>
         </Row>
-        <Flex justify="space-between" align="center">
+        <Flex justify="space-between" align="center" wrap gap={8}>
           <LicenseNote cluster={cluster} />
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
             updated {ago(cluster.last_seen_at)}
           </Typography.Text>
         </Flex>
@@ -107,13 +107,15 @@ export function FleetPage() {
   })
   const clusters = fleet.data?.flatMap((env) => env.clusters) ?? []
   const troubled = clusters.filter(attention).length
+  // A portal usually serves one environment: only environments that have clusters are shown.
+  const environments = fleet.data?.filter((env) => env.clusters.length > 0) ?? []
 
   return (
     <>
       <Typography.Title level={2}>Fleet overview</Typography.Title>
       <Typography.Paragraph type="secondary">
         {clusters.length === 0
-          ? 'Every environment side by side.'
+          ? 'Health, capacity and versions of every cluster this portal manages.'
           : `${clusters.length} cluster${clusters.length === 1 ? '' : 's'} · ${
               troubled ? `${troubled} need attention` : 'all healthy'
             } · refreshes every 30 seconds`}
@@ -121,11 +123,23 @@ export function FleetPage() {
       {fleet.isError && <Alert type="error" showIcon title={fleet.error.message} />}
       {fleet.isPending ? (
         <Skeleton active />
+      ) : clusters.length === 0 ? (
+        <Card>
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No clusters registered yet">
+            {hasRole('admin') && (
+              <Link to="/admin/clusters">
+                <Button type="primary" icon={<PlusOutlined />}>
+                  Add the first cluster
+                </Button>
+              </Link>
+            )}
+          </Empty>
+        </Card>
       ) : (
         <Flex vertical gap={28}>
-          {fleet.data?.map((env) => (
+          {environments.map((env) => (
             <section key={env.id}>
-              <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
+              <Flex align="center" gap={8} wrap style={{ marginBottom: 12 }}>
                 <Typography.Title level={4} style={{ margin: 0 }}>
                   {env.name}
                 </Typography.Title>
@@ -134,28 +148,13 @@ export function FleetPage() {
                   {env.clusters.length} cluster{env.clusters.length === 1 ? '' : 's'}
                 </Typography.Text>
               </Flex>
-              {env.clusters.length === 0 ? (
-                <Card>
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="No clusters in this environment yet"
-                  >
-                    {hasRole('admin') && (
-                      <Link to="/admin/clusters">
-                        <Button icon={<PlusOutlined />}>Add a cluster</Button>
-                      </Link>
-                    )}
-                  </Empty>
-                </Card>
-              ) : (
-                <Row gutter={[16, 16]}>
-                  {env.clusters.map((cluster) => (
-                    <Col key={cluster.id} xs={24} md={12} xxl={8}>
-                      <ClusterTile cluster={cluster} />
-                    </Col>
-                  ))}
-                </Row>
-              )}
+              <Row gutter={[16, 16]}>
+                {env.clusters.map((cluster) => (
+                  <Col key={cluster.id} xs={24} md={12} xxl={8}>
+                    <ClusterTile cluster={cluster} />
+                  </Col>
+                ))}
+              </Row>
             </section>
           ))}
           {clusters.length > 0 && (

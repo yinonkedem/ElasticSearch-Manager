@@ -1,7 +1,7 @@
 """Collection jobs. Each job reads one aspect of a cluster and returns a plain dict ("item").
 
-Jobs only read and return raw answers; deciding what changed is the ingest side's work. That keeps
-jobs identical for the central worker and for agents in isolated zones (milestone M2).
+Jobs only read and return raw answers; deciding what changed is the ingest side's work. Items are plain
+data, so they can also be forwarded to another portal once environment portals are linked.
 """
 
 import time

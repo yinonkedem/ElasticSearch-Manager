@@ -1,10 +1,13 @@
 """Runtime configuration, read from ESM_* environment variables (and backend/.env in development)."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENVIRONMENT_SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 
 
 class Settings(BaseSettings):
@@ -40,6 +43,26 @@ class Settings(BaseSettings):
 
     # Worker liveness: the leader loop touches this file; the Kubernetes probe checks its age.
     heartbeat_file: Path = Path("/tmp/esm-heartbeat")  # noqa: S108 - /tmp is a private emptyDir in the pod
+
+    # Which environment this portal serves (one portal per isolated network): shown on every page.
+    portal_environment: str | None = None  # environment short name, e.g. "prod"
+    portal_name: str | None = None  # e.g. "Production"
+    portal_color: str | None = None  # banner color, e.g. "#d03b3b"
+
+    # Housekeeping (daily): how long to keep history that is no longer current.
+    deleted_retention_days: int = 30  # indices, templates... that no longer exist in the cluster
+    events_retention_days: int = 400  # the change timeline
+    audit_retention_days: int = 730  # who did what inside the portal
+
+    @field_validator("portal_environment")
+    @classmethod
+    def _environment_short_name(cls, value: str | None) -> str | None:
+        slug = (value or "").strip().lower()
+        if not slug:
+            return None
+        if not ENVIRONMENT_SLUG.fullmatch(slug):
+            raise ValueError("use a short name such as prod: lowercase letters, digits and dashes (up to 32)")
+        return slug
 
 
 @lru_cache

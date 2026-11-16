@@ -1,4 +1,9 @@
 ES Manager {{ .Chart.AppVersion }} is installed in namespace {{ .Release.Namespace }}.
+{{- if .Values.portal.environment }}
+This portal manages the "{{ .Values.portal.name | default (upper .Values.portal.environment) }}" environment ({{ .Values.portal.environment }}).
+{{- else }}
+Tip: set portal.environment (and portal.name, portal.color) so every page shows which environment this is.
+{{- end }}
 
 1. Open the portal
 {{- if .Values.ingress.enabled }}

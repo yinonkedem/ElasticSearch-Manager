@@ -1,5 +1,12 @@
-# Example values for the central ES Manager portal inside the air-gap.
-# Copy this file, edit it, and pass it to ./install.sh --values <file>.
+# Example values for one ES Manager portal. Install one portal in each environment (dev, test, prod...),
+# inside that environment's network. Copy this file once per environment (e.g. prod.yaml), edit it, and run
+#   ./install.sh --registry <registry/project> --values prod.yaml
+
+# Which environment this portal manages. Its name and color are shown on every page.
+portal:
+  environment: prod                      # short name: prod, test, dev... (lowercase letters, digits, dashes)
+  name: Production                       # shown on every page and in the browser tab
+  color: "#b42318"                       # keep the quotes. Suggested: prod "#b42318", test "#b54708", dev "#175cd3"
 
 image:
   registry: harbor.example.local/esm     # install.sh --registry sets this too
@@ -8,7 +15,7 @@ imagePullSecrets: []                     # [{name: harbor-pull}] if the registry
 ingress:
   enabled: true
   className: ""                          # see `kubectl get ingressclass` (e.g. contour, nginx); empty = default
-  host: esm.example.local                # a DNS name your users can resolve
+  host: esm-prod.example.local           # a DNS name users of this environment can resolve
   tls:
     enabled: true
     secretName: esm-tls                  # kubectl -n esm create secret tls esm-tls --cert=esm.crt --key=esm.key

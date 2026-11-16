@@ -243,6 +243,28 @@
         }
       }
     },
+    "/api/portal": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Portal",
+        "description": "Which environment this portal serves. Public: the sign-in page shows it before anyone signs in.",
+        "operationId": "portal_api_portal_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalIdentity"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/environments": {
       "post": {
         "tags": [
@@ -4226,6 +4248,44 @@
         ],
         "title": "ObjectOut"
       },
+      "PortalIdentity": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "environment",
+          "color"
+        ],
+        "title": "PortalIdentity",
+        "description": "Which environment this portal serves: each isolated network has its own portal."
+      },
       "SessionOut": {
         "properties": {
           "user": {
@@ -4259,6 +4319,17 @@
               }
             ],
             "title": "Schema Revision"
+          },
+          "portal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Id"
           }
         },
         "type": "object",

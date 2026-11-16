@@ -1,8 +1,13 @@
-# Installing ES Manager in an air-gapped network
+# Installing ES Manager in air-gapped networks
 
-This bundle has everything needed to run ES Manager inside a network without internet access. The
-network only needs Kubernetes (for example Tanzu) and Docker. The portal runs as non-root pods that
-satisfy Pod Security **"restricted"**.
+Install **one ES Manager portal in each environment** (dev, test, prod and any you add later). Each portal
+runs on that environment's Kubernetes (for example Tanzu), inside its network, and shows the Elasticsearch
+clusters of that environment. The portals are independent: nothing crosses between networks.
+
+Every environment uses the same bundle. Only the values file differs: the environment's name and color
+(shown on every page, so nobody confuses production with test), its web address and its storage.
+
+The portal runs as non-root pods that satisfy Pod Security **"restricted"**.
 
 ## 1. What is in the bundle
 
@@ -11,15 +16,16 @@ satisfy Pod Security **"restricted"**.
 | `images/esm-<version>-amd64.tar` | The ES Manager image (portal, API, worker), linux/amd64 |
 | `images/postgres-17-amd64.tar` | PostgreSQL 17, the portal's own database (exact digest in `images/IMAGES.txt`) |
 | `helm/esm-<version>.tgz` | The Helm chart |
-| `values/central.example.yaml` | Example settings to copy and edit |
+| `values/portal.example.yaml` | Example settings: copy and edit once per environment |
 | `install.sh` | Verifies, loads, pushes and installs everything |
+| `es-setup/` | The read-only roles to create on each cluster, with instructions |
 | `tools/helm-*-linux-amd64.tar.gz` | The Helm CLI, used automatically if your host has no `helm` |
 | `sbom/`, `scan/` | Software bill of materials and vulnerability scan, for your security review |
 | `SHA256SUMS` | Checksums of every file |
 
-## 2. Before you start (checklist)
+## 2. Before you start (checklist, in each environment)
 
-- [ ] **Registry:** you know an image registry your Kubernetes cluster pulls from (usually Harbor),
+- [ ] **Registry:** you know an image registry this environment's Kubernetes pulls from (usually Harbor),
       have a project for ES Manager (e.g. `harbor.example.local/esm`), and `docker login` works from
       your admin host.
 - [ ] **Kubernetes access:** `kubectl get nodes` works from the admin host, and you may create a
@@ -28,12 +34,15 @@ satisfy Pod Security **"restricted"**.
       The portal needs two volumes (database 20 GiB, backups 20 GiB by default).
 - [ ] **How users reach the portal:** either an ingress controller (`kubectl get ingressclass`)
       with a DNS name and a TLS certificate, or a `LoadBalancer` service (NSX / Avi in Tanzu).
-- [ ] **Network rules (from milestone M1 on):** the portal pods can reach the Elasticsearch
-      clusters in their zone on port 9200. Agents in isolated zones can reach the portal on 443.
+- [ ] **Network rules:** the portal pods can reach this environment's Elasticsearch clusters on
+      their HTTP port (usually 9200), on the Linux servers where they run.
+- [ ] **History (charts), optional:** one cluster in this environment running Elasticsearch 8.7 or newer,
+      where the portal may keep its own `esm-*` data streams: full detail for 30 days, then one point
+      per hour until day 400. Without it, everything works except the charts.
 
 ## 3. Transfer and verify
 
-Copy `esm-bundle-<version>.tar` into the network with your usual transfer process, then:
+Copy `esm-bundle-<version>.tar` into the environment's network with your usual transfer process, then:
 
 ```bash
 tar -xf esm-bundle-<version>.tar
@@ -43,10 +52,23 @@ sha256sum -c SHA256SUMS        # every line must say OK
 
 ## 4. Install
 
+Make a values file for this environment and install:
+
 ```bash
-cp values/central.example.yaml my-values.yaml   # edit: registry, ingress host + TLS, storage class
-./install.sh --registry harbor.example.local/esm --namespace esm --values my-values.yaml
+cp values/portal.example.yaml prod.yaml   # edit: portal name and color, registry, ingress host + TLS, storage
+./install.sh --registry harbor.example.local/esm --namespace esm --values prod.yaml
 ```
+
+The first lines of the values file say which environment this portal manages:
+
+| Environment | `portal.environment` | `portal.name` | `portal.color` (keep the quotes) |
+|---|---|---|---|
+| Production | `prod` | `Production` | `"#b42318"` (red) |
+| Test | `test` | `Test` | `"#b54708"` (orange) |
+| Development | `dev` | `Development` | `"#175cd3"` (blue) |
+
+A new environment needs no change in ES Manager: choose a short name, a display name and a color, and
+install the same bundle there.
 
 `install.sh` verifies the checksums, loads both images, pushes them to your registry, and runs
 `helm upgrade --install --wait`. When it finishes it prints the notes with the next steps.
@@ -60,7 +82,7 @@ docker tag esm:<version> harbor.example.local/esm/esm:<version> && docker push h
 docker tag postgres:17   harbor.example.local/esm/postgres:17   && docker push harbor.example.local/esm/postgres:17
 helm upgrade --install esm helm/esm-<version>.tgz -n esm --create-namespace \
   --set image.registry=harbor.example.local/esm --set postgresql.image.registry=harbor.example.local/esm \
-  -f my-values.yaml --wait --timeout 10m
+  -f prod.yaml --wait --timeout 10m
 ```
 
 ## 5. First sign-in
@@ -78,10 +100,12 @@ break-glass account. If its password is ever lost:
 kubectl -n esm exec -it deploy/esm-api -- esm create-admin --username admin
 ```
 
-> **Back up the Secret `esm-app`.** Its `ESM_MASTER_KEYS` value decrypts the cluster credentials
-> that ES Manager stores. Helm deliberately keeps this Secret when you uninstall.
+Each environment's portal has its own accounts, its own random admin password and its own encryption key.
 
-## 6. Connect your clusters
+> **Back up the Secret `esm-app` of every environment.** Its `ESM_MASTER_KEYS` value decrypts the cluster
+> credentials that the portal stores. Helm deliberately keeps this Secret when you uninstall.
+
+## 6. Connect this environment's clusters
 
 1. **Prepare each cluster.** Create the read-only `esm_monitor` role and an `esm-monitor` user. The steps
    and the exact privileges are in `es-setup/README.md` in this bundle. Nothing ES Manager reads can change
@@ -92,10 +116,9 @@ kubectl -n esm exec -it deploy/esm-api -- esm create-admin --username admin
    `esm-monitor` user and password, and the CA certificate, then press **Test connection**. The result shows
    the version, the license and which features the account allows. Then save. The first collection runs
    within a minute.
-4. **Turn on history (charts).** Pick a cluster running Elasticsearch 8.7 or newer that the portal can reach.
-   Create the `esm_telemetry_writer` role (`es-setup/esm_telemetry_writer-role.json`) and a user for it. Then
-   set it in **Admin → Telemetry store**. The portal creates its own `esm-*` data streams and lifecycle
-   policy there.
+4. **Turn on history (charts).** On the cluster chosen in the checklist, create the `esm_telemetry_writer`
+   role (`es-setup/esm_telemetry_writer-role.json`) and a user for it. Then set it in
+   **Admin → Telemetry store**. The portal creates its own `esm-*` data streams and lifecycle policy there.
 
 If your internal CA certificates are older and **Test connection** reports a strict-check problem (for
 example "Missing Authority Key Identifier"), choose certificate checking **Relaxed**. To trust your
@@ -104,10 +127,25 @@ cluster.
 
 ## 7. Upgrade
 
-Transfer the new bundle and run the same `install.sh` command. Each pod applies database migrations
-before it starts. A database lock makes sure only one pod migrates at a time.
+Transfer the new bundle into each environment and run the same `install.sh` command there, with that
+environment's values file. Each pod applies database migrations before it starts. A database lock makes
+sure only one pod migrates at a time.
 
-## 8. Backups and restore
+## 8. How long history is kept
+
+Once a day the portal removes history that is past its retention, so the database stays small:
+
+| What | Kept for | Helm value |
+|---|---|---|
+| Indices, templates and other objects that no longer exist in the cluster | 30 days | `config.retention.deletedObjectsDays` |
+| The change timeline (Activity) | 400 days | `config.retention.changeEventsDays` |
+| Sign-ins and admin actions in the portal | 730 days | `config.retention.portalAuditDays` |
+| Charts (in the telemetry store): full detail, then hourly | 30 days, then up to 400 days | (lifecycle policy `esm-metrics`) |
+
+Deleting an index never deletes the record that it was deleted: that stays in the timeline. To run the
+cleanup now: `kubectl -n esm exec deploy/esm-worker -- esm housekeeping`.
+
+## 9. Backups and restore
 
 A sidecar in the database pod writes a daily `pg_dump` (02:30 UTC by default, 14 days kept) to its
 own volume. To take a backup now:
@@ -130,7 +168,7 @@ kubectl -n esm scale deploy/esm-worker --replicas=1
 The backup container already has the connection settings (`PGHOST`, `PGUSER`, `PGPASSWORD`,
 `PGDATABASE`), so no password needs to be typed.
 
-## 9. Uninstall
+## 10. Uninstall
 
 ```bash
 helm -n esm uninstall esm
@@ -139,7 +177,7 @@ helm -n esm uninstall esm
 These are kept on purpose: the volumes (`data-esm-postgresql-0`, `backups-esm-postgresql-0`) and the
 Secret `esm-app`. Delete them with `kubectl` only if you really want to remove all data.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Likely cause and fix |
 |---|---|
@@ -147,7 +185,8 @@ Secret `esm-app`. Delete them with `kubectl` only if you really want to remove a
 | `violates PodSecurity "restricted"` | Should not happen with this chart. Make sure you did not override `podSecurityContext` or `containerSecurityContext` |
 | PVC stays `Pending` | No default storage class: set `postgresql.storageClass` (and `postgresql.backup.storageClass`) |
 | `/readyz` returns 503 "schema" | Migrations did not run: check the `migrate` init container with `kubectl -n esm logs deploy/esm-api -c migrate` |
-| A cluster shows "unreachable" | The worker pods cannot open the node URLs: check the firewall between Tanzu and the Linux servers |
+| The pages show no environment name, or a gray bar | `portal.environment`, `portal.name` and `portal.color` are not set. The color needs quotes: `color: "#b42318"` (without them YAML treats `#` as a comment) |
+| A cluster shows "unreachable" | The worker pods cannot open the node URLs: check the firewall between Kubernetes and the Linux servers |
 | A cluster shows "credentials rejected" | Wrong password, or the user was changed on the cluster: edit the cluster and enter it again |
 | Some features are missing for a cluster | The account lacks a privilege: the cluster's Overview lists which one; see `es-setup/README.md` |
 | See exactly what one collection does | `kubectl -n esm exec deploy/esm-worker -- esm collect-once --cluster <short name>` |

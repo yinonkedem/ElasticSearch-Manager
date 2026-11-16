@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { api, type ClusterAdmin, type ConnectionCheck, type Environment, unwrap } from '../../api/client'
 import { CollectionTag } from '../../components/StatusTags'
+import { usePortal } from '../../portal'
 import { ago } from '../../utils/format'
 import { type ConnectionValues, ConnectionFields, connectionPayload, TestResult } from './ConnectionForm'
 
@@ -26,6 +27,8 @@ function ClusterForm({ cluster, environments, onDone }: { cluster: ClusterAdmin 
   const [form] = Form.useForm<ClusterValues>()
   const [slugTouched, setSlugTouched] = useState(Boolean(cluster))
   const [test, setTest] = useState<ConnectionCheck | null>(null)
+  const portalEnvironment = usePortal().data?.environment
+  const defaultEnvironment = environments.find((e) => e.slug === portalEnvironment)?.id
 
   const testConnection = useMutation({
     mutationFn: async () => {
@@ -78,7 +81,8 @@ function ClusterForm({ cluster, environments, onDone }: { cluster: ClusterAdmin 
               auth_type: cluster.auth_type as ConnectionValues['auth_type'], username: cluster.username ?? undefined,
               tls_mode: cluster.tls_mode as ConnectionValues['tls_mode'], kibana_url: cluster.kibana_url ?? undefined,
               enabled: cluster.enabled }
-          : { auth_type: 'basic', tls_mode: 'strict', enabled: true, hosts: [], username: 'esm-monitor' }
+          : { auth_type: 'basic', tls_mode: 'strict', enabled: true, hosts: [], username: 'esm-monitor',
+              environment_id: defaultEnvironment }
       }
       onValuesChange={(changed: Partial<ClusterValues>) => {
         if (changed.name !== undefined && !slugTouched) form.setFieldValue('slug', slugify(changed.name))

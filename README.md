@@ -7,8 +7,10 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Activity:** every change and every user action, from cluster state and security audit logs.
 - **Onboarding:** a request form for new teams that turns their answers into a best-practice setup.
 
-It runs as one container image (portal, API, worker, and a collector agent for isolated network
-zones) plus PostgreSQL. Telemetry history is stored in Elasticsearch.
+Install one portal in each environment (dev, test, prod...): every environment is its own network, and
+its portal shows its own clusters, live. Each portal runs as one container image (API with the UI, and
+the worker that collects the clusters) plus PostgreSQL, and keeps its chart history in Elasticsearch.
+Every page shows which environment the portal manages, by name and color.
 
 ## Status
 
@@ -16,8 +18,9 @@ zones) plus PostgreSQL. Telemetry history is stored in Elasticsearch.
 |---|---|---|
 | M0 | Foundation: login and roles, schema, UI shell, dev stack, image, Helm chart, air-gap bundle | done |
 | M1 | Cluster registration, collection, Fleet, Cluster detail, Data catalog, field search, Activity, charts | done |
-| M2 | Agents for isolated zones (first air-gap release) | next |
-| M3–M8 | Data catalog deep dive, projects, onboarding, audit "who did what", advisor and reports, hardening | |
+| M2 | One portal per environment (name and color on every page), daily cleanup, scale check, first air-gap release (v0.2) | done |
+| M3–M8 | Data catalog deep dive, projects, onboarding, audit "who did what", advisor and reports, hardening | next: M3 |
+| Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
 
@@ -53,8 +56,11 @@ Then sign in, open **Admin → Clusters → Add cluster**, and register `https:/
 open **Admin → Telemetry store** and point it at `https://localhost:9204` with user `esm-telemetry` /
 `esm-telemetry-pass`. `make collect CLUSTER=test` runs one collection immediately and shows what happened.
 
-The dev clusters mirror a segregated layout: test and dev are reachable by the central portal, while
-prod-a and prod-b sit on an isolated network that only an agent can reach (from M2 on).
+The dev clusters sit on two separate networks, like your environments: test and dev on one, prod-a and
+prod-b on the other. `make run-prod` starts a second portal that manages only the prod clusters, with its
+own database, the way each environment gets its own portal. Open it at http://127.0.0.1:8081: a different
+host name from `localhost`, so each portal keeps its own sign-in. Register `https://localhost:9201` and
+`https://localhost:9202` there, and use `https://localhost:9201` (user `esm-telemetry`) as its telemetry store.
 
 | Cluster | Version | Host port | Network |
 |---|---|---|---|
@@ -74,7 +80,7 @@ The seed plants problems the portal must find later:
 - `events-dynamic` is close to its field limit
 - `broken-ilm-000001` has an ILM error
 - the test cluster is yellow
-- `dev-bob` is a superuser, and he deleted an index (recorded in the audit log)
+- `dev-bob` is a superuser and deleted an index (recorded in the audit log)
 - the `orders-sync` API key never expires
 - there are a denied search and failed logins
 

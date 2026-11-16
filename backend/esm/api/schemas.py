@@ -37,6 +37,15 @@ class EnvironmentOut(BaseModel):
     sort_order: int
 
 
+class PortalIdentity(BaseModel):
+    """Which environment this portal serves: each isolated network has its own portal."""
+
+    name: str | None
+    environment: str | None
+    color: str
+
+
 class SystemInfo(BaseModel):
     version: str
     schema_revision: str | None
+    portal_id: str | None = None  # stable id of this installation, for linking portals later

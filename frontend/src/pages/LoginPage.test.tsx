@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Providers } from '../Providers'
 import { routes } from '../routes'
-import { ADMIN_SESSION, FLEET, fakeApi, json } from '../test/fakeApi'
+import { ADMIN_SESSION, FLEET, PORTAL, fakeApi, json } from '../test/fakeApi'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -44,6 +44,7 @@ describe('sign-in', () => {
       ...signedOut,
       'POST /api/auth/login': () => json(ADMIN_SESSION),
       'GET /api/fleet': () => json(FLEET),
+      'GET /api/portal': () => json(PORTAL),
     })
     const router = renderAt('/')
     const user = userEvent.setup()
@@ -52,7 +53,11 @@ describe('sign-in', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByRole('heading', { name: 'Fleet overview' })).toBeInTheDocument()
-    expect(await screen.findByText('Production')).toBeInTheDocument()
+    expect(await screen.findByText('Prod A')).toBeInTheDocument()
+    // Only environments with clusters are listed, and the portal says which environment it serves.
+    expect(screen.queryByRole('heading', { name: 'Development' })).not.toBeInTheDocument()
+    expect(screen.getByTitle('This portal shows the Production environment')).toBeInTheDocument()
+    expect(document.title).toBe('ES Manager · Production')
     expect(router.state.location.pathname).toBe('/')
   })
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Installs or upgrades ES Manager from this bundle. Run it inside the air-gap on a Linux host that has
-# docker (logged in to your registry), and kubectl access to the target Kubernetes cluster.
+# Installs or upgrades the ES Manager portal of one environment from this bundle. Run it inside that
+# environment's network on a Linux host that has docker (logged in to your registry) and kubectl access to
+# the environment's Kubernetes cluster. Repeat in every environment with that environment's values file.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,7 +12,7 @@ Usage: ./install.sh --registry <registry/project> [options]
   --registry REG     Where Kubernetes pulls images from, e.g. harbor.example.local/esm  (required)
   --namespace NS     Kubernetes namespace (default: esm)
   --release NAME     Helm release name (default: esm)
-  --values FILE      Your values file (start from values/central.example.yaml)
+  --values FILE      This environment's values file (start from values/portal.example.yaml)
   --skip-push        Images are already in the registry; only run Helm
   -h, --help         Show this help
 

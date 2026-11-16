@@ -11,3 +11,15 @@ data:
   ESM_FORWARDED_ALLOW_IPS: {{ .Values.config.forwardedAllowIps | quote }}
   ESM_BOOTSTRAP_ADMIN_USERNAME: {{ .Values.secrets.bootstrapAdmin.username | quote }}
   ESM_HEARTBEAT_FILE: /tmp/esm-heartbeat
+  ESM_DELETED_RETENTION_DAYS: {{ .Values.config.retention.deletedObjectsDays | quote }}
+  ESM_EVENTS_RETENTION_DAYS: {{ .Values.config.retention.changeEventsDays | quote }}
+  ESM_AUDIT_RETENTION_DAYS: {{ .Values.config.retention.portalAuditDays | quote }}
+  {{- with .Values.portal.environment }}
+  ESM_PORTAL_ENVIRONMENT: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.portal.name }}
+  ESM_PORTAL_NAME: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.portal.color }}
+  ESM_PORTAL_COLOR: {{ . | quote }}
+  {{- end }}

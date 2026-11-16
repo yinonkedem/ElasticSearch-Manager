@@ -81,6 +81,23 @@ def migrate(wait_for_db: int) -> None:
         if created:
             log.info("migrate.bootstrap_admin_created", username=settings.bootstrap_admin_username)
 
+    from esm.db.session import create_engine, create_sessionmaker
+    from esm.portal import ensure_identity
+
+    async def _identity() -> str:
+        engine = create_engine(settings.database_url)
+        try:
+            async with create_sessionmaker(engine)() as db:
+                portal_id = await ensure_identity(db, settings)
+                await db.commit()
+                return portal_id
+        finally:
+            await engine.dispose()
+
+    log.info(
+        "migrate.portal_ready", portal_id=asyncio.run(_identity()), environment=settings.portal_environment
+    )
+
 
 @main.command("create-admin")
 @click.option("--username", required=True, help="Account to create, or to reset if it exists.")
@@ -188,3 +205,22 @@ def rotate_key() -> None:
         return count
 
     click.echo(f"Re-encrypted {asyncio.run(_run())} stored credential(s) with the first key.")
+
+
+@main.command()
+def housekeeping() -> None:
+    """Remove history past its retention now (the worker also does this every day)."""
+    from esm.db.session import create_engine, create_sessionmaker
+    from esm.housekeeping import run_housekeeping
+
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_json)
+
+    async def _run() -> dict[str, int]:
+        engine = create_engine(settings.database_url)
+        try:
+            return await run_housekeeping(create_sessionmaker(engine), settings)
+        finally:
+            await engine.dispose()
+
+    click.echo(json.dumps(asyncio.run(_run()), indent=2))

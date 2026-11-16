@@ -25,7 +25,7 @@ export function Meter({ label, value, warn, critical, hint }: Props) {
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {label}
           </Typography.Text>
-          <Typography.Text style={{ fontSize: 12, fontWeight: 600 }}>
+          <Typography.Text style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
             {(level === 'warning' || level === 'critical') && (
               <WarningFilled style={{ color: fill, marginRight: 4 }} aria-label={level} />
             )}

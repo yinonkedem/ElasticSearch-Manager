@@ -20,7 +20,8 @@ test('sign in and reach the fleet without contacting any other server', async ({
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page.getByRole('heading', { name: 'Fleet overview' })).toBeVisible()
-  await expect(page.getByText('Production', { exact: true })).toBeVisible()
+  // A portal lists the clusters of its environment; a new one shows how to add the first.
+  await expect(page.getByText(/refreshes every 30 seconds|No clusters registered yet/)).toBeVisible()
 
   await page.getByRole('menuitem', { name: 'Admin' }).click()
   await page.getByRole('menuitem', { name: 'Users' }).click()

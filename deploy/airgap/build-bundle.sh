@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds dist/esm-bundle-<version>.tar: everything needed to install ES Manager inside an air-gapped
 # network that has Docker and Kubernetes (Tanzu) but no internet. Run it on a machine WITH internet.
-#   deploy/airgap/build-bundle.sh 0.1.0          (make bundle)
-#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 0.1.0   # skip the SBOM / vulnerability scan
+#   deploy/airgap/build-bundle.sh 0.2.0          (make bundle)
+#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 0.2.0   # skip the SBOM / vulnerability scan
 set -euo pipefail
 
 VERSION=${1:?usage: build-bundle.sh <version>}
@@ -44,7 +44,7 @@ actual=$(sha256 "$OUT/tools/$helm_tgz" | cut -d' ' -f1)
 
 echo "==> [4/6] Copying install script, example values and documentation"
 cp "$ROOT/deploy/airgap/install.sh" "$OUT/"
-cp "$ROOT/deploy/airgap/central.example.yaml" "$OUT/values/"
+cp "$ROOT/deploy/airgap/portal.example.yaml" "$OUT/values/"
 cp "$ROOT/deploy/airgap/INSTALL.md" "$OUT/docs/"
 mkdir -p "$OUT/es-setup" && cp "$ROOT"/deploy/es-setup/* "$OUT/es-setup/"
 echo "$VERSION" > "$OUT/VERSION"
@@ -53,9 +53,13 @@ if [[ -z "${SKIP_SCAN:-}" ]]; then
   echo "==> [5/6] SBOM (syft) and vulnerability scan (trivy) of the esm image"
   docker run --rm -v "$OUT/images:/images:ro" anchore/syft:latest \
     "docker-archive:/images/esm-$VERSION-amd64.tar" -o spdx-json > "$OUT/sbom/esm-$VERSION.spdx.json"
-  docker run --rm -v "$OUT/images:/images:ro" -v esm-trivy-cache:/root/.cache aquasec/trivy:latest image \
-    --quiet --input "/images/esm-$VERSION-amd64.tar" --scanners vuln --severity HIGH,CRITICAL \
-    > "$OUT/scan/esm-$VERSION-trivy.txt"
+  scan() {
+    docker run --rm -v "$OUT/images:/images:ro" -v esm-trivy-cache:/root/.cache aquasec/trivy:latest image \
+      --quiet --input "/images/esm-$VERSION-amd64.tar" --scanners vuln --severity HIGH,CRITICAL "$@"
+  }
+  # Trivy downloads its vulnerability database from Google's mirror; GitHub's registry is the fallback.
+  scan > "$OUT/scan/esm-$VERSION-trivy.txt" \
+    || scan --db-repository ghcr.io/aquasecurity/trivy-db:2 > "$OUT/scan/esm-$VERSION-trivy.txt"
 else
   echo "==> [5/6] SBOM and scan skipped (SKIP_SCAN=1)"
 fi

@@ -7,11 +7,12 @@ from pathlib import Path
 
 import structlog
 from sqlalchemy import pool, text
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from esm.collect.scheduler import Scheduler
 from esm.config import Settings
 from esm.db.session import create_engine, create_sessionmaker
+from esm.housekeeping import run_housekeeping
 from esm.ingest.ingestor import Ingestor
 from esm.logs import configure_logging
 from esm.telemetry.config import TelemetrySink
@@ -21,6 +22,8 @@ log = structlog.get_logger("esm.worker")
 LEADER_LOCK_KEY = 7_270_002
 HEARTBEAT_SECONDS = 30
 STANDBY_RETRY_SECONDS = 15
+HOUSEKEEPING_FIRST_DELAY_SECONDS = 600
+HOUSEKEEPING_INTERVAL_SECONDS = 86_400
 
 
 async def run_worker(settings: Settings) -> None:
@@ -60,6 +63,7 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
         telemetry = TelemetrySink(sessionmaker, settings)
         scheduler = Scheduler(sessionmaker, settings, Ingestor(sessionmaker, telemetry))
         collecting = asyncio.create_task(scheduler.run(stop), name="scheduler")
+        cleaning = asyncio.create_task(_housekeeping_loop(sessionmaker, settings, stop), name="housekeeping")
         try:
             while not stop.is_set() and not collecting.done():
                 await conn.execute(text("SELECT 1"))  # keeps the lock's session alive and checks it
@@ -68,9 +72,22 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
                 await _sleep(stop, HEARTBEAT_SECONDS)
         finally:
             collecting.cancel()
-            await asyncio.gather(collecting, return_exceptions=True)
+            cleaning.cancel()
+            await asyncio.gather(collecting, cleaning, return_exceptions=True)
             await telemetry.aclose()
             await engine.dispose()
+
+
+async def _housekeeping_loop(
+    sessionmaker: async_sessionmaker[AsyncSession], settings: Settings, stop: asyncio.Event
+) -> None:
+    await _sleep(stop, HOUSEKEEPING_FIRST_DELAY_SECONDS)
+    while not stop.is_set():
+        try:
+            await run_housekeeping(sessionmaker, settings)
+        except Exception:
+            log.exception("housekeeping.failed")
+        await _sleep(stop, HOUSEKEEPING_INTERVAL_SECONDS)
 
 
 def _touch(path: Path) -> None:

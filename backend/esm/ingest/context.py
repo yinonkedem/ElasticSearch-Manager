@@ -20,6 +20,8 @@ class IngestContext:
     # (stream, document) pairs written to the telemetry store after the transaction commits.
     telemetry: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     events: int = 0
+    # Mappings already stored in this transaction (daily indices of a family usually share one).
+    stored_mappings: set[str] = field(default_factory=set)
 
     def baseline_done(self, kind: str) -> bool:
         """False on the very first collection of `kind`: that run sets the baseline, without events."""

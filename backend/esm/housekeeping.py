@@ -1,0 +1,57 @@
+"""Daily cleanup so the database stays small: expired sessions, and history past its retention."""
+
+from datetime import UTC, datetime, timedelta
+
+import structlog
+from sqlalchemy import delete, exists, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from esm.config import Settings
+from esm.db.models import (
+    ChangeEvent,
+    EsDataStream,
+    EsFamily,
+    EsIndex,
+    EsObject,
+    MappingBlob,
+    PortalAudit,
+    UserSession,
+)
+
+log = structlog.get_logger("esm.housekeeping")
+
+
+async def run_housekeeping(
+    sessionmaker: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, int]:
+    """Delete what is past its retention. Returns how many rows each step removed."""
+    now = datetime.now(UTC)
+    gone_before = now - timedelta(days=settings.deleted_retention_days)
+    removed: dict[str, int] = {}
+    async with sessionmaker() as db:
+        steps = {
+            "expired_sessions": delete(UserSession).where(UserSession.expires_at < now),
+            # Things that no longer exist in the clusters (their deletion stays in the change timeline).
+            "deleted_indices": delete(EsIndex).where(EsIndex.deleted_at < gone_before),
+            "deleted_data_streams": delete(EsDataStream).where(EsDataStream.deleted_at < gone_before),
+            "deleted_families": delete(EsFamily).where(EsFamily.deleted_at < gone_before),
+            "deleted_objects": delete(EsObject).where(EsObject.deleted_at < gone_before),
+            "old_change_events": delete(ChangeEvent).where(
+                ChangeEvent.ts < now - timedelta(days=settings.events_retention_days)
+            ),
+            "old_portal_audit": delete(PortalAudit).where(
+                PortalAudit.ts < now - timedelta(days=settings.audit_retention_days)
+            ),
+        }
+        for name, statement in steps.items():
+            result = await db.execute(statement)
+            removed[name] = int(getattr(result, "rowcount", 0) or 0)
+        # Mappings no index uses any more (their fields go with them), once unused for the same period.
+        unused = delete(MappingBlob).where(
+            MappingBlob.last_stored_at < gone_before,
+            ~exists(select(EsIndex.uuid).where(EsIndex.mapping_hash == MappingBlob.hash)),
+        )
+        removed["unused_mappings"] = int(getattr(await db.execute(unused), "rowcount", 0) or 0)
+        await db.commit()
+    log.info("housekeeping.done", **removed)
+    return removed

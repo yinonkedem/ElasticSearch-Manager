@@ -124,6 +124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portal
+         * @description Which environment this portal serves. Public: the sign-in page shows it before anyone signs in.
+         */
+        get: operations["portal_api_portal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/environments": {
         parameters: {
             query?: never;
@@ -1153,6 +1173,18 @@ export interface components {
             /** Last Seen At */
             last_seen_at: string | null;
         };
+        /**
+         * PortalIdentity
+         * @description Which environment this portal serves: each isolated network has its own portal.
+         */
+        PortalIdentity: {
+            /** Name */
+            name: string | null;
+            /** Environment */
+            environment: string | null;
+            /** Color */
+            color: string;
+        };
         /** SessionOut */
         SessionOut: {
             user: components["schemas"]["UserOut"];
@@ -1165,6 +1197,8 @@ export interface components {
             version: string;
             /** Schema Revision */
             schema_revision: string | null;
+            /** Portal Id */
+            portal_id?: string | null;
         };
         /** TelemetryIn */
         TelemetryIn: {
@@ -1493,6 +1527,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+        };
+    };
+    portal_api_portal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalIdentity"];
                 };
             };
         };

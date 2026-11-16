@@ -1,7 +1,12 @@
-{{- if eq .Values.mode "agent" -}}
-{{- fail "mode=agent (the collector for isolated zones) arrives in milestone M2" -}}
-{{- else if ne .Values.mode "central" -}}
-{{- fail (printf "mode must be 'central' or 'agent', got %q" .Values.mode) -}}
+{{- with .Values.portal.environment -}}
+{{- if not (regexMatch "^[a-z0-9][a-z0-9-]{0,31}$" .) -}}
+{{- fail (printf "portal.environment must be a short name such as prod (lowercase letters, digits, dashes), got %q" .) -}}
+{{- end -}}
+{{- end -}}
+{{- with .Values.portal.color -}}
+{{- if not (regexMatch "^#[0-9a-fA-F]{6}$" .) -}}
+{{- fail (printf "portal.color must be a color such as \"#b42318\" (in quotes), got %q" .) -}}
+{{- end -}}
 {{- end -}}
 {{- if and (not .Values.postgresql.bundled) (not .Values.externalDatabase.url) (not .Values.secrets.existingSecret) -}}
 {{- fail "postgresql.bundled=false needs externalDatabase.url (or ESM_DATABASE_URL in secrets.existingSecret)" -}}

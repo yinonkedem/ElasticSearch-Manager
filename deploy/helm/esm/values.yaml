@@ -1,7 +1,11 @@
 # ES Manager Helm values. Every pod satisfies Kubernetes Pod Security "restricted" (Tanzu's default).
 
-# central = the portal (api + worker + database). agent = collector for an isolated zone (milestone M2).
-mode: central
+# Which environment this portal manages. Install one portal per environment (dev, test, prod...) inside that
+# environment's network: it collects the clusters it can reach there.
+portal:
+  environment: ""          # short name, e.g. prod (lowercase letters, digits, dashes); created if missing
+  name: ""                 # shown on every page and in the browser tab, e.g. Production
+  color: ""                # the bar across the top of every page, e.g. "#b42318" (keep the quotes); empty = gray
 
 image:
   registry: ""             # your internal registry, e.g. harbor.example.local/esm
@@ -38,6 +42,11 @@ config:
   # Proxies allowed to set X-Forwarded-For (the ingress controller). "*" is fine with networkPolicy enabled.
   forwardedAllowIps: "*"
   extraEnv: []             # [{name: ESM_..., value: ...}]
+  # Daily cleanup: how many days history is kept.
+  retention:
+    deletedObjectsDays: 30   # indices, templates and other objects that no longer exist in the cluster
+    changeEventsDays: 400    # the change timeline
+    portalAuditDays: 730     # sign-ins and admin actions in the portal
 
 # Your organization's CA certificates (PEM). Trusted for every cluster that has no CA of its own (each
 # cluster can also carry its own CA in the portal) and for the telemetry store.

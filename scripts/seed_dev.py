@@ -23,7 +23,8 @@ USER_PASSWORD = "dev-user-pass-123"  # noqa: S105 - dev-only demo accounts
 # The read-only account ES Manager uses (same role as deploy/es-setup/esm_monitor-role.json).
 MONITOR_USER, MONITOR_PASSWORD = "esm-monitor", "esm-monitor-pass"
 MONITOR_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_monitor-role.json").read_text())
-# The telemetry store (history behind the charts) lives on es-dev in the dev stack.
+# Each portal keeps its history (charts) on a cluster of its own environment: es-dev for the main dev portal,
+# es-prod-a for the prod portal (make run-prod).
 TELEMETRY_USER, TELEMETRY_PASSWORD = "esm-telemetry", "esm-telemetry-pass"
 TELEMETRY_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_telemetry_writer-role.json").read_text())
 CLUSTERS = {
@@ -585,15 +586,16 @@ def main() -> None:
     catalog_products(es["test"])
     yellow_demo(es["test"])
 
-    es["dev"].put("/_security/role/esm_telemetry_writer", TELEMETRY_ROLE)
-    es["dev"].put(
-        f"/_security/user/{TELEMETRY_USER}",
-        {
-            "password": TELEMETRY_PASSWORD,
-            "roles": ["esm_telemetry_writer"],
-            "full_name": "ES Manager telemetry",
-        },
-    )
+    for telemetry_cluster in ("dev", "prod-a"):
+        es[telemetry_cluster].put("/_security/role/esm_telemetry_writer", TELEMETRY_ROLE)
+        es[telemetry_cluster].put(
+            f"/_security/user/{TELEMETRY_USER}",
+            {
+                "password": TELEMETRY_PASSWORD,
+                "roles": ["esm_telemetry_writer"],
+                "full_name": "ES Manager telemetry",
+            },
+        )
     events_dynamic(es["dev"])
     user_profiles(es["dev"])
     broken_ilm(es["dev"])
