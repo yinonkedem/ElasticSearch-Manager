@@ -129,6 +129,9 @@ When you prefer not to enter such an account in the portal, download the plan as
 streams and indices are skipped, and API keys are created only when you answer yes. Within 5 minutes the portal
 sees the objects (with its read-only account) and marks the request set up.
 
+The reader role grants the data only. People who read it in Kibana also need Kibana access (Discover and so
+on) from a role you already map to them.
+
 Every object ES Manager creates carries `_meta: {managed_by: esm, project, request_id}` (roles and keys:
 `metadata`), so the portal knows its owner. The dry run reports a conflict, and the apply stops, when an object
 with the same name exists that ES Manager does not manage for that project.
