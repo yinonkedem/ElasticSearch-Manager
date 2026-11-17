@@ -67,7 +67,8 @@ def build(
         )
     if groups:
         access.text.append(
-            "People in these AD groups can read the data with their own accounts (Kibana included): "
+            "People in these AD groups can read the data with their own AD accounts (in Kibana too, when they "
+            "already have a Kibana role: ES Manager grants the data, not Kibana's apps such as Discover): "
             + ", ".join(groups)
             + "."
         )
