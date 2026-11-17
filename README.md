@@ -21,7 +21,8 @@ Every page shows which environment the portal manages, by name and color.
 | M2 | One portal per environment (name and color on every page), daily cleanup, scale check, first air-gap release (v0.2) | done |
 | M3 | Data catalog deep dive: a page per index pattern with each field's origin (template, dynamic template, dynamic mapping), template drift, mapping history with field-level diffs, field usage, on-demand disk usage per field | done |
 | M4 | Projects (teams, contacts, criticality), ownership of index patterns (_meta, rules, assignments), unowned patterns with suggested owners, project pages with credentials and growth, "My projects" for developers; sign-in with Active Directory over LDAPS, AD groups mapped to portal roles and to projects | done |
-| M5–M8 | Onboarding requests, audit "who did what", advisor and reports, hardening | next: M5 |
+| M5 | Onboarding requests: a wizard for teams (fields from an example document, volume, retention, access), sizing and a recommended setup per cluster (data stream or index + alias, logsdb or TSDS, mapping, lifecycle, roles, API keys), DBA review with capacity fit and overrides, a conversation, then a dry run and apply (or a Dev Tools / curl script) and a check of the cluster; a usage guide for the team | done |
+| M6–M8 | Audit "who did what", advisor and reports, hardening | next: M6 |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -97,7 +98,13 @@ accounts `alice` (payments) and `bob` (legacy jobs), password `dev-portal-pass`,
 It uses OpenLDAP's attributes (uid, groupOfNames); the AD defaults in Admin → Directory (AD) are for real AD.
 
 To have the portal assign ownership by itself, put the project's short name in `_meta.project` (or
-`_meta.team`) of your index templates, as ES Manager's own provisioning will.
+`_meta.team`) of your index templates, as ES Manager's own provisioning does.
+
+To try onboarding, sign in as `bob` and open **Requests → New request**: paste an example document, fill in the
+volume and send it. As `admin`, pick a cluster on the **Review** tab and approve; the **Setup** tab dry runs the
+plan, applies it with `elastic` / `esm-dev-pass` (shown once: the new API keys), or downloads a script. Objects
+are named `logs-<project>.<dataset>-<environment>` (data streams) or `<project>-<dataset>` (alias, index
+`…-v1`), with roles `<project>-writer` and `<project>-reader`, and carry `_meta.project`.
 
 The sample document viewer is on for the main dev portal (`ESM_SAMPLE_VIEWER=true` in `backend/.env`) and off in
 `make run-prod`, the way you would decide per environment. In an index pattern's **Sample documents** tab, read

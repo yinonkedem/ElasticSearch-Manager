@@ -810,6 +810,55 @@
         }
       }
     },
+    "/api/directory/groups": {
+      "get": {
+        "tags": [
+          "directory"
+        ],
+        "summary": "Search Groups For Requests",
+        "description": "The same search for teams filling in a request (group names are visible to every domain user).",
+        "operationId": "search_groups_for_requests_api_directory_groups_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroupOut"
+                  },
+                  "title": "Response Search Groups For Requests Api Directory Groups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/telemetry": {
       "get": {
         "tags": [
@@ -2686,10 +2735,897 @@
           }
         }
       }
+    },
+    "/api/requests": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "List Requests",
+        "operationId": "list_requests_api_requests_get",
+        "parameters": [
+          {
+            "name": "status_filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "submitted",
+                    "in_review",
+                    "changes_requested",
+                    "approved",
+                    "provisioning",
+                    "active",
+                    "rejected",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status Filter"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Mine"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestSummary"
+                  },
+                  "title": "Response List Requests Api Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Create Request",
+        "operationId": "create_request_api_requests_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/counts": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Request Counts",
+        "operationId": "request_counts_api_requests_counts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Get Request",
+        "operationId": "get_request_api_requests__request_id__get",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Update Request",
+        "operationId": "update_request_api_requests__request_id__put",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/transition": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Transition",
+        "operationId": "transition_api_requests__request_id__transition_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/comments": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Add Comment",
+        "operationId": "add_comment_api_requests__request_id__comments_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/recommendation": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Recommendation",
+        "description": "The recommended setup on the target (or best-fitting) cluster. Admins may try a cluster and overrides\nwithout saving them.",
+        "operationId": "recommendation_api_requests__request_id__recommendation_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/approve": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Approve",
+        "description": "Approve on one cluster with the DBA's choices: makes the project (if new) and the provisioning plan.\nApproving again (before it is set up) makes a new plan with the new choices.",
+        "operationId": "approve_api_requests__request_id__approve_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/plan/dry-run": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Dry Run",
+        "description": "Compare every step with the cluster, using the portal's own read-only account.",
+        "operationId": "dry_run_api_requests__request_id__plan_dry_run_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/plan/apply": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Apply Plan",
+        "description": "Apply the plan with an account that may manage templates, ILM, pipelines and security. The account is\nused for this call only; new API keys are returned once and never stored.",
+        "operationId": "apply_plan_api_requests__request_id__plan_apply_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/plan/script": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Export Script",
+        "description": "The plan as a Kibana Dev Tools or curl script, for a DBA to run; the portal then checks the cluster.",
+        "operationId": "export_script_api_requests__request_id__plan_script_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScriptIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScriptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/plan/verify": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Verify Plan",
+        "description": "Check the cluster now, with the portal's read-only account.",
+        "operationId": "verify_plan_api_requests__request_id__plan_verify_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/guide": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Usage Guide",
+        "operationId": "usage_guide_api_requests__request_id__guide_get",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GuideSection"
+                  },
+                  "title": "Response Usage Guide Api Requests  Request Id  Guide Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/onboarding/infer": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Infer Fields",
+        "description": "Fields (types and uses) guessed from one sample document, for the team to correct.",
+        "operationId": "infer_fields_api_onboarding_infer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Access": {
+        "properties": {
+          "writer_key": {
+            "type": "boolean",
+            "title": "Writer Key",
+            "default": true
+          },
+          "reader_key": {
+            "type": "boolean",
+            "title": "Reader Key",
+            "default": false
+          },
+          "reader_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reader Groups"
+          },
+          "kibana": {
+            "type": "boolean",
+            "title": "Kibana",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Access"
+      },
+      "AccountIn": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "AccountIn"
+      },
+      "ActivityOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "to_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "username",
+          "body",
+          "from_status",
+          "to_status",
+          "created_at"
+        ],
+        "title": "ActivityOut"
+      },
+      "ApplyOut": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanOut"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/NewKey"
+            },
+            "type": "array",
+            "title": "Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "keys"
+        ],
+        "title": "ApplyOut"
+      },
+      "ApproveIn": {
+        "properties": {
+          "target_cluster_id": {
+            "type": "integer",
+            "title": "Target Cluster Id"
+          },
+          "overrides": {
+            "$ref": "#/components/schemas/Overrides"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_cluster_id"
+        ],
+        "title": "ApproveIn"
+      },
       "ClusterAdminOut": {
         "properties": {
           "id": {
@@ -3729,6 +4665,21 @@
         "type": "object",
         "title": "ClusterUpdate"
       },
+      "CommentIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "CommentIn"
+      },
       "ConnectionTest": {
         "properties": {
           "hosts": {
@@ -3875,6 +4826,24 @@
           "name"
         ],
         "title": "Contact"
+      },
+      "Counts": {
+        "properties": {
+          "to_review": {
+            "type": "integer",
+            "title": "To Review"
+          },
+          "waiting_on_me": {
+            "type": "integer",
+            "title": "Waiting On Me"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_review",
+          "waiting_on_me"
+        ],
+        "title": "Counts"
       },
       "CredentialOut": {
         "properties": {
@@ -4131,6 +5100,331 @@
           "max_timestamp"
         ],
         "title": "DataStreamOut"
+      },
+      "Dataset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Name",
+            "default": ""
+          },
+          "use_case": {
+            "type": "string",
+            "enum": [
+              "logs",
+              "metrics",
+              "traces",
+              "events",
+              "search",
+              "entity",
+              "vector"
+            ],
+            "title": "Use Case",
+            "default": "logs"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "timestamp_field": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_@][A-Za-z0-9_@.\\-]{0,199}$",
+            "title": "Timestamp Field",
+            "default": "@timestamp"
+          },
+          "updates": {
+            "type": "boolean",
+            "title": "Updates",
+            "default": false
+          },
+          "schema_stability": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "evolving",
+              "free"
+            ],
+            "title": "Schema Stability",
+            "default": "evolving"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSpec"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Fields"
+          },
+          "ingest": {
+            "type": "string",
+            "enum": [
+              "application",
+              "logstash",
+              "beats",
+              "kafka",
+              "fluent_bit",
+              "other"
+            ],
+            "title": "Ingest",
+            "default": "application"
+          },
+          "docs_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docs Per Day"
+          },
+          "gb_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gb Per Day"
+          },
+          "avg_doc_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Doc Bytes"
+          },
+          "peak_docs_per_second": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Docs Per Second"
+          },
+          "total_docs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Docs"
+          },
+          "total_gb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Gb"
+          },
+          "retention_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Retention Days",
+            "default": 30
+          },
+          "hot_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hot Days"
+          },
+          "growth_pct": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Growth Pct",
+            "default": 20
+          },
+          "searches_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searches Per Minute"
+          },
+          "query_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "full_text",
+                "filters",
+                "aggregations",
+                "sorting",
+                "knn",
+                "exports"
+              ]
+            },
+            "type": "array",
+            "title": "Query Types"
+          },
+          "latency": {
+            "type": "string",
+            "enum": [
+              "interactive",
+              "batch"
+            ],
+            "title": "Latency",
+            "default": "interactive"
+          }
+        },
+        "type": "object",
+        "title": "Dataset"
+      },
+      "DatasetOverrides": {
+        "properties": {
+          "index_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "logsdb",
+                  "time_series"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Mode"
+          },
+          "primaries": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 128.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primaries"
+          },
+          "replicas": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replicas"
+          },
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "hot_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hot Days"
+          },
+          "dynamic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "strict",
+                  "true",
+                  "false"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dynamic"
+          }
+        },
+        "type": "object",
+        "title": "DatasetOverrides",
+        "description": "What the DBA changed for one dataset; anything left empty follows the recommendation."
       },
       "DirectoryIn": {
         "properties": {
@@ -5661,6 +6955,129 @@
         ],
         "title": "FieldOut"
       },
+      "FieldSpec": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_@][A-Za-z0-9_@.\\-]{0,199}$",
+            "title": "Path"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "keyword",
+              "text",
+              "match_only_text",
+              "wildcard",
+              "long",
+              "integer",
+              "double",
+              "float",
+              "scaled_float",
+              "boolean",
+              "date",
+              "ip",
+              "geo_point",
+              "object",
+              "nested",
+              "flattened",
+              "dense_vector"
+            ],
+            "title": "Type",
+            "default": "keyword"
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "filter",
+              "search",
+              "both",
+              "display"
+            ],
+            "title": "Use",
+            "default": "filter"
+          },
+          "dimension": {
+            "type": "boolean",
+            "title": "Dimension",
+            "default": false
+          },
+          "dims": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4096.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dims"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "FieldSpec"
+      },
+      "FitOut": {
+        "properties": {
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "good",
+              "tight",
+              "full"
+            ],
+            "title": "Level"
+          },
+          "disk_needed_gb": {
+            "type": "number",
+            "title": "Disk Needed Gb"
+          },
+          "free_disk_gb": {
+            "type": "number",
+            "title": "Free Disk Gb"
+          },
+          "shards_needed": {
+            "type": "integer",
+            "title": "Shards Needed"
+          },
+          "shard_headroom": {
+            "type": "integer",
+            "title": "Shard Headroom"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id",
+          "cluster",
+          "level",
+          "disk_needed_gb",
+          "free_disk_gb",
+          "shards_needed",
+          "shard_headroom",
+          "reasons"
+        ],
+        "title": "FitOut"
+      },
       "GroupOut": {
         "properties": {
           "dn": {
@@ -5678,6 +7095,38 @@
           "name"
         ],
         "title": "GroupOut"
+      },
+      "GuideSection": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Text"
+          },
+          "code": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text",
+          "code"
+        ],
+        "title": "GuideSection"
       },
       "HTTPValidationError": {
         "properties": {
@@ -5980,6 +7429,56 @@
         ],
         "title": "IndexOut"
       },
+      "InferIn": {
+        "properties": {
+          "sample": {
+            "type": "string",
+            "maxLength": 100000,
+            "minLength": 2,
+            "title": "Sample"
+          },
+          "use_case": {
+            "type": "string",
+            "enum": [
+              "logs",
+              "metrics",
+              "traces",
+              "events",
+              "search",
+              "entity",
+              "vector"
+            ],
+            "title": "Use Case",
+            "default": "logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sample"
+        ],
+        "title": "InferIn"
+      },
+      "InferOut": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSpec"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "avg_doc_bytes": {
+            "type": "integer",
+            "title": "Avg Doc Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "avg_doc_bytes"
+        ],
+        "title": "InferOut"
+      },
       "LoginRequest": {
         "properties": {
           "username": {
@@ -6107,6 +7606,55 @@
           "source"
         ],
         "title": "MemberOut"
+      },
+      "NewKey": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "encoded": {
+            "type": "string",
+            "title": "Encoded"
+          },
+          "expiration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "encoded",
+          "expiration"
+        ],
+        "title": "NewKey"
       },
       "NodeOut": {
         "properties": {
@@ -6325,6 +7873,33 @@
         ],
         "title": "ObjectOut"
       },
+      "Overrides": {
+        "properties": {
+          "datasets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DatasetOverrides"
+            },
+            "type": "object",
+            "title": "Datasets"
+          },
+          "key_expiration_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Key Expiration Days",
+            "default": 365
+          },
+          "template_priority": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 101.0,
+            "title": "Template Priority",
+            "default": 500
+          }
+        },
+        "type": "object",
+        "title": "Overrides"
+      },
       "OwnerIn": {
         "properties": {
           "project_id": {
@@ -6400,6 +7975,116 @@
           "owner_detail"
         ],
         "title": "OwnerOut"
+      },
+      "PlanOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "dry_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dry Run At"
+          },
+          "conflicts": {
+            "type": "integer",
+            "title": "Conflicts"
+          },
+          "changes": {
+            "type": "integer",
+            "title": "Changes"
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At"
+          },
+          "applied_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied By"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cluster_id",
+          "cluster",
+          "status",
+          "created_at",
+          "dry_run_at",
+          "conflicts",
+          "changes",
+          "applied_at",
+          "applied_by",
+          "verified_at",
+          "warnings",
+          "steps"
+        ],
+        "title": "PlanOut"
       },
       "PortalIdentity": {
         "properties": {
@@ -6964,6 +8649,631 @@
         ],
         "title": "ProjectOut"
       },
+      "ProjectSpec": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 63,
+            "title": "Slug",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Name",
+            "default": ""
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/RequestContact"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Contacts"
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Criticality",
+            "default": "medium"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "title": "Classification",
+            "default": "internal"
+          },
+          "personal_data": {
+            "type": "boolean",
+            "title": "Personal Data",
+            "default": false
+          },
+          "directory_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Directory Groups"
+          }
+        },
+        "type": "object",
+        "title": "ProjectSpec"
+      },
+      "RecommendationIn": {
+        "properties": {
+          "cluster_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cluster Id"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Overrides"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "RecommendationIn"
+      },
+      "RecommendationOut": {
+        "properties": {
+          "cluster_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "synthetic_source": {
+            "type": "boolean",
+            "title": "Synthetic Source"
+          },
+          "disk_gb": {
+            "type": "number",
+            "title": "Disk Gb"
+          },
+          "shards": {
+            "type": "integer",
+            "title": "Shards"
+          },
+          "setups": {
+            "items": {
+              "$ref": "#/components/schemas/SetupOut"
+            },
+            "type": "array",
+            "title": "Setups"
+          },
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/FitOut"
+            },
+            "type": "array",
+            "title": "Fits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id",
+          "cluster",
+          "version",
+          "license",
+          "synthetic_source",
+          "disk_gb",
+          "shards",
+          "setups",
+          "fits"
+        ],
+        "title": "RecommendationOut"
+      },
+      "RequestContact": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "technical",
+              "on_call",
+              "other"
+            ],
+            "title": "Role",
+            "default": "technical"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Name",
+            "default": ""
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "title": "RequestContact"
+      },
+      "RequestForm": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectSpec"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/Dataset"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Datasets"
+          },
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "RequestForm"
+      },
+      "RequestIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "form": {
+            "$ref": "#/components/schemas/RequestForm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "form"
+        ],
+        "title": "RequestIn"
+      },
+      "RequestOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "in_review",
+              "changes_requested",
+              "approved",
+              "provisioning",
+              "active",
+              "rejected",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "project_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Slug"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          },
+          "target_cluster": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Cluster"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "form": {
+            "$ref": "#/components/schemas/RequestForm"
+          },
+          "overrides": {
+            "$ref": "#/components/schemas/Overrides"
+          },
+          "target_cluster_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Cluster Id"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "type": "array",
+            "title": "Activity"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "title",
+          "project_slug",
+          "project_id",
+          "requested_by",
+          "datasets",
+          "target_cluster",
+          "created_at",
+          "updated_at",
+          "submitted_at",
+          "form",
+          "overrides",
+          "target_cluster_id",
+          "decided_at",
+          "decided_by",
+          "missing",
+          "activity",
+          "can_edit",
+          "plan"
+        ],
+        "title": "RequestOut"
+      },
+      "RequestSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "in_review",
+              "changes_requested",
+              "approved",
+              "provisioning",
+              "active",
+              "rejected",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "project_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Slug"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          },
+          "target_cluster": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Cluster"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "title",
+          "project_slug",
+          "project_id",
+          "requested_by",
+          "datasets",
+          "target_cluster",
+          "created_at",
+          "updated_at",
+          "submitted_at"
+        ],
+        "title": "RequestSummary"
+      },
       "RoleMapping": {
         "properties": {
           "group": {
@@ -7314,6 +9624,39 @@
         ],
         "title": "SamplesOut"
       },
+      "ScriptIn": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "devtools",
+              "curl"
+            ],
+            "title": "Format",
+            "default": "devtools"
+          }
+        },
+        "type": "object",
+        "title": "ScriptIn"
+      },
+      "ScriptOut": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content"
+        ],
+        "title": "ScriptOut"
+      },
       "SessionOut": {
         "properties": {
           "user": {
@@ -7330,6 +9673,237 @@
           "csrf_token"
         ],
         "title": "SessionOut"
+      },
+      "SetupOut": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "first_index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Index"
+          },
+          "template": {
+            "type": "string",
+            "title": "Template"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "index_mode": {
+            "type": "string",
+            "title": "Index Mode"
+          },
+          "dynamic": {
+            "type": "string",
+            "title": "Dynamic"
+          },
+          "mapping": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mapping"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "lifecycle_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Policy"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          },
+          "pipeline_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline Name"
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline"
+          },
+          "sizing": {
+            "$ref": "#/components/schemas/SizingOut"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "kind",
+          "name",
+          "first_index",
+          "template",
+          "patterns",
+          "index_mode",
+          "dynamic",
+          "mapping",
+          "settings",
+          "lifecycle_policy",
+          "lifecycle",
+          "pipeline_name",
+          "pipeline",
+          "sizing",
+          "notes"
+        ],
+        "title": "SetupOut"
+      },
+      "SizingOut": {
+        "properties": {
+          "raw_gb_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Gb Per Day"
+          },
+          "primary_gb_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Gb Per Day"
+          },
+          "storage_factor": {
+            "type": "number",
+            "title": "Storage Factor"
+          },
+          "primary_gb": {
+            "type": "number",
+            "title": "Primary Gb"
+          },
+          "total_gb": {
+            "type": "number",
+            "title": "Total Gb"
+          },
+          "disk_gb": {
+            "type": "number",
+            "title": "Disk Gb"
+          },
+          "primaries": {
+            "type": "integer",
+            "title": "Primaries"
+          },
+          "replicas": {
+            "type": "integer",
+            "title": "Replicas"
+          },
+          "rollover_max_age": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover Max Age"
+          },
+          "rollover_max_primary_size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover Max Primary Size"
+          },
+          "shards": {
+            "type": "integer",
+            "title": "Shards"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw_gb_per_day",
+          "primary_gb_per_day",
+          "storage_factor",
+          "primary_gb",
+          "total_gb",
+          "disk_gb",
+          "primaries",
+          "replicas",
+          "rollover_max_age",
+          "rollover_max_primary_size",
+          "shards",
+          "notes"
+        ],
+        "title": "SizingOut"
       },
       "Step": {
         "properties": {
@@ -7359,6 +9933,146 @@
           "ok"
         ],
         "title": "Step"
+      },
+      "StepOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "warning": {
+            "type": "boolean",
+            "title": "Warning"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "current": {
+            "title": "Current"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Detail"
+          },
+          "verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified"
+          },
+          "verify_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "name",
+          "method",
+          "path",
+          "title",
+          "body",
+          "action",
+          "reason",
+          "warning",
+          "changed",
+          "current",
+          "result",
+          "result_detail",
+          "verified",
+          "verify_detail"
+        ],
+        "title": "StepOut"
       },
       "SuggestionOut": {
         "properties": {
@@ -7789,6 +10503,38 @@
           "steps"
         ],
         "title": "TestOut"
+      },
+      "TransitionIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "submit",
+              "start_review",
+              "request_changes",
+              "reject",
+              "cancel"
+            ],
+            "title": "Action"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "TransitionIn"
       },
       "UnownedFamily": {
         "properties": {

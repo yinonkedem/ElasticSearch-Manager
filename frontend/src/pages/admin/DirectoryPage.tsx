@@ -47,7 +47,7 @@ export function GroupSelect({ value, onChange, mode, placeholder }: {
     queryKey: ['directory-groups', text],
     enabled: text.length >= 2,
     retry: false,
-    queryFn: async () => unwrap(await api.GET('/api/admin/directory/groups', { params: { query: { q: text } } })),
+    queryFn: async () => unwrap(await api.GET('/api/directory/groups', { params: { query: { q: text } } })),
   })
   const options = (groups.data ?? []).map((g) => ({ value: g.name, label: <span>{g.name} <Typography.Text type="secondary" style={{ fontSize: 12 }}>{g.dn}</Typography.Text></span> }))
   if (!mode && text && !options.some((o) => o.value === text)) options.unshift({ value: text, label: <span>{text}</span> })

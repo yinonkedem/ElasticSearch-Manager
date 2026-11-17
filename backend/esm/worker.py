@@ -15,6 +15,7 @@ from esm.db.session import create_engine, create_sessionmaker
 from esm.housekeeping import run_housekeeping
 from esm.ingest.ingestor import Ingestor
 from esm.logs import configure_logging
+from esm.onboarding.service import verify_pending
 from esm.telemetry.config import TelemetrySink
 
 log = structlog.get_logger("esm.worker")
@@ -24,6 +25,9 @@ HEARTBEAT_SECONDS = 30
 STANDBY_RETRY_SECONDS = 15
 HOUSEKEEPING_FIRST_DELAY_SECONDS = 600
 HOUSEKEEPING_INTERVAL_SECONDS = 86_400
+# Requests whose plan was applied or exported as a script: checked until everything is on the cluster.
+VERIFY_FIRST_DELAY_SECONDS = 60
+VERIFY_INTERVAL_SECONDS = 300
 
 
 async def run_worker(settings: Settings) -> None:
@@ -64,6 +68,7 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
         scheduler = Scheduler(sessionmaker, settings, Ingestor(sessionmaker, telemetry))
         collecting = asyncio.create_task(scheduler.run(stop), name="scheduler")
         cleaning = asyncio.create_task(_housekeeping_loop(sessionmaker, settings, stop), name="housekeeping")
+        verifying = asyncio.create_task(_verification_loop(sessionmaker, settings, stop), name="verification")
         try:
             while not stop.is_set() and not collecting.done():
                 await conn.execute(text("SELECT 1"))  # keeps the lock's session alive and checks it
@@ -73,7 +78,8 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
         finally:
             collecting.cancel()
             cleaning.cancel()
-            await asyncio.gather(collecting, cleaning, return_exceptions=True)
+            verifying.cancel()
+            await asyncio.gather(collecting, cleaning, verifying, return_exceptions=True)
             await telemetry.aclose()
             await engine.dispose()
 
@@ -88,6 +94,19 @@ async def _housekeeping_loop(
         except Exception:
             log.exception("housekeeping.failed")
         await _sleep(stop, HOUSEKEEPING_INTERVAL_SECONDS)
+
+
+async def _verification_loop(
+    sessionmaker: async_sessionmaker[AsyncSession], settings: Settings, stop: asyncio.Event
+) -> None:
+    await _sleep(stop, VERIFY_FIRST_DELAY_SECONDS)
+    while not stop.is_set():
+        try:
+            if done := await verify_pending(sessionmaker, settings):
+                log.info("onboarding.verified", requests=done)
+        except Exception:
+            log.exception("onboarding.verify_loop_failed")
+        await _sleep(stop, VERIFY_INTERVAL_SECONDS)
 
 
 def _touch(path: Path) -> None:

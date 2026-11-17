@@ -156,6 +156,11 @@ Two extras are optional, and off until you enable them (`es-setup/README.md`, se
   can then look at a few documents of an index, with an account that may read it, entered each time or saved
   per cluster. Documents are never stored, and every view is recorded in the portal audit log.
 
+**Requests from teams** need no setup. Anyone with the developer role can ask for Elasticsearch in this
+portal, so map a broad AD group (for example all developers) to developer. To set up an approved request, an
+admin enters an admin account for that one apply (never stored), or downloads the plan as a script and runs it;
+either way the portal then checks the cluster with its read-only account (`es-setup/README.md`, section 5).
+
 If your internal CA certificates are older and **Test connection** reports a strict-check problem (for
 example "Missing Authority Key Identifier"), choose certificate checking **Relaxed**. To trust your
 organization's CA for every cluster at once, set the Helm value `caBundle.pem` instead of uploading the CA per

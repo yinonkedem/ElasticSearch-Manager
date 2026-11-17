@@ -14,30 +14,43 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Avatar, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
+import { Avatar, Badge, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
 import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
+import { useRequestCounts } from '../pages/requests/counts'
 import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
 
 const { Header, Sider, Content } = Layout
 
 type MenuItem = Required<MenuProps>['items'][number]
 
-function menuItems(isAdmin: boolean, seesEverything: boolean): MenuItem[] {
+/** "Requests", with how many wait for this user: to review (admins), or sent back for changes (requesters). */
+function requestsLabel(waiting: number) {
+  return waiting > 0 ? (
+    <Space size={6}>
+      Requests
+      <Badge count={waiting} size="small" title={`${waiting} waiting for you`} />
+    </Space>
+  ) : (
+    'Requests'
+  )
+}
+
+function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): MenuItem[] {
   if (!seesEverything) {
-    // Developers: their own projects (and, from M5 on, their requests).
+    // Developers: their own projects and requests.
     return [
       { key: '/', icon: <TeamOutlined />, label: 'My projects' },
-      { key: '/requests', icon: <FormOutlined />, label: 'Requests' },
+      { key: '/requests', icon: <FormOutlined />, label: requestsLabel(waiting) },
     ]
   }
   const items: MenuItem[] = [
     { key: '/', icon: <DashboardOutlined />, label: 'Fleet' },
     { key: '/catalog', icon: <DatabaseOutlined />, label: 'Data catalog' },
     { key: '/projects', icon: <TeamOutlined />, label: 'Projects' },
-    { key: '/requests', icon: <FormOutlined />, label: 'Requests' },
+    { key: '/requests', icon: <FormOutlined />, label: requestsLabel(waiting) },
     { key: '/activity', icon: <HistoryOutlined />, label: 'Activity' },
     { key: '/advisor', icon: <BulbOutlined />, label: 'Advisor' },
     { key: '/reports', icon: <BarChartOutlined />, label: 'Reports' },
@@ -73,6 +86,8 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const isAdmin = hasRole('admin')
   const portal = usePortal().data
+  const counts = useRequestCounts().data
+  const waiting = (isAdmin ? (counts?.to_review ?? 0) : 0) + (counts?.waiting_on_me ?? 0)
 
   useEffect(() => {
     document.title = portal?.name ? `ES Manager · ${portal.name}` : 'ES Manager'
@@ -94,7 +109,7 @@ export function AppLayout() {
         </div>
         <Menu
           mode="inline"
-          items={menuItems(isAdmin, hasRole('viewer'))}
+          items={menuItems(isAdmin, hasRole('viewer'), waiting)}
           selectedKeys={[selectedKey(location.pathname)]}
           defaultOpenKeys={location.pathname.startsWith('/admin') ? ['admin'] : []}
           onClick={({ key }) => navigate(key)}

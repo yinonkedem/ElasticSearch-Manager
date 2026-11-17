@@ -22,6 +22,9 @@ const EnvironmentsPage = lazy(() =>
 const TelemetryPage = lazy(() => import('./pages/admin/TelemetryPage').then((m) => ({ default: m.TelemetryPage })))
 const UsersPage = lazy(() => import('./pages/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
 const DirectoryPage = lazy(() => import('./pages/admin/DirectoryPage').then((m) => ({ default: m.DirectoryPage })))
+const RequestsPage = lazy(() => import('./pages/requests/RequestsPage').then((m) => ({ default: m.RequestsPage })))
+const RequestPage = lazy(() => import('./pages/requests/RequestPage').then((m) => ({ default: m.RequestPage })))
+const RequestWizard = lazy(() => import('./pages/requests/RequestWizard').then((m) => ({ default: m.RequestWizard })))
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -61,16 +64,18 @@ export const routes: RouteObject[] = [
         ),
       },
       { path: 'projects/:projectId', element: <ProjectPage /> },
+      // Everyone sees the requests they may see (the API decides); developers and admins may ask.
+      { path: 'requests', element: <RequestsPage /> },
       {
-        path: 'requests',
+        path: 'requests/new',
         element: (
-          <PlaceholderPage
-            title="Requests"
-            milestone="M5"
-            description="The onboarding wizard for new teams, sizing and best-practice recommendations, DBA review, and generated provisioning plans."
-          />
+          <RequireRole role="developer">
+            <RequestWizard />
+          </RequireRole>
         ),
       },
+      { path: 'requests/:requestId', element: <RequestPage /> },
+      { path: 'requests/:requestId/edit', element: <RequestWizard /> },
       {
         path: 'activity',
         element: (

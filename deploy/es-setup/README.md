@@ -105,7 +105,35 @@ field-level security, for example `"field_security": { "grant": ["*"], "except":
 The portal also hides values of fields named like passwords, tokens or card numbers (add names with the Helm
 value `config.sampleRedact`).
 
-## 5. Network and TLS
+## 5. Setting up approved requests
+
+ES Manager never changes a cluster with its own `esm-monitor` account: that account only reads, for the dry run
+and for checking what was set up. To apply a plan, an admin enters an account for that one apply; the portal
+does not keep it. The account needs:
+
+| For | Privileges |
+|---|---|
+| Lifecycle policies | cluster `manage_ilm` |
+| Ingest pipelines (only when a team's time field is not `@timestamp`) | cluster `manage_pipeline` |
+| Component and index templates | cluster `manage_index_templates` |
+| Roles and role mappings | cluster `manage_security` |
+| API keys | cluster `manage_own_api_key` (or `manage_api_key`), and every privilege the keys grant |
+| Data streams and indices | index `create_index` (data streams), `manage` (an index with its alias) on the new names |
+
+`manage_security` can grant anything, so in practice this is a DBA's own admin account (with basic
+authentication: an API key cannot create API keys that have privileges). ES Manager checks the account with
+`_has_privileges` and lists what is missing before changing anything.
+
+When you prefer not to enter such an account in the portal, download the plan as a Kibana Dev Tools or bash
+(curl) script on the request's **Setup** tab and run it yourself. The script can be run again: existing data
+streams and indices are skipped, and API keys are created only when you answer yes. Within 5 minutes the portal
+sees the objects (with its read-only account) and marks the request set up.
+
+Every object ES Manager creates carries `_meta: {managed_by: esm, project, request_id}` (roles and keys:
+`metadata`), so the portal knows its owner. The dry run reports a conflict, and the apply stops, when an object
+with the same name exists that ES Manager does not manage for that project.
+
+## 6. Network and TLS
 
 - The ES Manager worker connects to each cluster's HTTP port (usually 9200) on the nodes you list.
   List two or more nodes per cluster; ES Manager fails over between them.

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from esm.api.deps import AdminUser, AppSettings, DbSession, client_ip
+from esm.api.deps import AdminUser, AppSettings, DbSession, RequesterUser, client_ip
 from esm.auth import directory, directory_config
 from esm.auth.directory import DirectoryError, DirectorySettings
 from esm.clusters import secret_box
@@ -17,6 +17,8 @@ from esm.db.models import Project
 from esm.portal_audit import record
 
 router = APIRouter(prefix="/api/admin/directory", tags=["admin"])
+# For everyone who may file a request: searching AD groups (read-only).
+public_router = APIRouter(prefix="/api/directory", tags=["directory"])
 
 
 class DirectoryIn(DirectorySettings):
@@ -209,6 +211,18 @@ async def search_groups(
     db: DbSession, _: AdminUser, settings: AppSettings, q: str = Query(min_length=2, max_length=100)
 ) -> list[GroupOut]:
     """Groups whose name contains q, to pick them for roles and projects."""
+    return await _search_groups(db, settings, q)
+
+
+@public_router.get("/groups")
+async def search_groups_for_requests(
+    db: DbSession, _: RequesterUser, settings: AppSettings, q: str = Query(min_length=2, max_length=100)
+) -> list[GroupOut]:
+    """The same search for teams filling in a request (group names are visible to every domain user)."""
+    return await _search_groups(db, settings, q)
+
+
+async def _search_groups(db: DbSession, settings: Settings, q: str) -> list[GroupOut]:
     config, _encrypted = await directory_config.load(db)
     if not config.urls:
         raise HTTPException(status.HTTP_409_CONFLICT, "Set up the directory first")

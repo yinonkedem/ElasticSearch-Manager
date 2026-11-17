@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from esm.auth.rbac import ADMIN, VIEWER, has_any_role
+from esm.auth.rbac import ADMIN, DEVELOPER, VIEWER, has_any_role
 from esm.auth.sessions import CSRF_HEADER, SESSION_COOKIE, resolve_session
 from esm.config import Settings
 from esm.db.models import User, UserSession
@@ -57,6 +57,8 @@ def require_roles(*roles: str) -> Callable[..., Awaitable[User]]:
 AnyUser = Annotated[User, Depends(require_roles())]
 ViewerUser = Annotated[User, Depends(require_roles(VIEWER))]
 AdminUser = Annotated[User, Depends(require_roles(ADMIN))]
+# Developers and admins: may ask for Elasticsearch resources (viewers only look).
+RequesterUser = Annotated[User, Depends(require_roles(DEVELOPER))]
 
 
 def client_ip(request: Request) -> str | None:

@@ -1,0 +1,180 @@
+"""The usage guide a team gets with its setup: where to write, which credentials, and good practice."""
+
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+from esm.onboarding.form import RequestForm
+from esm.onboarding.recommend import DatasetSetup
+
+BULK_MB = "5 to 15 MB"
+
+
+@dataclass
+class Section:
+    title: str
+    text: list[str] = field(default_factory=list)
+    code: list[dict[str, str]] = field(default_factory=list)  # {label, language, text}
+
+
+def _example(sample: str | None, timestamp_field: str) -> dict[str, Any]:
+    try:
+        value = json.loads(sample) if sample else None
+    except ValueError:
+        value = None
+    if isinstance(value, dict):
+        return value
+    return {timestamp_field: "2026-11-17T10:00:00.000Z", "message": "..."}
+
+
+def build(
+    form: RequestForm,
+    setups: list[DatasetSetup],
+    *,
+    number: str,
+    cluster: str,
+    url: str | None,
+    keys: list[str],
+    groups: list[str],
+) -> list[Section]:
+    project = form.project.slug
+    endpoint = url or "https://<elasticsearch>:9200"
+    datasets = {d.name: d for d in form.datasets}
+    out: list[Section] = []
+
+    setup = Section("Your setup", [f"Request {number}, on the cluster {cluster} ({endpoint})."])
+    for s in setups:
+        retention = datasets[s.dataset].retention_days if s.dataset in datasets else None
+        if s.kind == "data_stream":
+            setup.text.append(
+                f"{s.dataset}: write to and read from the data stream {s.name} ({s.index_mode} mode). "
+                f"It rolls over by itself and keeps data about {retention} days after each rollover."
+            )
+        else:
+            setup.text.append(
+                f"{s.dataset}: use the alias {s.name} (now the index {s.first_index}) for every read and "
+                "write, never the index name: the DBA team can then reindex without changing your code."
+            )
+    out.append(setup)
+
+    access = Section("Credentials")
+    for key in keys:
+        role = "write" if key.endswith("-writer") else "read"
+        access.text.append(
+            f"API key {key}: lets your application {role}. The DBA team gives it to you once, through a safe "
+            "channel: keep it in your secret store, never in code or tickets. Ask for a new key before "
+            "it expires."
+        )
+    if groups:
+        access.text.append(
+            "People in these AD groups can read the data with their own accounts (Kibana included): "
+            + ", ".join(groups)
+            + "."
+        )
+    if not access.text:
+        access.text.append("No credentials were requested: ask the DBA team when you need them.")
+    access.code.append(
+        {
+            "label": "Every request carries the key, and names your application",
+            "language": "http",
+            "text": "Authorization: ApiKey <encoded key>\nX-Opaque-Id: <your application name>",
+        }
+    )
+    out.append(access)
+
+    for s in setups:
+        dataset = datasets.get(s.dataset)
+        if dataset is None:
+            continue
+        doc = _example(dataset.sample, dataset.timestamp_field)
+        if s.kind == "data_stream":
+            action: dict[str, Any] = {"create": {}}
+            writing = Section(
+                f"Writing {s.dataset}",
+                [
+                    "Send documents in _bulk requests of about "
+                    f"{BULK_MB} (often 1,000 to 5,000 documents), from a few parallel workers at most.",
+                    "A data stream takes new documents only: use the create action, without an _id "
+                    "(Elasticsearch makes one; your own _id makes writes slower).",
+                    f"Every document needs {dataset.timestamp_field} as an ISO 8601 time with its time zone "
+                    "(or epoch milliseconds).",
+                ],
+            )
+        else:
+            action = {"index": {"_id": "<your id>"}}
+            writing = Section(
+                f"Writing {s.dataset}",
+                [
+                    f"Send documents in _bulk requests of about {BULK_MB}. Use your own _id, so that writing "
+                    "the same document again replaces it instead of adding a copy.",
+                    "To change part of a document use the update action; to remove one, delete by _id.",
+                ],
+            )
+        writing.text += [
+            "When Elasticsearch answers 429 (too many requests), wait and retry the rejected documents with "
+            "growing pauses (1, 2, 4... seconds). Check the errors flag of every _bulk response: a 200 can "
+            "still hold failed documents.",
+            "Never add refresh=true or refresh=wait_for: new documents become searchable within seconds.",
+        ]
+        bulk = json.dumps(action) + "\n" + json.dumps(doc, ensure_ascii=False) + "\n"
+        writing.code.append(
+            {"label": "bulk.ndjson (one action line, then the document)", "language": "json", "text": bulk}
+        )
+        writing.code.append(
+            {
+                "label": "Send it",
+                "language": "bash",
+                "text": (
+                    'curl --cacert ca.crt -H "Authorization: ApiKey $ES_API_KEY" '
+                    f'-H "X-Opaque-Id: {project}-app" \\\n'
+                    f'  -H "Content-Type: application/x-ndjson" -X POST "{endpoint}/{s.name}/_bulk" '
+                    "--data-binary @bulk.ndjson"
+                ),
+            }
+        )
+        out.append(writing)
+
+    searching = Section(
+        "Searching",
+        [
+            "Filter every search on a time range: Elasticsearch then skips whole indices.",
+            "Use filter clauses (term, range) for exact matches: they are cached and need no scoring.",
+            "Ask only for the fields you need (_source includes or fields), and keep size small.",
+            "To read many results, use a point in time with search_after, not from beyond 10,000.",
+            "Avoid wildcard queries that start with * and scripts in queries: they read every value.",
+        ],
+    )
+    first = setups[0] if setups else None
+    if first is not None:
+        dataset = datasets.get(first.dataset)
+        time_field = (
+            "@timestamp"
+            if first.kind == "data_stream"
+            else (dataset.timestamp_field if dataset else "@timestamp")
+        )
+        query = {
+            "size": 20,
+            "query": {"bool": {"filter": [{"range": {time_field: {"gte": "now-1h"}}}]}},
+            "sort": [{time_field: "desc"}],
+        }
+        searching.code.append(
+            {"label": f"GET {first.name}/_search", "language": "json", "text": json.dumps(query, indent=2)}
+        )
+    out.append(searching)
+
+    out.append(
+        Section(
+            "Changes",
+            [
+                "Fields your request did not list are "
+                + {
+                    "strict": "rejected, with the whole document.",
+                    "true": "added as they come (text as keyword), up to the field limit.",
+                    "false": "kept in the document but not searchable.",
+                }.get(first.dynamic if first else "false", "kept but not searchable."),
+                "For new fields, datasets, more retention or more keys, open a new request in ES Manager "
+                f"and mention {number}.",
+            ],
+        )
+    )
+    return out

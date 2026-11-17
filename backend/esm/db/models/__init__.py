@@ -15,6 +15,7 @@ from esm.db.models.es import (
 from esm.db.models.inventory import ChangeEvent, Cluster, ClusterState, Collector, Environment
 from esm.db.models.portal import AppSetting, PortalAudit
 from esm.db.models.projects import FamilyAssignment, OwnershipRule, Project, ProjectMember
+from esm.db.models.requests import OnboardingRequest, ProvisioningPlan, RequestActivity
 
 __all__ = [
     "AppSetting",
@@ -33,10 +34,13 @@ __all__ = [
     "FamilyMappingVersion",
     "MappingBlob",
     "MappingField",
+    "OnboardingRequest",
     "OwnershipRule",
     "PortalAudit",
     "Project",
     "ProjectMember",
+    "ProvisioningPlan",
+    "RequestActivity",
     "User",
     "UserSession",
 ]
