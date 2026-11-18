@@ -6,6 +6,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 
 import { api, type ClusterDetail, unwrap } from '../../api/client'
 import { ActivityTable } from '../../components/ActivityTable'
+import { FindingsTable } from '../../components/Findings'
 import { DiskMeter, HeapMeter } from '../../components/Meter'
 import { CollectionTag, HealthTag } from '../../components/StatusTags'
 import { ChartCard, type RangeName, RangeSelect, type SeriesResponse } from '../../components/TimeSeriesChart'
@@ -240,6 +241,11 @@ export function ClusterPage() {
         destroyOnHidden
         items={[
           { key: 'overview', label: 'Overview', children: <Overview cluster={cluster} /> },
+          {
+            key: 'findings',
+            label: 'Advisor',
+            children: <FindingsTable filters={{ status: 'active', cluster_id: clusterId }} showCluster={false} />,
+          },
           { key: 'nodes', label: 'Nodes', children: <NodesTab clusterId={clusterId} /> },
           { key: 'indices', label: 'Indices', children: <IndicesTab clusterId={clusterId} /> },
           { key: 'streams', label: 'Data streams', children: <DataStreamsTab clusterId={clusterId} /> },

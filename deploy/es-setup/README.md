@@ -53,6 +53,7 @@ The **Test connection** button in ES Manager shows exactly which features your a
 | Ingest pipelines | cluster `read_pipeline` |
 | Users, roles, role mappings, API keys | cluster `read_security` |
 | Field usage (which fields searches use) | indices `*`: `monitor` (included above) |
+| Exact document counts of indices with nested fields (optional) | indices `*`: `read`, **not** granted on purpose: without it the counts include nested documents |
 
 None of these can change data, mappings or settings. ES Manager never reads document contents.
 

@@ -557,6 +557,8 @@ def yellow_demo(es: ES) -> None:
     """Planted yellow health: one replica that a single-node cluster can never assign."""
     if not es.exists("/yellow-demo"):
         es.put("/yellow-demo", {"settings": {"number_of_shards": 1, "number_of_replicas": 1}})
+    else:  # planted again if someone "fixed" it
+        es.put("/yellow-demo/_settings", {"index.number_of_replicas": 1})
 
 
 # ---------------------------------------------------------------- activity for the audit trail

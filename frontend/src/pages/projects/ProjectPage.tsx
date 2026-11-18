@@ -40,6 +40,7 @@ import {
 } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { KindTag, ModeTag } from '../../components/CatalogTags'
+import { FindingList } from '../../components/Findings'
 import { ClassificationTag, CriticalityTag } from '../../components/ProjectTags'
 import { SeverityTag } from '../../components/StatusTags'
 import { ChartCard, type RangeName, RangeSelect, type SeriesResponse } from '../../components/TimeSeriesChart'
@@ -376,6 +377,11 @@ export function ProjectPage() {
     queryFn: async (): Promise<ProjectDetail> =>
       unwrap(await api.GET('/api/projects/{project_id}', { params: { path: { project_id: id } } })),
   })
+  const findings = useQuery({
+    queryKey: ['project-findings', id],
+    enabled: Number.isInteger(id),
+    queryFn: async () => unwrap(await api.GET('/api/advisor/projects/{project_id}', { params: { path: { project_id: id } } })),
+  })
   const remove = useMutation({
     mutationFn: async () => unwrap(await api.DELETE('/api/projects/{project_id}', { params: { path: { project_id: id } } })),
     onSuccess: () => {
@@ -425,6 +431,11 @@ export function ProjectPage() {
         )}
       </Flex>
       {p.patterns === 0 && <Alert type="info" showIcon title="This project owns no index pattern yet" description="Add an ownership rule (Rules tab), or assign index patterns from Projects → Unowned index patterns." />}
+      {findings.data && findings.data.length > 0 && (
+        <Card size="small" title={`Advisor: ${findings.data.length} finding(s) about this project's data`}>
+          <FindingList findings={findings.data} />
+        </Card>
+      )}
       <Row gutter={[12, 12]}>
         <Col xs={12} lg={4}><Tile label="Index patterns" value={count(p.patterns)} /></Col>
         <Col xs={12} lg={4}><Tile label="Indices" value={count(p.indices)} /></Col>

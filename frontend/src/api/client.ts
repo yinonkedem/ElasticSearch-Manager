@@ -60,6 +60,13 @@ export type AuditTimeline = Schemas['Timeline']
 export type AuditSource = Schemas['SourceOut']
 export type AuditSources = Schemas['SourcesOut']
 export type ProjectLink = Schemas['ProjectLinkOut']
+export type AdvisorFinding = Schemas['FindingOut']
+export type AdvisorSummary = Schemas['AdvisorSummary']
+export type AdvisorRule = Schemas['AdvisorRuleOut']
+export type CapacityReport = Schemas['CapacityOut']
+export type GrowthReport = Schemas['GrowthOut']
+export type ShowbackReport = Schemas['ShowbackOut']
+export type RequestTimesReport = Schemas['RequestTimesOut']
 
 /** Answer of "Test connection" (admin). */
 export interface ConnectionCheck {

@@ -10,7 +10,9 @@ from esm.api.routers import (
     admin_audit,
     admin_directory,
     admin_inventory,
+    admin_notifications,
     admin_telemetry,
+    advisor,
     audit,
     auth,
     catalog,
@@ -18,6 +20,7 @@ from esm.api.routers import (
     fleet,
     health,
     projects,
+    reports,
     requests,
     system,
     users,
@@ -103,11 +106,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_directory.public_router,
         admin_telemetry.router,
         admin_audit.router,
+        admin_notifications.router,
         fleet.router,
         catalog.router,
         projects.router,
         requests.router,
         audit.router,
+        advisor.router,
+        reports.router,
     ):
         app.include_router(router)
     mount_ui(app, settings.static_dir)

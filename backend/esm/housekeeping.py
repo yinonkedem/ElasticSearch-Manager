@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from esm.config import Settings
 from esm.db.models import (
+    AdvisorFinding,
     ChangeEvent,
     DiskUsageReport,
     EsDataStream,
@@ -46,6 +47,10 @@ async def run_housekeeping(
             ),
             "old_disk_usage_reports": delete(DiskUsageReport).where(
                 DiskUsageReport.requested_at < history_before
+            ),
+            # Resolved findings are history too.
+            "old_findings": delete(AdvisorFinding).where(
+                AdvisorFinding.status == "resolved", AdvisorFinding.resolved_at < history_before
             ),
             "old_portal_audit": delete(PortalAudit).where(
                 PortalAudit.ts < now - timedelta(days=settings.audit_retention_days)

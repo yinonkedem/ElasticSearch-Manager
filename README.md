@@ -23,7 +23,8 @@ Every page shows which environment the portal manages, by name and color.
 | M4 | Projects (teams, contacts, criticality), ownership of index patterns (_meta, rules, assignments), unowned patterns with suggested owners, project pages with credentials and growth, "My projects" for developers; sign-in with Active Directory over LDAPS, AD groups mapped to portal roles and to projects | done |
 | M5 | Onboarding requests: a wizard for teams (fields from an example document, volume, retention, access), sizing and a recommended setup per cluster (data stream or index + alias, logsdb or TSDS, mapping, lifecycle, roles, API keys), DBA review with capacity fit and overrides, a conversation, then a dry run and apply (or a Dev Tools / curl script) and a check of the cluster; a usage guide for the team | done |
 | M6 | Who did what: the clusters' security audit logs (Filebeat module or raw lines) read every minute; requests per user and API key, security and admin changes, refused requests and failed sign-ins; who made each change in the timeline; users and keys linked to projects | done |
-| M7–M8 | Advisor and reports, hardening | next: M7 |
+| M7 | Advisor: about 35 best-practice checks every 15 minutes (shards, lifecycle, mappings, index modes, resilience, security, ownership) with fixes to run in Kibana Dev Tools, findings that open, resolve and reopen, acknowledge and suppress, rules tuned per environment, webhook and email notifications; reports: disk capacity forecast, growth, usage by project, request turnaround, all as CSV | done |
+| M8 | Hardening and v1.0 | next |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -117,6 +118,13 @@ events** the security and admin changes, refused requests and failed sign-ins. R
 ```bash
 cd backend && uv run python -c "import sys; sys.path.insert(0, '../scripts'); import seed_dev; seed_dev.audit_activity(seed_dev.ES('prod-a', seed_dev.CLUSTERS['prod-a']))"
 ```
+
+The **Advisor** checks every cluster every 15 minutes (or **Check now**) and finds the planted problems: the
+field limit of `events-dynamic`, the lifecycle error of `broken-ilm`, the yellow test cluster, `dev-bob` the
+superuser and the `orders-sync` key that never expires on the main portal; `tiny-shards` and the `app-legacy`
+type conflict on the prod portal. **Reports** show the disk forecast, growth, usage by project and request
+turnaround. **Admin → Notifications** sends new findings to a webhook or by email (nothing is sent until it is set
+up).
 
 The sample document viewer is on for the main dev portal (`ESM_SAMPLE_VIEWER=true` in `backend/.env`) and off in
 `make run-prod`, the way you would decide per environment. In an index pattern's **Sample documents** tab, read

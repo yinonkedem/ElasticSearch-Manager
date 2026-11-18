@@ -45,8 +45,11 @@ test('a developer asks, the DBA approves on a cluster with room and dry runs the
   await expect(page.getByLabel('Field name')).toHaveCount(8)
   await page.getByLabel('Documents per day').fill('3000000')
   await shot(page, '1-wizard-data')
+  // Each Next saves first: wait for the step to change before the next click.
   await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page).toHaveURL(/step=2/)
   await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page).toHaveURL(/step=3/)
   await expect(page.getByText('Complete: you can send it to the DBA team.')).toBeVisible()
   await expect(page.getByText(`logs-${slug.replace('-', '_')}.parcels-dev`)).toBeVisible()
   await shot(page, '2-wizard-review')

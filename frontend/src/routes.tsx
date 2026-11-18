@@ -6,7 +6,6 @@ import { AppLayout } from './layout/AppLayout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 
 // Pages with charts and big tables load on first visit, keeping the first page light.
 const ClusterPage = lazy(() => import('./pages/cluster/ClusterPage').then((m) => ({ default: m.ClusterPage })))
@@ -16,6 +15,11 @@ const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage').then((m)
 const ProjectPage = lazy(() => import('./pages/projects/ProjectPage').then((m) => ({ default: m.ProjectPage })))
 const ActivityPage = lazy(() => import('./pages/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
 const AuditPage = lazy(() => import('./pages/admin/AuditPage').then((m) => ({ default: m.AuditPage })))
+const AdvisorPage = lazy(() => import('./pages/advisor/AdvisorPage').then((m) => ({ default: m.AdvisorPage })))
+const ReportsPage = lazy(() => import('./pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })))
+const NotificationsPage = lazy(() =>
+  import('./pages/admin/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+)
 const ClustersPage = lazy(() => import('./pages/admin/ClustersPage').then((m) => ({ default: m.ClustersPage })))
 const EnvironmentsPage = lazy(() =>
   import('./pages/admin/EnvironmentsPage').then((m) => ({ default: m.EnvironmentsPage })),
@@ -88,21 +92,17 @@ export const routes: RouteObject[] = [
       {
         path: 'advisor',
         element: (
-          <PlaceholderPage
-            title="Advisor"
-            milestone="M7"
-            description="Continuous best-practice checks (sharding, lifecycle, mappings, resilience, security) with ready-to-run fixes."
-          />
+          <RequireRole role="viewer">
+            <AdvisorPage />
+          </RequireRole>
         ),
       },
       {
         path: 'reports',
         element: (
-          <PlaceholderPage
-            title="Reports"
-            milestone="M7"
-            description="Capacity forecasts, growth, per-project showback and request turnaround, exportable to CSV."
-          />
+          <RequireRole role="viewer">
+            <ReportsPage />
+          </RequireRole>
         ),
       },
       {
@@ -134,6 +134,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole role="admin">
             <AuditPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/notifications',
+        element: (
+          <RequireRole role="admin">
+            <NotificationsPage />
           </RequireRole>
         ),
       },

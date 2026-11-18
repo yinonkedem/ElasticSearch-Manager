@@ -171,6 +171,11 @@ logging, shipped by Filebeat or Elastic Agent from your Elastic distribution; th
 Filebeat). `es-setup/README.md`, section 7, has the settings, a Filebeat configuration and the roles. Then
 connect the stream in **Admin → Audit logs**; the telemetry store must be set up first.
 
+**Advisor and reports** need no setup: they use what the portal already collects. To be told about new
+findings, set up **Admin → Notifications**: a webhook of your chat server (Mattermost, Rocket.Chat or anything
+that takes `{"text": ...}`) and/or an SMTP relay of this network. Add the portal's own address there so messages
+link back to it. Thresholds and which checks run where are under **Advisor → Rules**.
+
 ## 8. Upgrade
 
 Transfer the new bundle into each environment and run the same `install.sh` command there, with that

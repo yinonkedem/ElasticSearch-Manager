@@ -7,6 +7,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, type FamilyDetail, type IndexInfo, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { ContentTag, KindTag, ModeTag } from '../../components/CatalogTags'
+import { FindingList } from '../../components/Findings'
 import { Meter } from '../../components/Meter'
 import { OwnerTag } from '../../components/ProjectTags'
 import { useProjects } from '../projects/ProjectsPage'
@@ -195,6 +196,12 @@ export function FamilyPage() {
     queryFn: async (): Promise<FamilyDetail> =>
       unwrap(await api.GET('/api/catalog/families/{family_id}', { params: { path: { family_id: id } } })),
   })
+  const findings = useQuery({
+    queryKey: ['family-findings', id],
+    enabled: Number.isInteger(id),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/advisor/families/{family_id}', { params: { path: { family_id: id } } })),
+  })
 
   if (detail.isError) {
     const notFound = detail.error instanceof ApiError && detail.error.status === 404
@@ -235,6 +242,11 @@ export function FamilyPage() {
         </Flex>
         <Owner family={fam} />
       </Flex>
+      {findings.data && findings.data.length > 0 && (
+        <Card size="small" title={`Advisor: ${findings.data.length} finding(s)`}>
+          <FindingList findings={findings.data} />
+        </Card>
+      )}
       <Warnings family={fam} />
       <Row gutter={[12, 12]}>
         <Col xs={24} xl={16}>
