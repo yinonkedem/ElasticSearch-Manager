@@ -57,11 +57,22 @@ async def test_path_traversal_falls_back_to_the_app(client: httpx.AsyncClient) -
     assert "ES Manager" in response.text
 
 
-async def test_security_headers(client: httpx.AsyncClient) -> None:
+async def test_security_headers(client: httpx.AsyncClient, ui_dir: Path) -> None:
     response = await client.get("/")
     assert "default-src 'self'" in response.headers["content-security-policy"]
     assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["cross-origin-opener-policy"] == "same-origin"
+    assert "camera=()" in response.headers["permissions-policy"]
     assert (await client.get("/healthz")).json() == {"status": "ok"}
+    for secure, hsts in ((True, "max-age=31536000"), (False, None)):
+        # Secure cookies: served over HTTPS, so browsers keep to it. Plain HTTP on purpose: no HSTS, which
+        # would lock browsers out.
+        settings = Settings(
+            _env_file=None, static_dir=ui_dir, log_json=False, log_level="WARNING", secure_cookies=secure
+        )
+        transport = httpx.ASGITransport(app=create_app(settings))
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http:
+            assert (await http.get("/")).headers.get("strict-transport-security") == hsts
 
 
 async def test_a_rebuilt_ui_is_served_without_restarting(ui_dir: Path) -> None:

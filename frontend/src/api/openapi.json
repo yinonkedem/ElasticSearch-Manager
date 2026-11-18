@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "0.2.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/auth/login": {

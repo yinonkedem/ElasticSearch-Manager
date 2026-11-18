@@ -6,6 +6,10 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Data catalog:** index patterns, mappings and index types (standard, logsdb, time_series, lookup), with history.
 - **Activity:** every change and every user action, from cluster state and security audit logs.
 - **Onboarding:** a request form for new teams that turns their answers into a best-practice setup.
+- **Advisor and reports:** best-practice checks with fixes, capacity forecasts, usage by project.
+
+Guides: [using it](docs/USER-GUIDE.md), [running it](docs/OPERATIONS.md), [installing it](deploy/airgap/INSTALL.md),
+[preparing the clusters](deploy/es-setup/README.md), [what changed](docs/CHANGELOG.md).
 
 Install one portal in each environment (dev, test, prod...): every environment is its own network, and
 its portal shows its own clusters, live. Each portal runs as one container image (API with the UI, and
@@ -24,7 +28,7 @@ Every page shows which environment the portal manages, by name and color.
 | M5 | Onboarding requests: a wizard for teams (fields from an example document, volume, retention, access), sizing and a recommended setup per cluster (data stream or index + alias, logsdb or TSDS, mapping, lifecycle, roles, API keys), DBA review with capacity fit and overrides, a conversation, then a dry run and apply (or a Dev Tools / curl script) and a check of the cluster; a usage guide for the team | done |
 | M6 | Who did what: the clusters' security audit logs (Filebeat module or raw lines) read every minute; requests per user and API key, security and admin changes, refused requests and failed sign-ins; who made each change in the timeline; users and keys linked to projects | done |
 | M7 | Advisor: about 35 best-practice checks every 15 minutes (shards, lifecycle, mappings, index modes, resilience, security, ownership) with fixes to run in Kibana Dev Tools, findings that open, resolve and reopen, acknowledge and suppress, rules tuned per environment, webhook and email notifications; reports: disk capacity forecast, growth, usage by project, request turnaround, all as CSV | done |
-| M8 | Hardening and v1.0 | next |
+| M8 | Hardening and v1.0: 2 clusters of 10,000 indices stay responsive, v0.2 upgrades to v1.0 with its data, a backup copied off the cluster restores, image hardening, optional outbound network policy, operations guide, user guide, SBOM and scan | done: **v1.0.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -35,9 +39,11 @@ frontend/   React + TypeScript UI (Ant Design), built into the image
 deploy/
   docker/   Dockerfile (one image, non-root, read-only filesystem)
   helm/esm/ Helm chart (Pod Security "restricted" compliant)
-  compose/  local dev stack: PostgreSQL + 4 Elasticsearch clusters + Filebeat
+  compose/  local dev stack: PostgreSQL + 4 Elasticsearch clusters + Filebeat (audit logs) + OpenLDAP
   airgap/   bundle builder, install script, smoke test, INSTALL.md
-scripts/    dev certificates and demo data
+  es-setup/ roles and settings to prepare your clusters
+docs/       user guide, operations guide, release notes (also in the bundle)
+scripts/    dev certificates, demo data, scale check
 ```
 
 ## Local development
@@ -150,7 +156,9 @@ make e2e                  # browser tests against the running portal: no request
 ```bash
 make image                # image for this machine, esm:dev
 make k8s-test             # install the chart into kind with Pod Security "restricted" enforced
-make bundle               # dist/esm-bundle-<version>.tar: linux/amd64 images, chart, helm, SBOM, scan
+make upgrade-test         # v0.2.0 -> this version in kind, then a backup / off-cluster copy / restore drill
+make scale-check          # 2 synthetic clusters of 10,000 indices: collection, advisor and API pages on budget
+make bundle               # dist/esm-bundle-<version>.tar: linux/amd64 images, chart, helm, docs, SBOM, scan
 make airgap-smoke         # run the bundled amd64 image on a network with no internet access
 ```
 

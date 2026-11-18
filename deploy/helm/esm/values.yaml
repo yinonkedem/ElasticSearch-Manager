@@ -130,3 +130,10 @@ networkPolicy:
   enabled: true
   # Who may reach the portal on port 8080. Empty = any pod or node (e.g. your ingress controller).
   apiIngressFrom: []
+  # Where the portal may connect. Empty = anywhere (the default). When you list destinations, DNS and the bundled
+  # PostgreSQL stay allowed; list the clusters (9200), AD (636), and what notifications use (SMTP, the webhook).
+  egressTo: []
+  #  - to: [{ipBlock: {cidr: 10.20.0.0/16}}]      # the Elasticsearch clusters of this network
+  #    ports: [{port: 9200, protocol: TCP}]
+  #  - to: [{ipBlock: {cidr: 10.20.5.10/32}}]     # domain controllers (LDAPS)
+  #    ports: [{port: 636, protocol: TCP}]

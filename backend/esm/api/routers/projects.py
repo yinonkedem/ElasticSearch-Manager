@@ -567,6 +567,9 @@ class UnownedFamily(FamilyOut):
     suggestions: list[SuggestionOut]
 
 
+SAMPLE_MEMBERS = 3
+
+
 @router.get("/ownership/unowned")
 async def unowned(db: DbSession, _: ViewerUser) -> list[UnownedFamily]:
     """Index patterns no project owns, with their most likely owners."""
@@ -595,7 +598,8 @@ async def unowned(db: DbSession, _: ViewerUser) -> list[UnownedFamily]:
     out = []
     for fam, cluster in rows:
         suggestions = ownership.suggest(
-            names=[fam.name, fam.pattern, *members.get((fam.cluster_id, fam.key), [])],
+            # The members of one pattern are named alike: a few of them say what roles may write there.
+            names=[fam.name, fam.pattern, *members.get((fam.cluster_id, fam.key), [])[:SAMPLE_MEMBERS]],
             meta_value=fam.meta_project,
             meta_source=fam.meta_source,
             roles=roles.get(fam.cluster_id, []),

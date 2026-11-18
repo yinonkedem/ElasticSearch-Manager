@@ -34,6 +34,8 @@ from esm.web import mount_ui
 
 # Everything is served from this origin: no CDNs, no external fonts (the portal runs air-gapped).
 # 'unsafe-inline' styles are required by Ant Design's CSS-in-JS.
+# The portal uses no camera, microphone, location or payments: no page (or injected script) may ask for them.
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=()"
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'",
@@ -90,6 +92,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
+        if settings.secure_cookies:  # served over HTTPS (behind the ingress): browsers keep to HTTPS
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if request.url.path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
         return response

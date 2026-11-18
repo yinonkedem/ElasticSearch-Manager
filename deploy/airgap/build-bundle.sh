@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds dist/esm-bundle-<version>.tar: everything needed to install ES Manager inside an air-gapped
 # network that has Docker and Kubernetes (Tanzu) but no internet. Run it on a machine WITH internet.
-#   deploy/airgap/build-bundle.sh 0.2.0          (make bundle)
-#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 0.2.0   # skip the SBOM / vulnerability scan
+#   deploy/airgap/build-bundle.sh 1.0.0          (make bundle)
+#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 1.0.0   # skip the SBOM / vulnerability scan
 set -euo pipefail
 
 VERSION=${1:?usage: build-bundle.sh <version>}
@@ -45,7 +45,7 @@ actual=$(sha256 "$OUT/tools/$helm_tgz" | cut -d' ' -f1)
 echo "==> [4/6] Copying install script, example values and documentation"
 cp "$ROOT/deploy/airgap/install.sh" "$OUT/"
 cp "$ROOT/deploy/airgap/portal.example.yaml" "$OUT/values/"
-cp "$ROOT/deploy/airgap/INSTALL.md" "$OUT/docs/"
+cp "$ROOT/deploy/airgap/INSTALL.md" "$ROOT"/docs/*.md "$OUT/docs/"
 mkdir -p "$OUT/es-setup" && cp "$ROOT"/deploy/es-setup/* "$OUT/es-setup/"
 echo "$VERSION" > "$OUT/VERSION"
 

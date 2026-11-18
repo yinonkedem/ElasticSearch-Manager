@@ -1,0 +1,164 @@
+# Running ES Manager
+
+For the DBA team that runs a portal: what runs, how to upgrade it, back it up, rotate its key, read its logs,
+and what to do when something is wrong. Installing a portal is in INSTALL.md (in the bundle's `docs` folder;
+`deploy/airgap/INSTALL.md` in the repository); using it is in [USER-GUIDE.md](USER-GUIDE.md).
+
+## What runs
+
+One portal per environment (Helm release `esm`, namespace `esm`):
+
+| Pod | Replicas | What it does | Health |
+|---|---|---|---|
+| `esm-api` | 2 | The portal and its REST API (port 8080) | `GET /healthz` (process up), `GET /readyz` (database reachable and at this version's schema) |
+| `esm-worker` | 1 (a 2nd replica would wait as a hot standby) | Collects every cluster, reads audit logs, runs the advisor, verifies setups, daily cleanup | A heartbeat file every 30 s; Kubernetes restarts it when the file is 2 minutes old |
+| `esm-postgresql-0` | 1 | The database, and a sidecar that writes a daily `pg_dump` | `pg_isready` |
+
+Before each pod starts, an init container brings the database schema up to this version (one at a time, under a
+database lock). Only one worker leads at a time (a PostgreSQL advisory lock); a standby takes over within
+seconds.
+
+The worker's schedule:
+
+| Work | Every |
+|---|---|
+| Cluster health / nodes | 30 s / 60 s |
+| Indices and sizes / mappings, settings, aliases, lifecycle | 5 min / 10 min |
+| Templates, policies, pipelines, snapshots / users, roles, API keys | 15 min / 15 min |
+| Audit log streams (who did what) | 1 min |
+| Advisor checks, then notifications | 15 min |
+| Setups waiting to be verified (requests) | 5 min |
+| Cleanup of history past its retention | daily |
+
+## Upgrades
+
+1. Transfer the new bundle and verify it (`sha256sum -c SHA256SUMS`).
+2. **Take a backup** (below) and copy it off the cluster: schema migrations only go forward.
+3. Run `./install.sh` with the same values file, or `helm upgrade` as in INSTALL.md.
+4. Watch the rollout: `kubectl -n esm rollout status deploy/esm-api`. The init containers migrate first; the API
+   reports ready only when the schema matches.
+
+Rolling back: `helm rollback esm` returns to the previous image, but not to the previous schema. If the
+previous version must run again, restore the backup taken in step 2 after the rollback.
+
+Tested: `make upgrade-test` installs v0.2.0 in kind (Pod Security "restricted"), adds data, upgrades to this
+version with `helm upgrade`, checks the data and the new pages, then runs the restore drill below.
+
+## Backups and restore
+
+The sidecar writes `pg_dump` files to its own volume: daily at 02:30 UTC, kept 14 days (`postgresql.backup.*`).
+
+```bash
+# a backup now
+kubectl -n esm exec esm-postgresql-0 -c backup -- sh /scripts/backup.sh now
+kubectl -n esm exec esm-postgresql-0 -c backup -- ls -lh /backups
+
+# copy one off the cluster (the backup volume lives in the same namespace as the database)
+kubectl -n esm cp -c backup esm-postgresql-0:/backups/esm-<timestamp>.dump ./esm-<timestamp>.dump
+```
+
+Copy a backup off the cluster regularly (for example weekly, to your backup storage): a lost namespace or
+storage class takes the backup volume with the database.
+
+To restore (this replaces the current data):
+
+```bash
+kubectl -n esm cp -c backup ./esm-<timestamp>.dump esm-postgresql-0:/backups/esm-restore.dump   # if off-cluster
+kubectl -n esm scale deploy/esm-api deploy/esm-worker --replicas=0
+kubectl -n esm exec esm-postgresql-0 -c backup -- \
+  sh -c 'pg_restore --clean --if-exists -d "$PGDATABASE" /backups/esm-restore.dump'
+kubectl -n esm scale deploy/esm-api --replicas=2
+kubectl -n esm scale deploy/esm-worker --replicas=1
+```
+
+The restored portal needs the same master key (below) to read the stored cluster credentials. With an external
+PostgreSQL (`externalDatabase.url`), use your database team's backups instead; the sidecar is not deployed.
+
+What is not in the database: the history behind the charts, the audit-log counts and the audit events kept
+one by one live in the telemetry store (`esm-*` data streams on the cluster you chose); back that up with your
+usual Elasticsearch snapshots if you need it.
+
+## The master key
+
+Cluster passwords and API keys, the AD bind password, saved sample-viewer accounts, the telemetry account and
+notification secrets are encrypted with the master key (`ESM_MASTER_KEYS` in the `esm-app` Secret, generated
+at install and kept on uninstall). **Keep a copy of it with your backups**: without it, a restored database
+cannot use its stored credentials (you would re-enter them).
+
+To rotate it:
+
+1. Put the new key first and keep the old one: `ESM_MASTER_KEYS=<new>,<old>` (Helm value `secrets.masterKeys`,
+   or your own Secret), and roll out.
+2. Re-encrypt everything with the new key: `kubectl -n esm exec deploy/esm-api -- esm rotate-key`.
+3. Remove the old key from the list and roll out again.
+
+A new key: `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())'`.
+
+## Accounts
+
+- The first admin's password is in the `esm-app` Secret (`ESM_BOOTSTRAP_ADMIN_PASSWORD`). Local accounts always
+  win their name over AD: keep at least one as a break-glass account.
+- Reset a password, or create another local admin:
+  `kubectl -n esm exec -it deploy/esm-api -- esm create-admin --username <name>` (it asks for the password).
+- Everything done in the portal (sign-ins, changes, applies, sample views) is in the portal audit log
+  (`portal_audit` table), kept 730 days.
+
+## Logs
+
+Every pod logs one JSON object per line to stdout (`ESM_LOG_JSON`). Useful events:
+
+| Event | Meaning |
+|---|---|
+| `collect.job_failed` | A collection job failed for one cluster (`error` says why); the cluster page shows it too |
+| `audit.source_failed`, `audit.correlated` | Reading an audit stream failed; changes matched to their authors |
+| `advisor.run`, `advisor.rule_errors` | An advisor pass (findings, opened, resolved); a rule that failed (others still run) |
+| `advisor.notify_failed` | The webhook or the mail server refused a message |
+| `telemetry.write_failed` | The telemetry store refused points (see Troubleshooting) |
+| `housekeeping.done` | The daily cleanup and how many rows it removed |
+| `worker.leader_acquired`, `worker.standby` | Which worker replica leads |
+
+## Size and limits
+
+Measured with `make scale-check` (2 clusters of 10,000 indices each, 20,000 indices in 1,210 index patterns,
+on a laptop): the first full collection took 10.5 s, each later one 6.3 s, the advisor 1.7 s, and every API
+page answered in under 0.1 s, except the list of unowned index patterns (about 0.9 s). The cluster's index list
+and the catalog send about 1 MB to the browser at that size.
+
+The database grows mostly with the change timeline and mapping history (kept 400 days by default) and the
+advisor's resolved findings (kept as long); `config.retention.*` sets these.
+
+## Network
+
+- Inbound: only port 8080 of the API pods (`networkPolicy.apiIngressFrom` to narrow it to the ingress
+  controller); the database accepts only the portal's own pods.
+- Outbound: not limited by default. `networkPolicy.egressTo` limits the API and worker pods to DNS, the bundled
+  database and the destinations you list: the clusters (9200), AD (636), the mail server, the chat webhook.
+
+## Security of the portal itself
+
+- The image runs as uid 10001 with a read-only root filesystem, no Linux capabilities, no privilege escalation
+  and the runtime's default seccomp profile (Pod Security "restricted"); it holds no set-user-id programs and
+  no package manager.
+- Each bundle has the image's software list (`sbom/`, SPDX) and a vulnerability scan (`scan/`, Trivy, HIGH and
+  CRITICAL). For 1.0.0: no vulnerability in ES Manager's Python packages; 47 HIGH, 0 CRITICAL in Debian 13
+  base packages (util-linux, perl, ncurses, systemd libraries...), none with a fix released yet. They are in
+  programs the portal never runs, and the restrictions above stop the privilege escalations they describe. Each
+  build applies every Debian security fix available that day.
+- Passwords are hashed (Argon2); credentials ES Manager stores are encrypted with the master key; API keys the
+  portal creates are shown once and never stored; no document content is stored.
+- Pages are served with a strict Content-Security-Policy (no outside scripts, styles, fonts or frames), and with
+  HSTS when the portal runs behind HTTPS (`config.secureCookies`, on by default).
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| A cluster shows "cannot be collected" | Network, a changed password, an expired API key, TLS | Admin → Clusters → the cluster → Test connection says which |
+| "Missing Authority Key Identifier" in a connection test | An older internal CA | Choose certificate checking **Relaxed** for that cluster (the chain and host name are still checked) |
+| AD users cannot sign in | Bind account, LDAPS certificate, group mappings | Admin → Directory (AD) → Test with a user name shows each step |
+| No "who" on changes | No audit stream connected, or `esm-monitor` cannot read it | Admin → Audit logs → Test |
+| Audit log "catching up" for a long time | Very busy audit stream | Leave out chatty service accounts with `ignore_filters` (es-setup README, section 7) |
+| `telemetry.write_failed` "outside of ranges of currently writable indices" for a few minutes | The host's clock jumped (a VM resumed): time series data streams accept points only near now | Nothing: Elasticsearch moves the window within minutes; the gap stays in the charts |
+| The advisor shows "Some checks failed" | A rule raised an error on unusual data | The message names the rule; other rules still run; send the error to whoever maintains ES Manager |
+| Notifications do not arrive | Webhook or SMTP settings, or `egressTo` | Admin → Notifications → Send a test shows the error |
+| The portal answers 503 on `/readyz` after an upgrade | Migrations still running, or the database is unreachable | `kubectl -n esm logs deploy/esm-api -c migrate` |

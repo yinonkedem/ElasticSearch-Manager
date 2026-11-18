@@ -1,0 +1,46 @@
+# Changes
+
+## 1.0.0
+
+The first complete release: one portal per environment that shows every cluster, catalogs its data, tracks
+who did what, takes teams' requests, and checks everything against best practices.
+
+Since 0.2.0:
+
+- **Data catalog**: field search, mapping history field by field, type conflicts, template versus actual
+  (drift), field usage, disk usage per field, and an optional sample-document viewer (off unless enabled).
+- **Projects and ownership**: projects, members, contacts and ownership rules; owners from `_meta`; unowned
+  index patterns with likely owners; sign-in with Active Directory over LDAPS, with AD groups giving roles and
+  project membership.
+- **Requests**: a wizard for teams (fields from an example document), sizing and a recommended setup per cluster
+  (data stream or alias, logsdb or TSDS, mapping, lifecycle, roles, API keys), review with capacity fit and
+  overrides, dry run, apply with an account used once (or a Dev Tools / curl script), and a usage guide.
+- **Who did what**: the clusters' security audit logs (Filebeat's module or raw lines) read every minute;
+  requests per user and API key, security and admin changes, refused requests and failed sign-ins; the author of
+  every change in the timeline.
+- **Advisor**: 36 checks every 15 minutes with fixes to run in Kibana Dev Tools; acknowledge, suppress, tune per
+  environment; webhook and email notifications.
+- **Reports**: disk capacity forecast, growth, usage by project, request turnaround; CSV.
+- **Hardening**: no set-user-id programs in the image; HSTS (behind HTTPS), Cross-Origin-Opener-Policy and
+  Permissions-Policy headers; an optional outbound network policy (`networkPolicy.egressTo`); the collector no
+  longer asks for document counts its read-only account may not read.
+- **Checked**: 2 clusters of 10,000 indices stay responsive (`make scale-check`); 0.2.0 upgrades to 1.0.0 with
+  its data, and a backup copied off the cluster restores (`make upgrade-test`); the image has an SBOM and a
+  vulnerability scan in the bundle.
+
+Upgrading from 0.2.0: transfer the bundle and run `install.sh` (or `helm upgrade`) with the same values. The
+database migrates by itself (revisions 0004 to 0010). New and optional, set up in the portal when you want them:
+audit-log streams (Admin → Audit logs, with the `esm_audit_reader` role on the cluster that holds the stream),
+notifications, and AD sign-in. Take a backup first (OPERATIONS.md).
+
+## 0.2.0
+
+Collection of every registered cluster (health, nodes, indices, mappings, templates, policies, security
+objects), the fleet and cluster pages, the data catalog with index patterns and their kinds, the change
+timeline, history charts in a telemetry store; one portal per environment (its name and color on every page),
+daily cleanup of old history, and the first air-gap bundle tested in kind under Pod Security "restricted".
+
+## 0.1.0
+
+The foundation: the portal with local accounts and roles, the database and its migrations, the image, the Helm
+chart and the air-gap bundle.

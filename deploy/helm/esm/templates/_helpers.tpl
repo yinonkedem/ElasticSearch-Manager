@@ -119,3 +119,26 @@ env:
   configMap: { name: {{ include "esm.caConfigMap" . }} }
 {{- end }}
 {{- end -}}
+
+{{/*
+Where the portal's pods may connect, when networkPolicy.egressTo limits it: DNS and the bundled PostgreSQL always,
+then the listed destinations (clusters, LDAPS, SMTP, a chat webhook...). Nothing when egressTo is empty.
+*/}}
+{{- define "esm.egress" -}}
+{{- if .Values.networkPolicy.egressTo }}
+egress:
+  - ports:
+      - { port: 53, protocol: UDP }
+      - { port: 53, protocol: TCP }
+  {{- if .Values.postgresql.bundled }}
+  - to:
+      - podSelector:
+          matchLabels:
+            {{- include "esm.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: postgresql
+    ports:
+      - { port: 5432, protocol: TCP }
+  {{- end }}
+  {{- toYaml .Values.networkPolicy.egressTo | nindent 2 }}
+{{- end }}
+{{- end }}

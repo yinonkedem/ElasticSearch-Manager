@@ -46,7 +46,10 @@ RUN apt-get update \
        /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
        /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip* \
     && groupadd --gid 10001 esm \
-    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin esm
+    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin esm \
+    # No set-user-id programs (su, mount, passwd...): nothing in the image can raise its privileges, also where
+    # the container runs without Kubernetes' allowPrivilegeEscalation: false (plain Docker).
+    && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 COPY --from=build /app/.venv /app/.venv
 COPY --from=ui /ui/dist /app/ui
 ENV PATH=/app/.venv/bin:$PATH \
