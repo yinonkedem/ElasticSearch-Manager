@@ -14,7 +14,8 @@ const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage').then((m) =>
 const FamilyPage = lazy(() => import('./pages/catalog/FamilyPage').then((m) => ({ default: m.FamilyPage })))
 const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
 const ProjectPage = lazy(() => import('./pages/projects/ProjectPage').then((m) => ({ default: m.ProjectPage })))
-const ActivityPage = lazy(() => import('./pages/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const ActivityPage = lazy(() => import('./pages/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const AuditPage = lazy(() => import('./pages/admin/AuditPage').then((m) => ({ default: m.AuditPage })))
 const ClustersPage = lazy(() => import('./pages/admin/ClustersPage').then((m) => ({ default: m.ClustersPage })))
 const EnvironmentsPage = lazy(() =>
   import('./pages/admin/EnvironmentsPage').then((m) => ({ default: m.EnvironmentsPage })),
@@ -125,6 +126,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole role="admin">
             <TelemetryPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/audit',
+        element: (
+          <RequireRole role="admin">
+            <AuditPage />
           </RequireRole>
         ),
       },

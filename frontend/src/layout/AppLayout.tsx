@@ -1,12 +1,13 @@
 import {
   ApartmentOutlined,
+  AuditOutlined,
   BarChartOutlined,
   BulbOutlined,
   ClusterOutlined,
   DashboardOutlined,
   DatabaseFilled,
-  EnvironmentOutlined,
   DatabaseOutlined,
+  EnvironmentOutlined,
   FormOutlined,
   HistoryOutlined,
   LogoutOutlined,
@@ -64,6 +65,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
         { key: '/admin/clusters', icon: <ClusterOutlined />, label: 'Clusters' },
         { key: '/admin/environments', icon: <EnvironmentOutlined />, label: 'Environments' },
         { key: '/admin/telemetry', icon: <DatabaseFilled />, label: 'Telemetry store' },
+        { key: '/admin/audit', icon: <AuditOutlined />, label: 'Audit logs' },
         { key: '/admin/users', icon: <UserOutlined />, label: 'Users' },
         { key: '/admin/directory', icon: <ApartmentOutlined />, label: 'Directory (AD)' },
       ],
@@ -75,7 +77,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
 /** The longest menu key that prefixes the current path ("/" only matches exactly). */
 function selectedKey(pathname: string): string {
   const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/admin/clusters',
-    '/admin/environments', '/admin/telemetry', '/admin/users', '/admin/directory']
+    '/admin/environments', '/admin/telemetry', '/admin/audit', '/admin/users', '/admin/directory']
   return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'
 }
 

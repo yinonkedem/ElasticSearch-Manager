@@ -39,6 +39,17 @@ class MetricsWriter(Protocol):
     async def write(self, documents: list[tuple[str, dict[str, Any]]]) -> None: ...
 
 
+def last_success(run: dict[str, Any] | None) -> datetime | None:
+    """When a job last ran without error, from its entry in cluster_state.jobs."""
+    if not run:
+        return None
+    value = run.get("at") if run.get("ok") else run.get("last_ok_at")
+    try:
+        return datetime.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
 def describe_error(exc: BaseException) -> str:
     if isinstance(exc, ESError) and exc.status == 401:
         return "Elasticsearch rejected the credentials (HTTP 401)."
@@ -72,6 +83,7 @@ class Ingestor:
                     return 0
                 state = await self._state(db, cluster_id)
                 ctx = IngestContext(db=db, cluster=cluster, state=state, now=datetime.now(UTC))
+                ctx.since = last_success((state.jobs or {}).get(item.get("job") or ""))
                 await handler(ctx, item)
                 if item.get("job"):
                     state.jobs = {
@@ -114,9 +126,15 @@ class Ingestor:
                         )
                     cluster.status = status
                     cluster.status_message = message
+                previous = last_success((state.jobs or {}).get(job))
                 state.jobs = {
                     **(state.jobs or {}),
-                    job: {"at": now.isoformat(), "ok": False, "error": message[:500]},
+                    job: {
+                        "at": now.isoformat(),
+                        "ok": False,
+                        "error": message[:500],
+                        "last_ok_at": previous.isoformat() if previous else None,
+                    },
                 }
                 await db.commit()
         log.warning("collect.job_failed", cluster_id=cluster_id, job=job, error=message)

@@ -15,6 +15,8 @@ from esm.es import api
 from esm.es.client import ClusterConnection, ESClient, ESError
 
 GAUGE = "gauge"
+BULK_DOCS = 2000
+MSEARCH_BATCH = 50
 STREAMS: dict[str, dict[str, Any]] = {
     "cluster-metrics": {
         "dimensions": ["cluster.id"],
@@ -64,6 +66,50 @@ STREAMS: dict[str, dict[str, Any]] = {
             "search.rate",
             "indices.count",
         ],
+    },
+}
+KEYWORD = {"type": "keyword"}
+# Who did what (esm.audit): requests counted per minute, and the events kept one by one. Plain data streams:
+# a window that is read again writes documents with the same ids, which Elasticsearch refuses (409).
+AUDIT_STREAMS: dict[str, dict[str, Any]] = {
+    "audit-activity": {
+        "@timestamp": {"type": "date"},
+        "cluster": {"properties": {"id": KEYWORD, "slug": KEYWORD}},
+        "env": KEYWORD,
+        "principal": {"properties": {k: KEYWORD for k in ("key", "type", "name", "realm", "owner")}},
+        "category": KEYWORD,
+        "action": KEYWORD,
+        "outcome": KEYWORD,
+        "target": {"properties": {"family": KEYWORD, "name": KEYWORD}},
+        "origin": {"properties": {"ip": KEYWORD, "type": KEYWORD}},
+        "requests": {"type": "long"},
+    },
+    "audit-events": {
+        "@timestamp": {"type": "date"},
+        "cluster": {"properties": {"id": KEYWORD, "slug": KEYWORD}},
+        "env": KEYWORD,
+        **{k: KEYWORD for k in ("kind", "outcome", "category", "event_action", "layer", "action")},
+        "request": {"properties": {"id": KEYWORD, "name": KEYWORD}},
+        "principal": {"properties": {k: KEYWORD for k in ("key", "type", "name", "realm", "owner", "roles")}},
+        "run_by": KEYWORD,
+        "origin": {"properties": {"ip": KEYWORD, "type": KEYWORD}},
+        "indices": KEYWORD,
+        "target": {"properties": {"family": KEYWORD}},
+        "url": {"properties": {"path": KEYWORD}},
+        "http": {"properties": {"method": KEYWORD}},
+        "change": {
+            "properties": {
+                "op": KEYWORD,
+                "object": KEYWORD,
+                "name": KEYWORD,
+                "details": {"type": "object", "enabled": False},
+            }
+        },
+        "automatic": {"type": "boolean"},
+        "opaque_id": KEYWORD,
+        "trace_id": KEYWORD,
+        "summary": {"type": "text"},
+        "source": {"properties": {"doc": KEYWORD}},
     },
 }
 MIN_VERSION = (8, 7, 0)  # time series data streams
@@ -141,6 +187,36 @@ def lifecycle_policy(config: TelemetryConfig) -> dict[str, Any]:
     }
 
 
+def audit_template(config: TelemetryConfig, stream: str) -> dict[str, Any]:
+    return {
+        "index_patterns": [f"{config.prefix}-{stream}*"],
+        "data_stream": {},
+        "priority": 300,
+        "template": {
+            "settings": {
+                "index.number_of_shards": 1,
+                "index.number_of_replicas": config.replicas,
+                "index.lifecycle.name": f"{config.prefix}-audit",
+                "index.codec": "best_compression",
+            },
+            "mappings": {"dynamic": "false", "properties": AUDIT_STREAMS[stream]},
+        },
+        "_meta": {"managed_by": "esm", "description": f"ES Manager who did what: {stream}"},
+    }
+
+
+def audit_policy(config: TelemetryConfig) -> dict[str, Any]:
+    return {
+        "policy": {
+            "phases": {
+                "hot": {"actions": {"rollover": {"max_age": "30d", "max_primary_shard_size": "50gb"}}},
+                "delete": {"min_age": f"{config.retention_days}d", "actions": {"delete": {}}},
+            },
+            "_meta": {"managed_by": "esm"},
+        }
+    }
+
+
 def _strip_none(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _strip_none(v) for k, v in value.items() if v is not None}
@@ -176,11 +252,82 @@ class TelemetryStore:
             await self._es.put(
                 f"/_index_template/{self.config.prefix}-{stream}", index_template(self.config, stream)
             )
+        await self.bootstrap_audit()
         return {
             "version": version,
             "cluster": info.get("cluster_name"),
-            "streams": [f"{self.config.prefix}-{s}" for s in STREAMS],
+            "streams": [f"{self.config.prefix}-{s}" for s in (*STREAMS, *AUDIT_STREAMS)],
         }
+
+    async def bootstrap_audit(self) -> None:
+        """The audit streams' policy and templates (the audit reader also runs it, for older stores)."""
+        await self._es.put(f"/_ilm/policy/{self.config.prefix}-audit", audit_policy(self.config))
+        for stream in AUDIT_STREAMS:
+            await self._es.put(
+                f"/_index_template/{self.config.prefix}-{stream}", audit_template(self.config, stream)
+            )
+
+    async def write_with_ids(
+        self, stream: str, documents: list[tuple[str, dict[str, Any]]], *, visible: bool = False
+    ) -> dict[str, int]:
+        """Create documents with the given ids; a document that is already there (409) counts as written.
+        Raises on any other failure, so the caller can repeat the whole batch. visible: return only once
+        searches find them (for what is matched right after it is written)."""
+        written = failed = 0
+        index = f"{self.config.prefix}-{stream}"
+        for start in range(0, len(documents), BULK_DOCS):
+            lines: list[str] = []
+            for doc_id, doc in documents[start : start + BULK_DOCS]:
+                lines.append(json.dumps({"create": {"_index": index, "_id": doc_id}}))
+                lines.append(json.dumps(_strip_none(doc), default=str))
+            result = await self._es.request(
+                "POST",
+                "/_bulk",
+                params={"refresh": "wait_for"} if visible else None,
+                content="\n".join(lines) + "\n",
+                content_type="application/x-ndjson",
+            )
+            first_error = None
+            for entry in result.get("items", []):
+                outcome = next(iter(entry.values()))
+                status = outcome.get("status", 500)
+                if status >= 300 and status != 409:
+                    failed += 1
+                    first_error = first_error or (outcome.get("error") or {}).get("reason")
+                else:
+                    written += 1
+            if failed:
+                raise ESError(
+                    500, "bulk_partial_failure", f"{failed} {stream} documents rejected: {first_error}"
+                )
+        return {"written": written, "failed": failed}
+
+    async def msearch(self, stream: str, bodies: list[dict[str, Any]]) -> list[dict[str, Any] | None]:
+        """Several searches on one stream; None for a search that failed."""
+        index = f"{self.config.prefix}-{stream}"
+        answers: list[dict[str, Any] | None] = []
+        for start in range(0, len(bodies), MSEARCH_BATCH):
+            lines: list[str] = []
+            for body in bodies[start : start + MSEARCH_BATCH]:
+                lines.append(json.dumps({"index": index, "ignore_unavailable": True}))
+                lines.append(json.dumps(body, default=str))
+            result = await self._es.request(
+                "POST", "/_msearch", content="\n".join(lines) + "\n", content_type="application/x-ndjson"
+            )
+            answers.extend(None if "error" in r else r for r in result.get("responses", []))
+        return answers
+
+    async def search(self, stream: str, body: dict[str, Any]) -> dict[str, Any]:
+        """A search on one of the store's streams; an empty answer while the stream does not exist yet."""
+        try:
+            data: dict[str, Any] = await self._es.post(
+                f"/{self.config.prefix}-{stream}/_search", body, ignore_unavailable=True
+            )
+        except ESError as exc:
+            if exc.status == 404:
+                return {}
+            raise
+        return data or {}
 
     async def write(self, documents: list[tuple[str, dict[str, Any]]]) -> dict[str, int]:
         lines: list[str] = []

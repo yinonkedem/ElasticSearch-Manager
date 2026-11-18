@@ -184,6 +184,25 @@ services:
     depends_on:
       es-prod-a: { condition: service_healthy }
 
+  # Ships the central zone's audit logs with Filebeat's elasticsearch module (ECS fields) into es-dev,
+  # the setup deploy/es-setup recommends. Together with filebeat-prod (raw JSON lines) ES Manager is
+  # tested against both shapes of audit event.
+  filebeat-central:
+    image: docker.elastic.co/beats/filebeat:${ES9_VERSION:-9.5.6}
+    command: ["filebeat", "-e", "--strict.perms=false", "-c", "/usr/share/filebeat/filebeat.yml"]
+    environment:
+      ES_PASSWORD: ${ES_PASSWORD:-esm-dev-pass}
+    volumes:
+      - ./filebeat/filebeat-central.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./.dev/certs/ca/ca.crt:/usr/share/filebeat/ca.crt:ro
+      - es-test-logs:/logs/test:ro
+      - es-dev-logs:/logs/dev:ro
+      - filebeat-central-data:/usr/share/filebeat/data
+    networks: [central-net]
+    restart: unless-stopped
+    depends_on:
+      es-dev: { condition: service_healthy }
+
 networks:
   central-net: {}
   prod-net: {}
@@ -203,3 +222,4 @@ volumes:
   es-dev-logs: {}
   es-dev-snapshots: {}
   filebeat-prod-data: {}
+  filebeat-central-data: {}

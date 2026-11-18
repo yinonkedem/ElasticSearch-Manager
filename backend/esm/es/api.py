@@ -502,8 +502,22 @@ CAPABILITIES: tuple[Capability, ...] = (
 
 # Optional extras beyond the read-only role: (key, label, index privilege). Checked with _has_privileges,
 # so nothing is run; see deploy/es-setup/esm_disk_usage-role.json.
-OPTIONAL_PRIVILEGES: tuple[tuple[str, str, str], ...] = (
-    ("disk_usage", "Disk usage per field (on demand)", "indices:admin/analyze_disk_usage"),
+OPTIONAL_PRIVILEGES: tuple[tuple[str, str, str, str], ...] = (
+    (
+        "disk_usage",
+        "Disk usage per field (on demand)",
+        "indices:admin/analyze_disk_usage",
+        "indices '*': indices:admin/analyze_disk_usage (role esm_disk_usage)",
+    ),
+    # Counting the documents of an index with nested fields needs read access, which the read-only role
+    # does not have: without it, counts include the nested documents (and nothing is tried, so the
+    # audit log stays free of refused requests).
+    (
+        "documents",
+        "Exact document counts of indices with nested fields",
+        "read",
+        "indices '*': read (not granted by esm_monitor: counts then include nested documents)",
+    ),
 )
 
 
@@ -535,8 +549,7 @@ async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
                 ok, reason = False, f"{exc.error_type}: {exc.reason}"[:300]
                 break
         result[cap.key] = {"label": cap.label, "ok": ok, "needs": cap.privileges, "reason": reason}
-    for key, label, privilege in OPTIONAL_PRIVILEGES:
+    for key, label, privilege, needs in OPTIONAL_PRIVILEGES:
         ok, reason = await _has_index_privilege(es, privilege)
-        needs = f"indices '*': {privilege} (role esm_disk_usage)"
         result[key] = {"label": label, "ok": ok, "needs": needs, "reason": reason, "optional": True}
     return result

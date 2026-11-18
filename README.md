@@ -22,7 +22,8 @@ Every page shows which environment the portal manages, by name and color.
 | M3 | Data catalog deep dive: a page per index pattern with each field's origin (template, dynamic template, dynamic mapping), template drift, mapping history with field-level diffs, field usage, on-demand disk usage per field | done |
 | M4 | Projects (teams, contacts, criticality), ownership of index patterns (_meta, rules, assignments), unowned patterns with suggested owners, project pages with credentials and growth, "My projects" for developers; sign-in with Active Directory over LDAPS, AD groups mapped to portal roles and to projects | done |
 | M5 | Onboarding requests: a wizard for teams (fields from an example document, volume, retention, access), sizing and a recommended setup per cluster (data stream or index + alias, logsdb or TSDS, mapping, lifecycle, roles, API keys), DBA review with capacity fit and overrides, a conversation, then a dry run and apply (or a Dev Tools / curl script) and a check of the cluster; a usage guide for the team | done |
-| M6–M8 | Audit "who did what", advisor and reports, hardening | next: M6 |
+| M6 | Who did what: the clusters' security audit logs (Filebeat module or raw lines) read every minute; requests per user and API key, security and admin changes, refused requests and failed sign-ins; who made each change in the timeline; users and keys linked to projects | done |
+| M7–M8 | Advisor and reports, hardening | next: M7 |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -105,6 +106,17 @@ volume and send it. As `admin`, pick a cluster on the **Review** tab and approve
 plan, applies it with `elastic` / `esm-dev-pass` (shown once: the new API keys), or downloads a script. Objects
 are named `logs-<project>.<dataset>-<environment>` (data streams) or `<project>-<dataset>` (alias, index
 `…-v1`), with roles `<project>-writer` and `<project>-reader`, and carry `_meta.project`.
+
+Who did what reads the clusters' audit logs, which two Filebeats ship in the dev stack: the central zone's
+(test, dev) with Filebeat's `elasticsearch` module into es-dev, and the prod zone's as raw lines into prod-a, so
+both formats are exercised. `make seed-portal` connects them (**Admin → Audit logs**), reading 7 days back. Then
+**Activity** shows who made each change, **Who did what** the requests per user and API key, and **Audit
+events** the security and admin changes, refused requests and failed sign-ins. Replaying the seeded misdeeds
+(`dev-bob` deletes the oldest `app-legacy` index on prod-a) shows up in the prod portal within about 10 minutes:
+
+```bash
+cd backend && uv run python -c "import sys; sys.path.insert(0, '../scripts'); import seed_dev; seed_dev.audit_activity(seed_dev.ES('prod-a', seed_dev.CLUSTERS['prod-a']))"
+```
 
 The sample document viewer is on for the main dev portal (`ESM_SAMPLE_VIEWER=true` in `backend/.env`) and off in
 `make run-prod`, the way you would decide per environment. In an index pattern's **Sample documents** tab, read

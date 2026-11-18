@@ -936,6 +936,196 @@
         }
       }
     },
+    "/api/admin/audit/sources": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Sources",
+        "operationId": "list_sources_api_admin_audit_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create Source",
+        "operationId": "create_source_api_admin_audit_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/audit/sources/test": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Test Source",
+        "description": "Can the portal read this stream, which shape are its events, and which clusters are they from?",
+        "operationId": "test_source_api_admin_audit_sources_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Test Source Api Admin Audit Sources Test Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/audit/sources/{source_id}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Update Source",
+        "operationId": "update_source_api_admin_audit_sources__source_id__put",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Delete Source",
+        "description": "Stop reading a stream. What was read stays; adding the stream again continues where it stopped.",
+        "operationId": "delete_source_api_admin_audit_sources__source_id__delete",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/fleet": {
       "get": {
         "tags": [
@@ -2132,6 +2322,23 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Who"
             }
           },
           {
@@ -3451,6 +3658,490 @@
           }
         }
       }
+    },
+    "/api/audit/status": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit Status",
+        "description": "Is who-did-what set up, and is it current? (The pages say so when it is not.)",
+        "operationId": "audit_status_api_audit_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/summary": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit Summary",
+        "operationId": "audit_summary_api_audit_summary_get",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "type": "string",
+              "default": "24h",
+              "title": "Range"
+            }
+          },
+          {
+            "name": "cluster_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cluster Id"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "name": "principal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Principal"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/events": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit Events",
+        "description": "Security changes, admin actions, refused requests and failed sign-ins, newest first.",
+        "operationId": "audit_events_api_audit_events_get",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "type": "string",
+              "default": "7d",
+              "title": "Range"
+            }
+          },
+          {
+            "name": "cluster_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cluster Id"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment"
+            }
+          },
+          {
+            "name": "principal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Principal"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(security|admin|denied|failed|run_as)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/principals/{key}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Principal Detail",
+        "operationId": "principal_detail_api_audit_principals__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "type": "string",
+              "default": "7d",
+              "title": "Range"
+            }
+          },
+          {
+            "name": "cluster_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrincipalDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/principals/{key}/project": {
+      "put": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Assign Principal",
+        "description": "Say which project an application's user or API key belongs to (wins over metadata and roles).",
+        "operationId": "assign_principal_api_audit_principals__key__project_put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProjectLinkOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Assign Principal Api Audit Principals  Key  Project Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3505,6 +4196,71 @@
           "password"
         ],
         "title": "AccountIn"
+      },
+      "AccountOut": {
+        "properties": {
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id",
+          "cluster",
+          "details"
+        ],
+        "title": "AccountOut",
+        "description": "What the cluster says about this user or API key (from collection)."
+      },
+      "ActionRow": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "denied": {
+            "type": "integer",
+            "title": "Denied"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "category",
+          "requests",
+          "denied",
+          "failed"
+        ],
+        "title": "ActionRow"
       },
       "ActivityOut": {
         "properties": {
@@ -3625,6 +4381,368 @@
           "target_cluster_id"
         ],
         "title": "ApproveIn"
+      },
+      "AssignIn": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "title": "AssignIn"
+      },
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "event_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Action"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "principal": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Principal"
+          },
+          "run_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run By"
+          },
+          "origin": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Origin"
+          },
+          "indices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Indices"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
+          "url_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Path"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "opaque_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opaque Id"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ts",
+          "cluster_id",
+          "cluster",
+          "environment",
+          "kind",
+          "outcome",
+          "category",
+          "event_action",
+          "action",
+          "principal",
+          "run_by",
+          "origin",
+          "indices",
+          "summary",
+          "change",
+          "automatic",
+          "url_path",
+          "method",
+          "opaque_id",
+          "request_id"
+        ],
+        "title": "AuditEventOut"
+      },
+      "AuditStatus": {
+        "properties": {
+          "telemetry": {
+            "type": "boolean",
+            "title": "Telemetry"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "clusters": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "newest_event_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Event At"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "telemetry",
+          "sources",
+          "clusters",
+          "newest_event_at",
+          "problems"
+        ],
+        "title": "AuditStatus"
+      },
+      "AuditSummary": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "denied": {
+            "type": "integer",
+            "title": "Denied",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRow"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "timeline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timeline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principals": {
+            "items": {
+              "$ref": "#/components/schemas/PrincipalRow"
+            },
+            "type": "array",
+            "title": "Principals"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetRow"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/PatternRow"
+            },
+            "type": "array",
+            "title": "Patterns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "AuditSummary"
+      },
+      "CategoryRow": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "denied": {
+            "type": "integer",
+            "title": "Denied"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "requests",
+          "denied",
+          "failed"
+        ],
+        "title": "CategoryRow"
       },
       "ClusterAdminOut": {
         "properties": {
@@ -6065,6 +7183,48 @@
         ],
         "title": "EventPage"
       },
+      "EventsPage": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "EventsPage"
+      },
       "FamilyDetail": {
         "properties": {
           "id": {
@@ -7479,6 +8639,37 @@
         ],
         "title": "InferOut"
       },
+      "IpRow": {
+        "properties": {
+          "ip": {
+            "type": "string",
+            "title": "Ip"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ip",
+          "requests",
+          "last_seen"
+        ],
+        "title": "IpRow"
+      },
       "LoginRequest": {
         "properties": {
           "username": {
@@ -7976,6 +9167,29 @@
         ],
         "title": "OwnerOut"
       },
+      "PatternRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "principals": {
+            "type": "integer",
+            "title": "Principals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "requests",
+          "principals"
+        ],
+        "title": "PatternRow"
+      },
       "PlanOut": {
         "properties": {
           "id": {
@@ -8128,6 +9342,261 @@
         ],
         "title": "PortalIdentity",
         "description": "Which environment this portal serves: each isolated network has its own portal."
+      },
+      "PrincipalDetail": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectLinkOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seen": {
+            "items": {
+              "$ref": "#/components/schemas/SeenIn"
+            },
+            "type": "array",
+            "title": "Seen"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOut"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "denied": {
+            "type": "integer",
+            "title": "Denied",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "timeline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timeline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionRow"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetRow"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "ips": {
+            "items": {
+              "$ref": "#/components/schemas/IpRow"
+            },
+            "type": "array",
+            "title": "Ips"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "key",
+          "name",
+          "type",
+          "owner",
+          "project",
+          "seen",
+          "accounts"
+        ],
+        "title": "PrincipalDetail"
+      },
+      "PrincipalRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "realm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realm"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "denied": {
+            "type": "integer",
+            "title": "Denied"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "clusters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ips"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectLinkOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "type",
+          "realm",
+          "owner",
+          "requests",
+          "categories",
+          "denied",
+          "failed",
+          "last_seen",
+          "clusters",
+          "ips",
+          "project"
+        ],
+        "title": "PrincipalRow"
       },
       "ProjectDetail": {
         "properties": {
@@ -8531,6 +10000,39 @@
           "slug"
         ],
         "title": "ProjectIn"
+      },
+      "ProjectLinkOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "source",
+          "detail"
+        ],
+        "title": "ProjectLinkOut"
       },
       "ProjectOut": {
         "properties": {
@@ -9657,6 +11159,137 @@
         ],
         "title": "ScriptOut"
       },
+      "SeenCluster": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "seen_at"
+        ],
+        "title": "SeenCluster"
+      },
+      "SeenIn": {
+        "properties": {
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "last_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ip"
+          },
+          "last_denied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Denied At"
+          },
+          "last_failed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failed At"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "realm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id",
+          "cluster",
+          "first_seen_at",
+          "last_seen_at",
+          "last_ip",
+          "last_denied_at",
+          "last_failed_at",
+          "roles",
+          "realm"
+        ],
+        "title": "SeenIn"
+      },
       "SessionOut": {
         "properties": {
           "user": {
@@ -9905,6 +11538,272 @@
         ],
         "title": "SizingOut"
       },
+      "SourceIn": {
+        "properties": {
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "pattern": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._*,:-]{0,299}$",
+            "title": "Pattern",
+            "default": "logs-elasticsearch.audit-*"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "raw",
+              "ecs"
+            ],
+            "title": "Profile",
+            "default": "auto"
+          },
+          "history_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "History Days",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id"
+        ],
+        "title": "SourceIn"
+      },
+      "SourceOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "detected_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detected Profile"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Message"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "read_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Read Until"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_event_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Event At"
+          },
+          "lag_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lag Seconds"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/SeenCluster"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "unknown_clusters": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Unknown Clusters"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Stats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cluster_id",
+          "cluster",
+          "pattern",
+          "profile",
+          "detected_profile",
+          "enabled",
+          "status",
+          "status_message",
+          "started_at",
+          "read_until",
+          "last_run_at",
+          "last_event_at",
+          "lag_seconds",
+          "clusters",
+          "unknown_clusters",
+          "stats"
+        ],
+        "title": "SourceOut"
+      },
+      "SourceTest": {
+        "properties": {
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "pattern": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._*,:-]{0,299}$",
+            "title": "Pattern",
+            "default": "logs-elasticsearch.audit-*"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "raw",
+              "ecs"
+            ],
+            "title": "Profile",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id"
+        ],
+        "title": "SourceTest"
+      },
+      "SourceUpdate": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "raw",
+                  "ecs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "title": "SourceUpdate"
+      },
+      "SourcesOut": {
+        "properties": {
+          "telemetry": {
+            "type": "boolean",
+            "title": "Telemetry"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "uncovered": {
+            "items": {
+              "$ref": "#/components/schemas/SeenCluster"
+            },
+            "type": "array",
+            "title": "Uncovered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "telemetry",
+          "sources",
+          "uncovered"
+        ],
+        "title": "SourcesOut"
+      },
       "Step": {
         "properties": {
           "name": {
@@ -10147,6 +12046,81 @@
           "schema_revision"
         ],
         "title": "SystemInfo"
+      },
+      "TargetRow": {
+        "properties": {
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "family_key": {
+            "type": "string",
+            "title": "Family Key"
+          },
+          "family_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "principals": {
+            "type": "integer",
+            "title": "Principals"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "refused": {
+            "type": "integer",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id",
+          "cluster",
+          "family_key",
+          "family_id",
+          "name",
+          "project",
+          "requests",
+          "principals",
+          "categories",
+          "refused"
+        ],
+        "title": "TargetRow"
       },
       "TelemetryIn": {
         "properties": {
@@ -10503,6 +12477,46 @@
           "steps"
         ],
         "title": "TestOut"
+      },
+      "Timeline": {
+        "properties": {
+          "interval": {
+            "type": "string",
+            "title": "Interval"
+          },
+          "timestamps": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Timestamps"
+          },
+          "series": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Series"
+          },
+          "refused": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "timestamps",
+          "series",
+          "refused"
+        ],
+        "title": "Timeline"
       },
       "TransitionIn": {
         "properties": {

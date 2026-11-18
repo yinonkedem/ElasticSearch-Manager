@@ -1,0 +1,28 @@
+# Ships Elasticsearch's security audit log into a data stream ES Manager reads (README.md, section 7).
+# Run it on every Elasticsearch node: each Filebeat reads its own node's audit log file.
+#
+# Filebeat's elasticsearch module parses each line into ECS fields (and keeps the original line). Its ingest
+# pipeline is loaded on the first start: see the README for the account and its role.
+filebeat.modules:
+  - module: elasticsearch
+    server: { enabled: false }
+    gc: { enabled: false }
+    deprecation: { enabled: false }
+    slowlog: { enabled: false }
+    audit:
+      enabled: true
+      # Where Elasticsearch writes <cluster>_audit.json (path.logs); rotated files are compressed and skipped.
+      var.paths: ["/var/log/elasticsearch/*_audit.json"]
+
+output.elasticsearch:
+  # A cluster in this network that keeps the audit stream (one stream may hold several clusters' events).
+  hosts: ["https://es-node-01:9200", "https://es-node-02:9200"]
+  username: filebeat-audit
+  password: "${FILEBEAT_AUDIT_PASSWORD}"
+  ssl.certificate_authorities: ["/etc/filebeat/certs/ca.crt"]
+  index: "logs-elasticsearch.audit-default"
+
+# The built-in logs-*-* index template is used; Filebeat's own templates and lifecycle are not needed.
+setup.template.enabled: false
+setup.ilm.enabled: false
+logging.level: warning

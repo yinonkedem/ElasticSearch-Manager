@@ -61,8 +61,9 @@ async def nodes(es: ESClient, ctx: JobContext) -> Item:
 
 async def indices(es: ESClient, ctx: JobContext) -> Item:
     counts: dict[str, int] = {}
-    # Cat/stats document counts include hidden nested documents; count real documents where it matters.
-    for name in ctx.nested_indices[:50]:
+    # Cat/stats document counts include hidden nested documents; count real documents where it matters,
+    # when the account may (counting reads the index; the read-only role may not).
+    for name in ctx.nested_indices[:50] if ctx.capabilities.get("documents", {}).get("ok") else []:
         try:
             counts[name] = await api.count_documents(es, name)
         except ESError:

@@ -7,9 +7,11 @@ from starlette.responses import Response
 
 from esm import __version__
 from esm.api.routers import (
+    admin_audit,
     admin_directory,
     admin_inventory,
     admin_telemetry,
+    audit,
     auth,
     catalog,
     environments,
@@ -100,10 +102,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_directory.router,
         admin_directory.public_router,
         admin_telemetry.router,
+        admin_audit.router,
         fleet.router,
         catalog.router,
         projects.router,
         requests.router,
+        audit.router,
     ):
         app.include_router(router)
     mount_ui(app, settings.static_dir)

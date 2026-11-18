@@ -166,6 +166,11 @@ example "Missing Authority Key Identifier"), choose certificate checking **Relax
 organization's CA for every cluster at once, set the Helm value `caBundle.pem` instead of uploading the CA per
 cluster.
 
+**Who did what** needs the clusters' security audit logs in a data stream of this network (Platinum audit
+logging, shipped by Filebeat or Elastic Agent from your Elastic distribution; the bundle does not include
+Filebeat). `es-setup/README.md`, section 7, has the settings, a Filebeat configuration and the roles. Then
+connect the stream in **Admin → Audit logs**; the telemetry store must be set up first.
+
 ## 8. Upgrade
 
 Transfer the new bundle into each environment and run the same `install.sh` command there, with that

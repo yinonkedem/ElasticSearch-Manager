@@ -1,0 +1,23 @@
+# Dev only: ships the central zone's audit logs (es-test, es-dev) with Filebeat's elasticsearch module,
+# the setup deploy/es-setup recommends. The module's ingest pipeline turns each line into ECS fields
+# (event.action, user.name, elasticsearch.audit.*) in logs-elasticsearch.audit-default on es-dev.
+filebeat.modules:
+  - module: elasticsearch
+    server: { enabled: false }
+    gc: { enabled: false }
+    deprecation: { enabled: false }
+    slowlog: { enabled: false }
+    audit:
+      enabled: true
+      var.paths: ["/logs/test/*_audit.json", "/logs/dev/*_audit.json"]
+
+output.elasticsearch:
+  hosts: ["https://es-dev:9200"]
+  username: elastic
+  password: "${ES_PASSWORD}"
+  ssl.certificate_authorities: ["/usr/share/filebeat/ca.crt"]
+  index: "logs-elasticsearch.audit-default"
+
+setup.template.enabled: false
+setup.ilm.enabled: false
+logging.level: warning

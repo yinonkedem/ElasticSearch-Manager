@@ -1,0 +1,6500 @@
+[
+ {
+  "_id": "AaHPQ5Mzv6tO5HRWLvgs",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-12T10:17:29.304Z",
+   "action": "indices:data/write/bulk",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60074",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ygkKc6FrQt2KD9pqn1psag",
+    "name": "BulkRequest"
+   },
+   "timestamp": "2026-11-12T10:17:25,522+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHPQ5Mzv6tO5HRWLvkt",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-12T10:17:29.304Z",
+   "action": "indices:data/write/bulk[s]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60074",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ygkKc6FrQt2KD9pqn1psag",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-12T10:17:25,522+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHPQ5Mzv6tO5HRWLvku",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-12T10:17:29.304Z",
+   "action": "indices:data/write/index:op_type/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60074",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ygkKc6FrQt2KD9pqn1psag",
+    "name": "BulkItemRequest"
+   },
+   "timestamp": "2026-11-12T10:17:25,523+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHPQ5Mzv6tO5HRWLvkv",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-12T10:17:29.304Z",
+   "action": "indices:data/write/bulk[s][p]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60074",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ygkKc6FrQt2KD9pqn1psag",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-12T10:17:25,523+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHPQ5Mzv6tO5HSlLihc",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-12T10:17:55.328Z",
+   "action": "indices:data/read/field_caps",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.06",
+    "app-legacy-2026.11.07",
+    "app-legacy-2026.11.08",
+    "app-legacy-2026.11.09",
+    "app-legacy-2026.11.10",
+    "app-legacy-2026.11.11",
+    "app-legacy-2026.11.03",
+    "app-legacy-2026.11.04",
+    "app-legacy-2026.11.05"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:57552",
+    "type": "rest"
+   },
+   "request": {
+    "id": "i7UATUMvTN6fs4U8kNd9gA",
+    "name": "FieldCapabilitiesRequest"
+   },
+   "timestamp": "2026-11-12T10:17:54,329+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHPQ5Mzv6tO5HSlLihd",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-12T10:17:55.328Z",
+   "action": "indices:data/read/field_caps[n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.06",
+    "app-legacy-2026.11.07",
+    "app-legacy-2026.11.08",
+    "app-legacy-2026.11.09",
+    "app-legacy-2026.11.10",
+    "app-legacy-2026.11.11",
+    "app-legacy-2026.11.03",
+    "app-legacy-2026.11.04",
+    "app-legacy-2026.11.05"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:57552",
+    "type": "rest"
+   },
+   "request": {
+    "id": "i7UATUMvTN6fs4U8kNd9gA",
+    "name": "FieldCapabilitiesNodeRequest"
+   },
+   "timestamp": "2026-11-12T10:17:54,334+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O3",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "action": "indices:data/write/bulk",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59106",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NyqSeneER-eyNUuCerUqPQ",
+    "name": "BulkRequest"
+   },
+   "timestamp": "2026-11-15T07:59:42,662+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O4",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "action": "indices:data/write/bulk[s]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59106",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NyqSeneER-eyNUuCerUqPQ",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-15T07:59:42,663+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O5",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "action": "indices:data/write/index:op_type/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59106",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NyqSeneER-eyNUuCerUqPQ",
+    "name": "BulkItemRequest"
+   },
+   "timestamp": "2026-11-15T07:59:42,663+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O6",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "action": "indices:data/write/bulk[s][p]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59106",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NyqSeneER-eyNUuCerUqPQ",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-15T07:59:42,663+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O7",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "action": "indices:data/read/search",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_denied",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "catalog-products"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59106",
+    "type": "rest"
+   },
+   "request": {
+    "id": "LaGN4ZMnRBCajdfQg4cGsQ",
+    "name": "SearchRequest"
+   },
+   "timestamp": "2026-11-15T07:59:43,492+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O8",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "authentication_failed",
+    "type": "rest"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59112",
+    "type": "rest"
+   },
+   "request": {
+    "id": "cUOQxLN-Q7aU5BQSgw4YmA",
+    "method": "GET"
+   },
+   "timestamp": "2026-11-15T07:59:43,584+0000",
+   "type": "audit",
+   "url": {
+    "path": "/_security/_authenticate"
+   },
+   "user": {
+    "name": "dev-alice"
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O9",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "authentication_failed",
+    "type": "rest"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59118",
+    "type": "rest"
+   },
+   "request": {
+    "id": "9dQ8HKPZQl6RrUgJw-7fmw",
+    "method": "GET"
+   },
+   "timestamp": "2026-11-15T07:59:43,674+0000",
+   "type": "audit",
+   "url": {
+    "path": "/_security/_authenticate"
+   },
+   "user": {
+    "name": "dev-alice"
+   }
+  }
+ },
+ {
+  "_id": "AaHeOJMzv6tO5HQ1V2O_",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T07:59:44.061Z",
+   "action": "indices:admin/delete",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.05"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59130",
+    "type": "rest"
+   },
+   "request": {
+    "id": "JeFGSAvYTwuopY4NutCSWg",
+    "name": "DeleteIndexRequest"
+   },
+   "timestamp": "2026-11-15T07:59:43,767+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-bob",
+    "realm": "default_native",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV0",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "payments_writer",
+     "role_descriptor": {
+      "cluster": [
+       "manage_own_api_key"
+      ],
+      "indices": [
+       {
+        "names": [
+         "logs-payments.*"
+        ],
+        "privileges": [
+         "create_doc",
+         "auto_configure"
+        ]
+       }
+      ],
+      "metadata": {
+       "project": "payments"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "DG2WBWqlTBGALXuoVVV4jQ"
+   },
+   "timestamp": "2026-11-15T08:22:39,658+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV1",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:63854",
+    "type": "rest"
+   },
+   "request": {
+    "id": "0eRXXh5cQkWO5C_5kg0Jow",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,667+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV2",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "payments_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "logs-payments.*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "project": "payments"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "0eRXXh5cQkWO5C_5kg0Jow"
+   },
+   "timestamp": "2026-11-15T08:22:39,667+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV3",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:63854",
+    "type": "rest"
+   },
+   "request": {
+    "id": "_P1ewb9HRbGxwznQ_RLg6Q",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,676+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV4",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "catalog_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "catalog-*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "request": {
+    "id": "_P1ewb9HRbGxwznQ_RLg6Q"
+   },
+   "timestamp": "2026-11-15T08:22:39,677+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV5",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:63854",
+    "type": "rest"
+   },
+   "request": {
+    "id": "08gsCPIsRT-3aemrKZCsmA",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,775+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpV6",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "Alice (payments team)",
+     "has_password": true,
+     "name": "dev-alice",
+     "roles": [
+      "payments_writer",
+      "payments_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "08gsCPIsRT-3aemrKZCsmA"
+   },
+   "timestamp": "2026-11-15T08:22:39,775+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpVv",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:63854",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ZI8PZI2bTmaB30z9eT3C7w",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,548+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpVw",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "esm_monitor",
+     "role_descriptor": {
+      "cluster": [
+       "monitor",
+       "monitor_snapshot",
+       "read_ilm",
+       "read_slm",
+       "read_pipeline",
+       "read_security"
+      ],
+      "indices": [
+       {
+        "names": [
+         "*"
+        ],
+        "privileges": [
+         "monitor",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager: read-only collection of health, inventory, mappings and configuration"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "ZI8PZI2bTmaB30z9eT3C7w"
+   },
+   "timestamp": "2026-11-15T08:22:39,548+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpVx",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:63854",
+    "type": "rest"
+   },
+   "request": {
+    "id": "muA3J5FhSxmziSIIA9LTSw",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,646+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpVy",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager (read-only)",
+     "has_password": true,
+     "name": "esm-monitor",
+     "roles": [
+      "esm_monitor"
+     ]
+    }
+   },
+   "request": {
+    "id": "muA3J5FhSxmziSIIA9LTSw"
+   },
+   "timestamp": "2026-11-15T08:22:39,646+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpVz",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.635Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:63854",
+    "type": "rest"
+   },
+   "request": {
+    "id": "DG2WBWqlTBGALXuoVVV4jQ",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,658+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWD",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.828Z",
+   "action": "cluster:admin/settings/update",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "sKxOCFmRQxC_COQi5qbnVA",
+    "name": "ClusterUpdateSettingsRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,097+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWE",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/repository/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "6iBdE_w5TIWyKKES7xgMmw",
+    "name": "PutRepositoryRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,101+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWF",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/slm/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "jXAPbBZsQLGDxJ-B5yTU7Q",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-15T08:22:39,107+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWG",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "A9SRGz0MSCKx3l25ix9g8Q",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,108+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWH",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "esm_monitor",
+     "role_descriptor": {
+      "cluster": [
+       "monitor",
+       "monitor_snapshot",
+       "read_ilm",
+       "read_slm",
+       "read_pipeline",
+       "read_security"
+      ],
+      "indices": [
+       {
+        "names": [
+         "*"
+        ],
+        "privileges": [
+         "monitor",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager: read-only collection of health, inventory, mappings and configuration"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "A9SRGz0MSCKx3l25ix9g8Q"
+   },
+   "timestamp": "2026-11-15T08:22:39,108+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWI",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "kHj3gT39ReWLryBwTB92Tw",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,194+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWJ",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager (read-only)",
+     "has_password": true,
+     "name": "esm-monitor",
+     "roles": [
+      "esm_monitor"
+     ]
+    }
+   },
+   "request": {
+    "id": "kHj3gT39ReWLryBwTB92Tw"
+   },
+   "timestamp": "2026-11-15T08:22:39,194+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWK",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "lbHy_gtBQ0qo4I3MJrV62w",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,211+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWL",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "payments_writer",
+     "role_descriptor": {
+      "cluster": [
+       "manage_own_api_key"
+      ],
+      "indices": [
+       {
+        "names": [
+         "logs-payments.*"
+        ],
+        "privileges": [
+         "create_doc",
+         "auto_configure"
+        ]
+       }
+      ],
+      "metadata": {
+       "project": "payments"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "lbHy_gtBQ0qo4I3MJrV62w"
+   },
+   "timestamp": "2026-11-15T08:22:39,211+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWM",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "FIkOxI-ZQ8u0RspXw_QpaA",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,220+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWN",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "payments_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "logs-payments.*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "project": "payments"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "FIkOxI-ZQ8u0RspXw_QpaA"
+   },
+   "timestamp": "2026-11-15T08:22:39,220+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWO",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "hV-3Mkm5TJWgvu4OuKJpuw",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,230+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWP",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "catalog_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "catalog-*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "request": {
+    "id": "hV-3Mkm5TJWgvu4OuKJpuw"
+   },
+   "timestamp": "2026-11-15T08:22:39,230+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWQ",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "eHOtx9NaQOWsdaCLZl1-fA",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,322+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWR",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "Alice (payments team)",
+     "has_password": true,
+     "name": "dev-alice",
+     "roles": [
+      "payments_writer",
+      "payments_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "eHOtx9NaQOWsdaCLZl1-fA"
+   },
+   "timestamp": "2026-11-15T08:22:39,322+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWS",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "2KgHbBtUSlmKl_vkb1xf3w",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,415+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWT",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "Bob (legacy app owner)",
+     "has_password": true,
+     "name": "dev-bob",
+     "roles": [
+      "superuser"
+     ]
+    }
+   },
+   "request": {
+    "id": "2KgHbBtUSlmKl_vkb1xf3w"
+   },
+   "timestamp": "2026-11-15T08:22:39,415+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWU",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58868",
+    "type": "rest"
+   },
+   "request": {
+    "id": "qx8637iZT96MYUXDNDCz2Q",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-15T08:22:39,508+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HQvYpWV",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:40.829Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "Orders sync service",
+     "has_password": true,
+     "name": "svc-orders",
+     "roles": [
+      "catalog_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "qx8637iZT96MYUXDNDCz2Q"
+   },
+   "timestamp": "2026-11-15T08:22:39,508+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3L",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.836Z",
+   "action": "indices:data/write/bulk",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58870",
+    "type": "rest"
+   },
+   "request": {
+    "id": "eTyE1FAXQgKNRn3zV4h7aQ",
+    "name": "BulkRequest"
+   },
+   "timestamp": "2026-11-15T08:22:45,033+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3M",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "action": "indices:data/write/bulk[s]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58870",
+    "type": "rest"
+   },
+   "request": {
+    "id": "eTyE1FAXQgKNRn3zV4h7aQ",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-15T08:22:45,033+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3N",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "action": "indices:data/write/index:op_type/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58870",
+    "type": "rest"
+   },
+   "request": {
+    "id": "eTyE1FAXQgKNRn3zV4h7aQ",
+    "name": "BulkItemRequest"
+   },
+   "timestamp": "2026-11-15T08:22:45,034+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3O",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "action": "indices:data/write/bulk[s][p]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58870",
+    "type": "rest"
+   },
+   "request": {
+    "id": "eTyE1FAXQgKNRn3zV4h7aQ",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-15T08:22:45,034+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3P",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "action": "indices:data/read/search",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_denied",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "catalog-products"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58870",
+    "type": "rest"
+   },
+   "request": {
+    "id": "fxByyFfsQ8Wtqk-imaV09Q",
+    "name": "SearchRequest"
+   },
+   "timestamp": "2026-11-15T08:22:46,017+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-alice",
+    "realm": "default_native",
+    "roles": [
+     "payments_reader",
+     "payments_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3Q",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "authentication_failed",
+    "type": "rest"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58878",
+    "type": "rest"
+   },
+   "request": {
+    "id": "QeErW49nSwWX3vtyJ2mlig",
+    "method": "GET"
+   },
+   "timestamp": "2026-11-15T08:22:46,110+0000",
+   "type": "audit",
+   "url": {
+    "path": "/_security/_authenticate"
+   },
+   "user": {
+    "name": "dev-alice"
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3R",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "authentication_failed",
+    "type": "rest"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58892",
+    "type": "rest"
+   },
+   "request": {
+    "id": "UUzKBj-5T8S7W6EUTkjSMw",
+    "method": "GET"
+   },
+   "timestamp": "2026-11-15T08:22:46,201+0000",
+   "type": "audit",
+   "url": {
+    "path": "/_security/_authenticate"
+   },
+   "user": {
+    "name": "dev-alice"
+   }
+  }
+ },
+ {
+  "_id": "AaHeTZMzv6tO5HRWYq3T",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-15T08:22:46.837Z",
+   "action": "indices:admin/delete",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.05"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:58906",
+    "type": "rest"
+   },
+   "request": {
+    "id": "eFqSWKIaSkmNcVJ890R6tQ",
+    "name": "DeleteIndexRequest"
+   },
+   "timestamp": "2026-11-15T08:22:46,295+0000",
+   "type": "audit",
+   "user": {
+    "name": "dev-bob",
+    "realm": "default_native",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjIpMzv6tO5HSYnjSa",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T06:54:13.641Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:62842",
+    "type": "rest"
+   },
+   "request": {
+    "id": "jsBVSLTCSAeH12CaiwUPCA",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-16T06:54:11,982+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjIpMzv6tO5HSYnjSb",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T06:54:13.642Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "esm_telemetry_writer",
+     "role_descriptor": {
+      "cluster": [
+       "monitor",
+       "manage_index_templates",
+       "manage_ilm"
+      ],
+      "indices": [
+       {
+        "names": [
+         "esm-*",
+         ".ds-esm-*",
+         "downsample-*-.ds-esm-*"
+        ],
+        "privileges": [
+         "create_doc",
+         "auto_configure",
+         "read",
+         "view_index_metadata",
+         "manage"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager: write and read its own telemetry data streams (esm-*) on the telemetry cluster only"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "jsBVSLTCSAeH12CaiwUPCA"
+   },
+   "timestamp": "2026-11-16T06:54:11,982+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHjIpMzv6tO5HSYnjSc",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T06:54:13.642Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:62858",
+    "type": "rest"
+   },
+   "request": {
+    "id": "hiz0VGeDTbOTE6ZEPLYSiA",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-16T06:54:12,057+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjIpMzv6tO5HSYnjSd",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T06:54:13.642Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager telemetry",
+     "has_password": true,
+     "name": "esm-telemetry",
+     "roles": [
+      "esm_telemetry_writer"
+     ]
+    }
+   },
+   "request": {
+    "id": "hiz0VGeDTbOTE6ZEPLYSiA"
+   },
+   "timestamp": "2026-11-16T06:54:12,057+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHjX5Mzv6tO5HSFzJNl",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T08:00:42.571Z",
+   "action": "indices:admin/auto_create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.16"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60394",
+    "type": "rest"
+   },
+   "request": {
+    "id": "vlesNUyDSMqH7UuMBxtgfQ",
+    "name": "CreateIndexRequest"
+   },
+   "timestamp": "2026-11-16T08:00:42,173+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjX5Mzv6tO5HSFzJNn",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T08:00:42.571Z",
+   "action": "indices:data/write/index:op_type/index",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.16"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60394",
+    "type": "rest"
+   },
+   "request": {
+    "id": "vlesNUyDSMqH7UuMBxtgfQ",
+    "name": "BulkItemRequest"
+   },
+   "timestamp": "2026-11-16T08:00:42,218+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjX5Mzv6tO5HSFzJNq",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T08:00:44.571Z",
+   "action": "indices:admin/mapping/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "catalog-products-v1"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60394",
+    "type": "rest"
+   },
+   "request": {
+    "id": "MXwKL_ssTBKxnyV5BYljxA",
+    "name": "PutMappingRequest"
+   },
+   "timestamp": "2026-11-16T08:00:43,219+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjX5Mzv6tO5HSFzJNs",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T08:00:44.571Z",
+   "action": "indices:data/read/search[can_match][n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-logs-payments.api-prod-2026.11.13-000002",
+    ".ds-logs-payments.api-prod-2026.11.15-000003",
+    ".ds-logs-payments.api-prod-2026.11.12-000001",
+    ".ds-logs-payments.api-prod-2026.11.16-000004"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60394",
+    "type": "rest"
+   },
+   "request": {
+    "id": "0sA5yJ7zQ3K_XbV28UeRtA",
+    "name": "CanMatchNodeRequest"
+   },
+   "timestamp": "2026-11-16T08:00:43,744+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjX5Mzv6tO5HSFzJOT",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T08:00:44.574Z",
+   "action": "indices:data/read/search[phase/fetch/id]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.16"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.2:9300",
+    "type": "local_node"
+   },
+   "request": {
+    "id": "_3wFr-ilT66I5jrB5AXOmQ",
+    "name": "ShardFetchSearchRequest"
+   },
+   "timestamp": "2026-11-16T08:00:43,793+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjX5Mzv6tO5HSFzJOU",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T08:00:44.574Z",
+   "action": "indices:data/read/search[free_context/scroll]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:60394",
+    "type": "rest"
+   },
+   "request": {
+    "id": "_3wFr-ilT66I5jrB5AXOmQ",
+    "name": "ScrollFreeContextRequest"
+   },
+   "timestamp": "2026-11-16T08:00:43,793+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAx0",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:49.845Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager (sample documents)",
+     "has_password": true,
+     "name": "esm-sample",
+     "roles": [
+      "esm_sample_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "kHF3ykauQVejLmterMu4rg"
+   },
+   "timestamp": "2026-11-16T09:48:48,598+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAxx",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:49.845Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:61476",
+    "type": "rest"
+   },
+   "request": {
+    "id": "X2gNI3-4SPu-Ef9tJlU4-w",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-16T09:48:48,491+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAxy",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:49.845Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "esm_sample_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "*"
+        ],
+        "privileges": [
+         "read"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager (optional): read a few documents for the sample viewer. Narrow names or add field_security as needed."
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "X2gNI3-4SPu-Ef9tJlU4-w"
+   },
+   "timestamp": "2026-11-16T09:48:48,491+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAxz",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:49.845Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:61484",
+    "type": "rest"
+   },
+   "request": {
+    "id": "kHF3ykauQVejLmterMu4rg",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-16T09:48:48,597+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAx1",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:51.674Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:65034",
+    "type": "rest"
+   },
+   "request": {
+    "id": "dHfS8oXORn-33wDAT1vDTQ",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-16T09:48:48,616+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAx2",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:51.674Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "esm_sample_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "*"
+        ],
+        "privileges": [
+         "read"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager (optional): read a few documents for the sample viewer. Narrow names or add field_security as needed."
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "dHfS8oXORn-33wDAT1vDTQ"
+   },
+   "timestamp": "2026-11-16T09:48:48,616+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAx3",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:51.674Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:65042",
+    "type": "rest"
+   },
+   "request": {
+    "id": "9tizyjrIRrCl_SjqqIlB_A",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-16T09:48:48,720+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHjwpMzv6tO5HVrFAx4",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T09:48:51.674Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager (sample documents)",
+     "has_password": true,
+     "name": "esm-sample",
+     "roles": [
+      "esm_sample_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "9tizyjrIRrCl_SjqqIlB_A"
+   },
+   "timestamp": "2026-11-16T09:48:48,720+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHj3JMzv6tO5HWeKGzG",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T10:17:26.561Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:58316",
+    "type": "rest"
+   },
+   "request": {
+    "id": "jMUbD1VkRXOi0ishJNvt-A",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-16T10:17:25,041+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHj3JMzv6tO5HWeKGzH",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T10:17:26.562Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "orders_writer",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "orders-*"
+        ],
+        "privileges": [
+         "create_doc",
+         "index"
+        ]
+       }
+      ],
+      "metadata": {
+       "project": "orders"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "jMUbD1VkRXOi0ishJNvt-A"
+   },
+   "timestamp": "2026-11-16T10:17:25,041+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHj3JMzv6tO5HWeKGzI",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T10:17:26.937Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64760",
+    "type": "rest"
+   },
+   "request": {
+    "id": "FteEAGg4QPuqyqfmxhBwKw",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-16T10:17:25,020+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHj3JMzv6tO5HWeKGzJ",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-16T10:17:26.937Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "orders_writer",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "orders-*"
+        ],
+        "privileges": [
+         "create_doc",
+         "index"
+        ]
+       }
+      ],
+      "metadata": {
+       "project": "orders"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "FteEAGg4QPuqyqfmxhBwKw"
+   },
+   "timestamp": "2026-11-16T10:17:25,020+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo82",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "indices:admin/resolve/index",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-shipping.events-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:64262",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ZMXF-AIJSXmUsS8mEW3qCA",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T05:13:03,369+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9A",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "cluster:admin/ilm/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64264",
+    "type": "rest"
+   },
+   "request": {
+    "id": "O0Pk7loxSfqnwyMgKWQXDw",
+    "name": "PutLifecycleRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,432+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9B",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "cluster:admin/component_template/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64268",
+    "type": "rest"
+   },
+   "request": {
+    "id": "vHx0Zi6CTyy9cBX31mvSIw",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T05:13:03,466+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9D",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "indices:admin/index_template/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-shipping.events-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64282",
+    "type": "rest"
+   },
+   "request": {
+    "id": "-qsiviyMTRm3ZVGZnWQNtQ",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T05:13:03,528+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9F",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "indices:admin/data_stream/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-shipping.events-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64292",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NBlU95UKTu6N5iGlB1OgQA",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T05:13:03,576+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9J",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "indices:admin/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "shipping-parcels-v1"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64320",
+    "type": "rest"
+   },
+   "request": {
+    "id": "V_heq7-cTjC9zgKNIjb8mg",
+    "name": "GetIndexRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,750+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9K",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "indices:admin/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "shipping-parcels-v1"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64326",
+    "type": "rest"
+   },
+   "request": {
+    "id": "oWbFxkTcRSa-z7FwYONBuA",
+    "name": "CreateIndexRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,762+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9L",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.745Z",
+   "action": "indices:admin/aliases",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "shipping-parcels-v1"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64326",
+    "type": "rest"
+   },
+   "request": {
+    "id": "oWbFxkTcRSa-z7FwYONBuA",
+    "name": "CreateIndexRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,762+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9N",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.746Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64334",
+    "type": "rest"
+   },
+   "request": {
+    "id": "gdEs9JLmSmmbsfl-LgWkcA",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,845+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9O",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.746Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "shipping-writer",
+     "role_descriptor": {
+      "cluster": [
+       "monitor"
+      ],
+      "indices": [
+       {
+        "names": [
+         "logs-shipping.events-prod"
+        ],
+        "privileges": [
+         "auto_configure",
+         "create_doc"
+        ]
+       },
+       {
+        "names": [
+         "shipping-parcels",
+         "shipping-parcels-v*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata",
+         "write"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "project": "shipping",
+       "request_ids": [
+        "REQ-2026-0001"
+       ]
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "gdEs9JLmSmmbsfl-LgWkcA"
+   },
+   "timestamp": "2026-11-17T05:13:03,845+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9P",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.746Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64342",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NX-QeDKSQNaUvXRNdegWiQ",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,868+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9Q",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.746Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "shipping-reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "logs-shipping.events-prod",
+         "shipping-parcels",
+         "shipping-parcels-v*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "project": "shipping",
+       "request_ids": [
+        "REQ-2026-0001"
+       ]
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "NX-QeDKSQNaUvXRNdegWiQ"
+   },
+   "timestamp": "2026-11-17T05:13:03,869+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9R",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.746Z",
+   "action": "cluster:admin/xpack/security/api_key/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64354",
+    "type": "rest"
+   },
+   "request": {
+    "id": "U9Shiu86RRaw554nmXLLwg",
+    "name": "CreateApiKeyRequest"
+   },
+   "timestamp": "2026-11-17T05:13:03,890+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9S",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:04.746Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "create": {
+    "apikey": {
+     "expiration": "365d",
+     "id": "Y3Ts56EBevtEsxOuRieS",
+     "metadata": {
+      "managed_by": "esm",
+      "project": "shipping",
+      "request_id": "REQ-2026-0001"
+     },
+     "name": "shipping-writer",
+     "role_descriptors": [
+      {
+       "applications": [],
+       "cluster": [
+        "monitor"
+       ],
+       "indices": [
+        {
+         "names": [
+          "logs-shipping.events-prod"
+         ],
+         "privileges": [
+          "auto_configure",
+          "create_doc"
+         ]
+        },
+        {
+         "names": [
+          "shipping-parcels",
+          "shipping-parcels-v*"
+         ],
+         "privileges": [
+          "read",
+          "view_index_metadata",
+          "write"
+         ]
+        }
+       ],
+       "run_as": []
+      }
+     ],
+     "type": "rest"
+    }
+   },
+   "event": {
+    "action": "create_apikey",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "request": {
+    "id": "U9Shiu86RRaw554nmXLLwg"
+   },
+   "timestamp": "2026-11-17T05:13:03,890+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9a",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:06.748Z",
+   "action": "cluster:admin/xpack/security/api_key/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:64374",
+    "type": "rest"
+   },
+   "request": {
+    "id": "CJhYNj3RT-Sr2yzkZUu3Zw",
+    "name": "CreateApiKeyRequest"
+   },
+   "timestamp": "2026-11-17T05:13:04,794+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo9b",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:06.748Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "create": {
+    "apikey": {
+     "expiration": "365d",
+     "id": "ZXTs56EBevtEsxOuSica",
+     "metadata": {
+      "managed_by": "esm",
+      "project": "shipping",
+      "request_id": "REQ-2026-0001"
+     },
+     "name": "shipping-reader",
+     "role_descriptors": [
+      {
+       "applications": [],
+       "cluster": [],
+       "indices": [
+        {
+         "names": [
+          "logs-shipping.events-prod",
+          "shipping-parcels",
+          "shipping-parcels-v*"
+         ],
+         "privileges": [
+          "read",
+          "view_index_metadata"
+         ]
+        }
+       ],
+       "run_as": []
+      }
+     ],
+     "type": "rest"
+    }
+   },
+   "event": {
+    "action": "create_apikey",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "request": {
+    "id": "CJhYNj3RT-Sr2yzkZUu3Zw"
+   },
+   "timestamp": "2026-11-17T05:13:04,794+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HVZjo90",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:06.750Z",
+   "action": "cluster:admin/xpack/security/api_key/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:64376",
+    "type": "rest"
+   },
+   "request": {
+    "id": "8qJlcGIFS1m5Hd25ysaMlw",
+    "name": "GetApiKeyRequest"
+   },
+   "timestamp": "2026-11-17T05:13:05,821+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn7JMzv6tO5HWAjqt8",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:13:10.752Z",
+   "action": "indices:admin/mapping/auto_put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.4:58702",
+    "type": "rest"
+   },
+   "request": {
+    "id": "mIv1RmmwR9myE2uo6sFzpw",
+    "name": "PutMappingRequest"
+   },
+   "timestamp": "2026-11-17T05:13:08,765+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHn_JMzv6tO5HVpnJre",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T05:30:35.347Z",
+   "action": "cluster:admin/xpack/security/user/authenticate",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:57208",
+    "type": "rest"
+   },
+   "request": {
+    "id": "BybcDMNgT3OjAy7sOWIZQg",
+    "name": "AuthenticateRequest"
+   },
+   "timestamp": "2026-11-17T05:30:33,125+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHoHZMzv6tO5HWjtK3D",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T06:06:54.627Z",
+   "action": "cluster:admin/snapshot/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "*"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.3:9300",
+    "type": "local_node"
+   },
+   "request": {
+    "id": "HBAnoNJ3TS6wJWRtO-haoA",
+    "name": "CreateSnapshotRequest"
+   },
+   "timestamp": "2026-11-17T06:06:53,124+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHoT5Mzv6tO5HUDzw2F",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T07:00:48.666Z",
+   "action": "indices:admin/settings/update",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-esm-cluster-metrics-2026.11.16-000001"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.2:9300",
+    "type": "local_node"
+   },
+   "request": {
+    "id": "Mmw5y2rJTWeFvrOxx79Rig",
+    "name": "UpdateSettingsRequest"
+   },
+   "timestamp": "2026-11-17T07:00:47,111+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-telemetry",
+    "realm": "default_native",
+    "roles": [
+     "esm_telemetry_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpHJMzv6tO5HbmIeOs",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:45:37.865Z",
+   "action": "indices:monitor/field_usage_stats",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.16",
+    "app-legacy-2026.11.14",
+    "app-legacy-2026.11.13",
+    ".ds-logs-payments.api-prod-2026.11.16-000004",
+    ".ds-logs-payments.api-prod-2026.11.15-000003",
+    ".ds-logs-payments.api-prod-2026.11.13-000002",
+    "catalog-products-v1",
+    ".ds-metrics-iot.sensors-prod-2026.11.12-000001",
+    ".ds-esm-node-metrics-2026.11.17-000002",
+    ".ds-esm-node-metrics-2026.11.16-000001",
+    ".ds-esm-cluster-metrics-2026.11.17-000002",
+    ".ds-esm-cluster-metrics-2026.11.16-000001",
+    ".ds-esm-family-metrics-2026.11.17-000002",
+    ".ds-esm-family-metrics-2026.11.16-000001",
+    "shipping-parcels-v1",
+    ".ds-logs-shipping.events-prod-2026.11.17-000001",
+    ".ds-logs-elasticsearch.audit-default-2026.11.12-000001"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:58632",
+    "type": "rest"
+   },
+   "request": {
+    "id": "QlWbE8IsTUK9lYK1zWRIpw",
+    "name": "FieldUsageStatsRequest"
+   },
+   "timestamp": "2026-11-17T10:45:34,005+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpHJMzv6tO5HbmIeOt",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:45:37.866Z",
+   "action": "indices:monitor/field_usage_stats[n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "app-legacy-2026.11.16",
+    "app-legacy-2026.11.14",
+    "app-legacy-2026.11.13",
+    ".ds-logs-payments.api-prod-2026.11.16-000004",
+    ".ds-logs-payments.api-prod-2026.11.15-000003",
+    ".ds-logs-payments.api-prod-2026.11.13-000002",
+    "catalog-products-v1",
+    ".ds-metrics-iot.sensors-prod-2026.11.12-000001",
+    ".ds-esm-node-metrics-2026.11.17-000002",
+    ".ds-esm-node-metrics-2026.11.16-000001",
+    ".ds-esm-cluster-metrics-2026.11.17-000002",
+    ".ds-esm-cluster-metrics-2026.11.16-000001",
+    ".ds-esm-family-metrics-2026.11.17-000002",
+    ".ds-esm-family-metrics-2026.11.16-000001",
+    "shipping-parcels-v1",
+    ".ds-logs-shipping.events-prod-2026.11.17-000001",
+    ".ds-logs-elasticsearch.audit-default-2026.11.12-000001"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:58632",
+    "type": "rest"
+   },
+   "request": {
+    "id": "QlWbE8IsTUK9lYK1zWRIpw",
+    "name": "NodeRequest"
+   },
+   "timestamp": "2026-11-17T10:45:34,005+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HaRJ1rL",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:03.188Z",
+   "action": "indices:admin/aliases/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-ilm-history-7-2026.11.12-000001",
+    "tiny-shards",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    "catalog-products",
+    "catalog-products-v1",
+    ".logs-deprecation.elasticsearch-default",
+    "ilm-history-7",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    "orders-prod",
+    ".slm-history-7",
+    "kb-articles"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:63630",
+    "type": "rest"
+   },
+   "request": {
+    "id": "QrJSIvv5Q_yGK0viv7-cVw",
+    "name": "GetAliasesRequest"
+   },
+   "timestamp": "2026-11-17T10:53:59,841+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HaRJ1rM",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:03.188Z",
+   "action": "indices:admin/data_stream/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-ilm-history-7-2026.11.12-000001",
+    "tiny-shards",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    "catalog-products-v1",
+    ".logs-deprecation.elasticsearch-default",
+    "ilm-history-7",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    "orders-prod",
+    ".slm-history-7",
+    "kb-articles"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:63630",
+    "type": "rest"
+   },
+   "request": {
+    "id": "KlLHQWKJSVOnMQ9DIhY4nQ",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T10:53:59,843+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HaRJ1rN",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:03.188Z",
+   "action": "indices:monitor/data_stream/stats",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-ilm-history-7-2026.11.12-000001",
+    "tiny-shards",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    "catalog-products-v1",
+    ".logs-deprecation.elasticsearch-default",
+    "ilm-history-7",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    "orders-prod",
+    ".slm-history-7",
+    "kb-articles"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:63630",
+    "type": "rest"
+   },
+   "request": {
+    "id": "q5Bwo0yJSvmZPrArsXN3Kw",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T10:53:59,845+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HaRJ1rO",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:03.188Z",
+   "action": "indices:monitor/data_stream/stats[n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-ilm-history-7-2026.11.12-000001",
+    "tiny-shards",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    "catalog-products-v1",
+    ".logs-deprecation.elasticsearch-default",
+    "ilm-history-7",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    "orders-prod",
+    ".slm-history-7",
+    "kb-articles"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:63630",
+    "type": "rest"
+   },
+   "request": {
+    "id": "q5Bwo0yJSvmZPrArsXN3Kw",
+    "name": "NodeRequest"
+   },
+   "timestamp": "2026-11-17T10:53:59,845+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HaRJ1rP",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:03.188Z",
+   "action": "indices:admin/ilm/explain",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "tiny-shards",
+    "catalog-products",
+    "catalog-products-v1",
+    "orders-prod",
+    "kb-articles",
+    ".ds-ilm-history-7-2026.11.12-000001",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    ".logs-deprecation.elasticsearch-default",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    ".slm-history-7"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:63630",
+    "type": "rest"
+   },
+   "request": {
+    "id": "1cp4XskUTveFvPMfGOTf_w",
+    "name": "ExplainLifecycleRequest"
+   },
+   "timestamp": "2026-11-17T10:53:59,848+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HaRJ1rQ",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:03.188Z",
+   "action": "indices:admin/data_stream/lifecycle/explain",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-ilm-history-7-2026.11.12-000001",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    ".ds-.slm-history-7-2026.11.17-000001"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:63630",
+    "type": "rest"
+   },
+   "request": {
+    "id": "yPoAuYUYSKqtPExKrdGvfA",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T10:53:59,849+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HbvKCcW",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:29.201Z",
+   "action": "cluster:monitor/main",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:60370",
+    "type": "rest"
+   },
+   "request": {
+    "id": "oArAnKmBSva5R6mXE5ChpQ",
+    "name": "MainRequest"
+   },
+   "timestamp": "2026-11-17T10:54:25,752+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HbvKCcX",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:29.201Z",
+   "action": "cluster:monitor/xpack/license/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:60370",
+    "type": "rest"
+   },
+   "request": {
+    "id": "kH9fbDOzSD21DA2sA6YYkw",
+    "name": "GetLicenseRequest"
+   },
+   "timestamp": "2026-11-17T10:54:25,754+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HbvKCcY",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:29.201Z",
+   "action": "cluster:monitor/nodes/info",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:60370",
+    "type": "rest"
+   },
+   "request": {
+    "id": "aQwAbvcnQc6kvXrR2PX6ZQ",
+    "name": "NodesInfoRequest"
+   },
+   "timestamp": "2026-11-17T10:54:25,756+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HbvKCcZ",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:29.201Z",
+   "action": "cluster:monitor/nodes/info[n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:60370",
+    "type": "rest"
+   },
+   "request": {
+    "id": "aQwAbvcnQc6kvXrR2PX6ZQ",
+    "name": "NodeInfoRequest"
+   },
+   "timestamp": "2026-11-17T10:54:25,756+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HbvKCci",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:29.201Z",
+   "action": "indices:admin/mappings/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "tiny-shards",
+    "catalog-products",
+    "catalog-products-v1",
+    "orders-prod",
+    "kb-articles",
+    ".ds-ilm-history-7-2026.11.12-000001",
+    ".ds-.logs-deprecation.elasticsearch-default-2026.11.12-000001",
+    ".logs-deprecation.elasticsearch-default",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    ".slm-history-7"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:60370",
+    "type": "rest"
+   },
+   "request": {
+    "id": "A8CX86t_R-mgQhX6BDg2gw",
+    "name": "GetMappingsRequest"
+   },
+   "timestamp": "2026-11-17T10:54:25,779+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpJJMzv6tO5HbvKCcp",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:54:29.202Z",
+   "action": "cluster:admin/xpack/security/user/has_privileges",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:60370",
+    "type": "rest"
+   },
+   "request": {
+    "id": "7xMeaeTZSdmLpxcwWshymg",
+    "name": "HasPrivilegesRequest"
+   },
+   "timestamp": "2026-11-17T10:54:25,797+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpKJMzv6tO5HZyKlz0",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T10:58:22.470Z",
+   "action": "indices:data/read/search[phase/query]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-logs-elasticsearch.audit-default-2026.11.12-000001"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:59882",
+    "type": "rest"
+   },
+   "request": {
+    "id": "vrtQK194RQOIUB5xhR5_pg",
+    "name": "ShardSearchRequest"
+   },
+   "timestamp": "2026-11-17T10:58:19,973+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpKpMzv6tO5HaYLGsB",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:00:44.168Z",
+   "action": "indices:data/read/search",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_denied",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "*",
+    "-*"
+   ],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56420",
+    "type": "rest"
+   },
+   "request": {
+    "id": "c8UcQpWbTvqhEJw6CB0ULQ",
+    "name": "SearchRequest"
+   },
+   "timestamp": "2026-11-17T11:00:43,965+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyF",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.746Z",
+   "action": "cluster:monitor/settings",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "P8gDynfjS1CdZqWG7XGG6w",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T11:01:29,702+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyG",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.746Z",
+   "action": "indices:admin/index_template/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "o6Os8_tpSv2L6dEUCP-6xQ",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T11:01:29,703+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyH",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.746Z",
+   "action": "cluster:admin/component_template/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "rsaS883rQfWnEXAQQo9VOw",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T11:01:29,710+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyI",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.747Z",
+   "action": "indices:admin/template/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "LWsJy4vuTuiBuvhmkfAO4w",
+    "name": "GetIndexTemplatesRequest"
+   },
+   "timestamp": "2026-11-17T11:01:29,713+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyJ",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.747Z",
+   "action": "cluster:admin/ilm/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "NlpjMjfIRVuCjbs5Gx7X_Q",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T11:01:29,716+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyK",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.747Z",
+   "action": "cluster:admin/ingest/pipeline/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "zCwOL813ReG0kwL4oI1X_Q",
+    "name": "GetPipelineRequest"
+   },
+   "timestamp": "2026-11-17T11:01:29,718+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyL",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.747Z",
+   "action": "cluster:admin/slm/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "0TS8ARSERgOh8L_W54ljgA",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T11:01:29,721+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyM",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.747Z",
+   "action": "cluster:admin/repository/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Vc2QOdudQsqOIPaIG7Eghw",
+    "name": "GetRepositoriesRequest"
+   },
+   "timestamp": "2026-11-17T11:01:29,722+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyN",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:31.747Z",
+   "action": "cluster:admin/snapshot/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:56924",
+    "type": "rest"
+   },
+   "request": {
+    "id": "jV7MpGeXTsiehvbdt51WYw",
+    "name": "GetSnapshotsRequest"
+   },
+   "timestamp": "2026-11-17T11:01:29,723+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyp",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:39.753Z",
+   "action": "cluster:admin/xpack/security/api_key/query",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61028",
+    "type": "rest"
+   },
+   "request": {
+    "id": "DhWrvUm4SGyouudR37F6PA",
+    "name": "QueryApiKeyRequest"
+   },
+   "timestamp": "2026-11-17T11:01:36,815+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyq",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:39.753Z",
+   "action": "cluster:admin/xpack/security/user/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61028",
+    "type": "rest"
+   },
+   "request": {
+    "id": "ecVYRFrdS8akI-9mHmPrUA",
+    "name": "GetUsersRequest"
+   },
+   "timestamp": "2026-11-17T11:01:36,821+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPyr",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:39.753Z",
+   "action": "cluster:admin/xpack/security/role/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61028",
+    "type": "rest"
+   },
+   "request": {
+    "id": "mp9L4ZuFQmWEXq3mht8GSQ",
+    "name": "GetRolesRequest"
+   },
+   "timestamp": "2026-11-17T11:01:36,824+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HZ0LPys",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:39.753Z",
+   "action": "cluster:admin/xpack/security/role_mapping/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61028",
+    "type": "rest"
+   },
+   "request": {
+    "id": "mlIrttQ7SBKBUSb9Vg9efw",
+    "name": "GetRoleMappingsRequest"
+   },
+   "timestamp": "2026-11-17T11:01:36,828+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpK5Mzv6tO5HakLCne",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:01:46.897Z",
+   "action": "indices:monitor/settings/get",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    ".ds-logs-payments.api-prod-2026.11.13-000002",
+    ".ds-logs-payments.api-prod-2026.11.12-000001",
+    ".ds-esm-node-metrics-2026.11.16-000001",
+    ".ds-logs-payments.api-prod-2026.11.16-000004",
+    "shipping-parcels-v1",
+    ".ds-esm-node-metrics-2026.11.17-000002",
+    ".ds-logs-payments.api-prod-2026.11.15-000003",
+    ".ds-metrics-iot.sensors-prod-2026.11.12-000001",
+    "esm-family-metrics",
+    "app-legacy-2026.11.10",
+    "app-legacy-2026.11.11",
+    "ilm-history-7",
+    "app-legacy-2026.11.12",
+    "app-legacy-2026.11.13",
+    "app-legacy-2026.11.14",
+    "app-legacy-2026.11.16",
+    "app-legacy-2026.11.06",
+    "metrics-iot.sensors-prod",
+    "app-legacy-2026.11.07",
+    "app-legacy-2026.11.08",
+    "app-legacy-2026.11.09",
+    "catalog-products",
+    ".logs-elasticsearch.deprecation-default",
+    ".ds-esm-family-metrics-2026.11.16-000001",
+    "esm-cluster-metrics",
+    "esm-node-metrics",
+    ".ds-esm-family-metrics-2026.11.17-000002",
+    ".ds-.logs-elasticsearch.deprecation-default-2026.11.12-000001",
+    "catalog-products-v1",
+    ".ds-logs-shipping.events-prod-2026.11.17-000001",
+    "app-legacy-2026.11.03",
+    ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+    "app-legacy-2026.11.04",
+    ".ds-ilm-history-7-2026.11.12-000001",
+    "shipping-parcels",
+    "logs-payments.api-prod",
+    ".ds-esm-cluster-metrics-2026.11.16-000001",
+    ".ds-esm-cluster-metrics-2026.11.17-000002",
+    "logs-shipping.events-prod",
+    ".ds-.slm-history-7-2026.11.17-000001",
+    "logs-elasticsearch.audit-default",
+    ".slm-history-7"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:55106",
+    "type": "rest"
+   },
+   "request": {
+    "id": "rex5deOOQXGCruQfMe3KaA",
+    "name": "GetSettingsRequest"
+   },
+   "timestamp": "2026-11-17T11:01:46,625+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HZsLt9C",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:03:45.560Z",
+   "action": "cluster:monitor/nodes/stats",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:59424",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Ve2c04r4QBi45W34T9Bysg",
+    "name": "NodesStatsRequest"
+   },
+   "timestamp": "2026-11-17T11:03:40,362+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HZsLt9D",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:03:45.560Z",
+   "action": "cluster:monitor/nodes/stats[n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:59424",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Ve2c04r4QBi45W34T9Bysg",
+    "name": "NodeStatsRequest"
+   },
+   "timestamp": "2026-11-17T11:03:40,362+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HZsLt9E",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:03:45.560Z",
+   "action": "cluster:monitor/allocation/stats",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:59424",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Ve2c04r4QBi45W34T9Bysg",
+    "name": "Request"
+   },
+   "timestamp": "2026-11-17T11:03:40,366+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HZsLt9F",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:03:45.560Z",
+   "action": "cluster:monitor/state",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:59424",
+    "type": "rest"
+   },
+   "request": {
+    "id": "0M6gKtIPRCOl4RdcnU-Rwg",
+    "name": "ClusterStateRequest"
+   },
+   "timestamp": "2026-11-17T11:03:40,370+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6U",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:14.775Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:57252",
+    "type": "rest"
+   },
+   "request": {
+    "id": "r6i4a6jeRlSi_zx-j8CtbA",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-17T11:04:14,060+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6V",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:14.775Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "role": {
+     "name": "esm_audit_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "logs-elasticsearch.audit-*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager: read the security audit log stream (who did what), on the cluster that holds it"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "r6i4a6jeRlSi_zx-j8CtbA"
+   },
+   "timestamp": "2026-11-17T11:04:14,060+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6W",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:14.775Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.1:57252",
+    "type": "rest"
+   },
+   "request": {
+    "id": "QfzbyF8bTQaIDLSXzWUerA",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-17T11:04:14,068+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6X",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:14.775Z",
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager (read-only)",
+     "has_password": false,
+     "name": "esm-monitor",
+     "roles": [
+      "esm_monitor",
+      "esm_audit_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "QfzbyF8bTQaIDLSXzWUerA"
+   },
+   "timestamp": "2026-11-17T11:04:14,068+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6Y",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:15.786Z",
+   "action": "cluster:admin/xpack/security/role/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:65030",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Fk7zYiH-RtuaHAb_ZVx3gg",
+    "name": "PutRoleRequest"
+   },
+   "timestamp": "2026-11-17T11:04:14,090+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6Z",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:15.786Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_role",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "role": {
+     "name": "esm_audit_reader",
+     "role_descriptor": {
+      "cluster": [],
+      "indices": [
+       {
+        "names": [
+         "logs-elasticsearch.audit-*"
+        ],
+        "privileges": [
+         "read",
+         "view_index_metadata"
+        ]
+       }
+      ],
+      "metadata": {
+       "managed_by": "esm",
+       "purpose": "ES Manager: read the security audit log stream (who did what), on the cluster that holds it"
+      }
+     }
+    }
+   },
+   "request": {
+    "id": "Fk7zYiH-RtuaHAb_ZVx3gg"
+   },
+   "timestamp": "2026-11-17T11:04:14,090+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6a",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:15.786Z",
+   "action": "cluster:admin/xpack/security/user/put",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "172.19.0.1:65030",
+    "type": "rest"
+   },
+   "request": {
+    "id": "MRxWjH-7SD-bDljv6rIaCQ",
+    "name": "PutUserRequest"
+   },
+   "timestamp": "2026-11-17T11:04:14,100+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLZMzv6tO5HbiLi6b",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:15.787Z",
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "put_user",
+    "type": "security_config_change"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "put": {
+    "user": {
+     "enabled": true,
+     "full_name": "ES Manager (read-only)",
+     "has_password": false,
+     "name": "esm-monitor",
+     "roles": [
+      "esm_monitor",
+      "esm_audit_reader"
+     ]
+    }
+   },
+   "request": {
+    "id": "MRxWjH-7SD-bDljv6rIaCQ"
+   },
+   "timestamp": "2026-11-17T11:04:14,100+0000",
+   "type": "audit"
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoCi",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.782Z",
+   "action": "indices:admin/rollover",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.2:9300",
+    "type": "local_node"
+   },
+   "request": {
+    "id": "JOcMR1RnS56nUvI3pmoYWw",
+    "name": "RolloverRequest"
+   },
+   "timestamp": "2026-11-17T11:04:21,413+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoCj",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.782Z",
+   "action": "indices:monitor/stats",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "logs-payments.api-prod"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.2:9300",
+    "type": "local_node"
+   },
+   "request": {
+    "id": "JOcMR1RnS56nUvI3pmoYWw",
+    "name": "IndicesStatsRequest"
+   },
+   "timestamp": "2026-11-17T11:04:21,414+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoC0",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.783Z",
+   "action": "indices:data/write/bulk[s][p]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "esm-cluster-metrics"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61566",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Rbzp0FSmQvG4RCie8ypxcQ",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-17T11:04:22,726+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-telemetry",
+    "realm": "default_native",
+    "roles": [
+     "esm_telemetry_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoCw",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.783Z",
+   "action": "indices:monitor/stats[n]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "esm-cluster-metrics"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "origin": {
+    "address": "172.19.0.2:9300",
+    "type": "local_node"
+   },
+   "request": {
+    "id": "fpBjKoU4Sw62zl1r03lVgg",
+    "name": "NodeRequest"
+   },
+   "timestamp": "2026-11-17T11:04:21,414+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-telemetry",
+    "realm": "default_native",
+    "roles": [
+     "esm_telemetry_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoCx",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.783Z",
+   "action": "indices:data/write/bulk",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61566",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Rbzp0FSmQvG4RCie8ypxcQ",
+    "name": "BulkRequest"
+   },
+   "timestamp": "2026-11-17T11:04:22,726+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-telemetry",
+    "realm": "default_native",
+    "roles": [
+     "esm_telemetry_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoCy",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.783Z",
+   "action": "indices:data/write/bulk[s]",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "esm-cluster-metrics"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61566",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Rbzp0FSmQvG4RCie8ypxcQ",
+    "name": "BulkShardRequest"
+   },
+   "timestamp": "2026-11-17T11:04:22,726+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-telemetry",
+    "realm": "default_native",
+    "roles": [
+     "esm_telemetry_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoCz",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:22.783Z",
+   "action": "indices:data/write/index:op_type/create",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "kuBxNS9VTUmYHiHOSX6R7Q"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [
+    "esm-cluster-metrics"
+   ],
+   "node": {
+    "id": "Pl-2l_yjRriiFIxobvX04A"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:61566",
+    "type": "rest"
+   },
+   "request": {
+    "id": "Rbzp0FSmQvG4RCie8ypxcQ",
+    "name": "BulkItemRequest"
+   },
+   "timestamp": "2026-11-17T11:04:22,726+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-telemetry",
+    "realm": "default_native",
+    "roles": [
+     "esm_telemetry_writer"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoC2",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:23.789Z",
+   "action": "cluster:monitor/task",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "opaque_id": "es-manager",
+   "origin": {
+    "address": "172.19.0.1:62694",
+    "type": "rest"
+   },
+   "request": {
+    "id": "bbcLMdlTTf-l6M6D7vjJ5A",
+    "name": "PendingClusterTasksRequest"
+   },
+   "timestamp": "2026-11-17T11:04:22,714+0000",
+   "type": "audit",
+   "user": {
+    "name": "esm-monitor",
+    "realm": "default_native",
+    "roles": [
+     "esm_monitor",
+     "esm_audit_reader"
+    ]
+   }
+  }
+ },
+ {
+  "_id": "AaHpLpMzv6tO5HYQLoC4",
+  "_index": ".ds-logs-elasticsearch.audit-default-2026.11.12-000001",
+  "_source": {
+   "@timestamp": "2026-11-17T11:04:31.643Z",
+   "action": "cluster:monitor/health",
+   "authentication": {
+    "type": "REALM"
+   },
+   "cluster": {
+    "uuid": "KwTsiTQ6SKGm7cPwNUnxDg"
+   },
+   "event": {
+    "action": "access_granted",
+    "type": "transport"
+   },
+   "host": {
+    "name": "768cd331cd43"
+   },
+   "indices": [],
+   "node": {
+    "id": "cLZtf-00Sli9qUitBUC_qw"
+   },
+   "origin": {
+    "address": "[::1]:36566",
+    "type": "rest"
+   },
+   "request": {
+    "id": "AhnuPprBQEiSgAGUij9I4Q",
+    "name": "ClusterHealthRequest"
+   },
+   "timestamp": "2026-11-17T11:04:29,972+0000",
+   "type": "audit",
+   "user": {
+    "name": "elastic",
+    "realm": "reserved",
+    "roles": [
+     "superuser"
+    ]
+   }
+  }
+ }
+]

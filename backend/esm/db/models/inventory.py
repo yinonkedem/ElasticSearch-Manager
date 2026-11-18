@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -98,6 +98,8 @@ class ChangeEvent(Base):
     """One change in one cluster: index created, mapping changed, template updated, node left..."""
 
     __tablename__ = "change_events"
+    # The timeline is filtered by who made a change.
+    __table_args__ = (Index("ix_change_events_actor_user", text("(actor ->> 'user')")),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
@@ -109,5 +111,7 @@ class ChangeEvent(Base):
     severity: Mapped[str] = mapped_column(String(16), default="info", server_default="info")
     summary: Mapped[str] = mapped_column(Text)
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
-    # Who did it, from the security audit logs (milestone M6).
+    # The previous successful collection of what changed: the change happened after it (and before ts).
+    since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Who did it, from the security audit logs (esm.audit.correlate): {"status": "found", "user": ...}.
     actor: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

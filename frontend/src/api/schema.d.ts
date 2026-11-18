@@ -353,6 +353,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/audit/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sources */
+        get: operations["list_sources_api_admin_audit_sources_get"];
+        put?: never;
+        /** Create Source */
+        post: operations["create_source_api_admin_audit_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit/sources/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Source
+         * @description Can the portal read this stream, which shape are its events, and which clusters are they from?
+         */
+        post: operations["test_source_api_admin_audit_sources_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Source */
+        put: operations["update_source_api_admin_audit_sources__source_id__put"];
+        post?: never;
+        /**
+         * Delete Source
+         * @description Stop reading a stream. What was read stays; adding the stream again continues where it stopped.
+         */
+        delete: operations["delete_source_api_admin_audit_sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleet": {
         parameters: {
             query?: never;
@@ -1110,6 +1169,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audit/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Status
+         * @description Is who-did-what set up, and is it current? (The pages say so when it is not.)
+         */
+        get: operations["audit_status_api_audit_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Summary */
+        get: operations["audit_summary_api_audit_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Events
+         * @description Security changes, admin actions, refused requests and failed sign-ins, newest first.
+         */
+        get: operations["audit_events_api_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/principals/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Principal Detail */
+        get: operations["principal_detail_api_audit_principals__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/principals/{key}/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign Principal
+         * @description Say which project an application's user or API key belongs to (wins over metadata and roles).
+         */
+        put: operations["assign_principal_api_audit_principals__key__project_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1140,6 +1293,33 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+        };
+        /**
+         * AccountOut
+         * @description What the cluster says about this user or API key (from collection).
+         */
+        AccountOut: {
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        /** ActionRow */
+        ActionRow: {
+            /** Action */
+            action: string;
+            /** Category */
+            category: string | null;
+            /** Requests */
+            requests: number;
+            /** Denied */
+            denied: number;
+            /** Failed */
+            failed: number;
         };
         /** ActivityOut */
         ActivityOut: {
@@ -1174,6 +1354,120 @@ export interface components {
             overrides?: components["schemas"]["Overrides"];
             /** Comment */
             comment?: string | null;
+        };
+        /** AssignIn */
+        AssignIn: {
+            /** Project Id */
+            project_id: number | null;
+        };
+        /** AuditEventOut */
+        AuditEventOut: {
+            /** Id */
+            id: string;
+            /**
+             * Ts
+             * Format: date-time
+             */
+            ts: string;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Environment */
+            environment: string | null;
+            /** Kind */
+            kind: string;
+            /** Outcome */
+            outcome: string;
+            /** Category */
+            category: string | null;
+            /** Event Action */
+            event_action: string | null;
+            /** Action */
+            action: string | null;
+            /** Principal */
+            principal: {
+                [key: string]: unknown;
+            };
+            /** Run By */
+            run_by: string | null;
+            /** Origin */
+            origin: {
+                [key: string]: unknown;
+            };
+            /** Indices */
+            indices: string[];
+            /** Summary */
+            summary: string;
+            /** Change */
+            change: {
+                [key: string]: unknown;
+            } | null;
+            /** Automatic */
+            automatic: boolean;
+            /** Url Path */
+            url_path: string | null;
+            /** Method */
+            method: string | null;
+            /** Opaque Id */
+            opaque_id: string | null;
+            /** Request Id */
+            request_id: string | null;
+        };
+        /** AuditStatus */
+        AuditStatus: {
+            /** Telemetry */
+            telemetry: boolean;
+            /** Sources */
+            sources: number;
+            /** Clusters */
+            clusters: number[];
+            /** Newest Event At */
+            newest_event_at: string | null;
+            /** Problems */
+            problems: string[];
+        };
+        /** AuditSummary */
+        AuditSummary: {
+            /** Configured */
+            configured: boolean;
+            /** Error */
+            error?: string | null;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Denied
+             * @default 0
+             */
+            denied: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /** Categories */
+            categories?: components["schemas"]["CategoryRow"][];
+            timeline?: components["schemas"]["Timeline"] | null;
+            /** Principals */
+            principals?: components["schemas"]["PrincipalRow"][];
+            /** Targets */
+            targets?: components["schemas"]["TargetRow"][];
+            /** Patterns */
+            patterns?: components["schemas"]["PatternRow"][];
+        };
+        /** CategoryRow */
+        CategoryRow: {
+            /** Category */
+            category: string;
+            /** Requests */
+            requests: number;
+            /** Denied */
+            denied: number;
+            /** Failed */
+            failed: number;
         };
         /** ClusterAdminOut */
         ClusterAdminOut: {
@@ -1908,6 +2202,17 @@ export interface components {
             /** Next Before */
             next_before: number | null;
         };
+        /** EventsPage */
+        EventsPage: {
+            /** Configured */
+            configured: boolean;
+            /** Error */
+            error?: string | null;
+            /** Events */
+            events?: components["schemas"]["AuditEventOut"][];
+            /** Next */
+            next?: string | null;
+        };
         /** FamilyDetail */
         FamilyDetail: {
             /** Id */
@@ -2277,6 +2582,15 @@ export interface components {
             /** Avg Doc Bytes */
             avg_doc_bytes: number;
         };
+        /** IpRow */
+        IpRow: {
+            /** Ip */
+            ip: string;
+            /** Requests */
+            requests: number;
+            /** Last Seen */
+            last_seen: string | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -2437,6 +2751,15 @@ export interface components {
             /** Owner Detail */
             owner_detail: string | null;
         };
+        /** PatternRow */
+        PatternRow: {
+            /** Name */
+            name: string;
+            /** Requests */
+            requests: number;
+            /** Principals */
+            principals: number;
+        };
         /** PlanOut */
         PlanOut: {
             /** Id */
@@ -2485,6 +2808,80 @@ export interface components {
              * @default false
              */
             directory_sign_in: boolean;
+        };
+        /** PrincipalDetail */
+        PrincipalDetail: {
+            /** Configured */
+            configured: boolean;
+            /** Error */
+            error?: string | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string | null;
+            /** Owner */
+            owner: string | null;
+            project: components["schemas"]["ProjectLinkOut"] | null;
+            /** Seen */
+            seen: components["schemas"]["SeenIn"][];
+            /** Accounts */
+            accounts: components["schemas"]["AccountOut"][];
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Denied
+             * @default 0
+             */
+            denied: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            timeline?: components["schemas"]["Timeline"] | null;
+            /** Actions */
+            actions?: components["schemas"]["ActionRow"][];
+            /** Targets */
+            targets?: components["schemas"]["TargetRow"][];
+            /** Ips */
+            ips?: components["schemas"]["IpRow"][];
+            /** Events */
+            events?: components["schemas"]["AuditEventOut"][];
+        };
+        /** PrincipalRow */
+        PrincipalRow: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string | null;
+            /** Realm */
+            realm: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Requests */
+            requests: number;
+            /** Categories */
+            categories: {
+                [key: string]: number;
+            };
+            /** Denied */
+            denied: number;
+            /** Failed */
+            failed: number;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Clusters */
+            clusters: string[];
+            /** Ips */
+            ips: string[];
+            project: components["schemas"]["ProjectLinkOut"] | null;
         };
         /** ProjectDetail */
         ProjectDetail: {
@@ -2574,6 +2971,19 @@ export interface components {
             directory_groups?: string[] | null;
             /** Slug */
             slug: string;
+        };
+        /** ProjectLinkOut */
+        ProjectLinkOut: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Detail */
+            detail: string;
         };
         /** ProjectOut */
         ProjectOut: {
@@ -2929,6 +3339,44 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** SeenCluster */
+        SeenCluster: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Seen At */
+            seen_at: string | null;
+            /** Since */
+            since?: string | null;
+        };
+        /** SeenIn */
+        SeenIn: {
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Last Ip */
+            last_ip: string | null;
+            /** Last Denied At */
+            last_denied_at: string | null;
+            /** Last Failed At */
+            last_failed_at: string | null;
+            /** Roles */
+            roles: string[];
+            /** Realm */
+            realm: string | null;
+        };
         /** SessionOut */
         SessionOut: {
             user: components["schemas"]["UserOut"];
@@ -3004,6 +3452,106 @@ export interface components {
             /** Notes */
             notes: string[];
         };
+        /** SourceIn */
+        SourceIn: {
+            /** Cluster Id */
+            cluster_id: number;
+            /**
+             * Pattern
+             * @default logs-elasticsearch.audit-*
+             */
+            pattern: string;
+            /**
+             * Profile
+             * @default auto
+             * @enum {string}
+             */
+            profile: "auto" | "raw" | "ecs";
+            /**
+             * History Days
+             * @default 1
+             */
+            history_days: number;
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Id */
+            id: number;
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Pattern */
+            pattern: string;
+            /** Profile */
+            profile: string;
+            /** Detected Profile */
+            detected_profile: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Read Until
+             * Format: date-time
+             */
+            read_until: string;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Event At */
+            last_event_at: string | null;
+            /** Lag Seconds */
+            lag_seconds: number | null;
+            /** Clusters */
+            clusters: components["schemas"]["SeenCluster"][];
+            /** Unknown Clusters */
+            unknown_clusters: {
+                [key: string]: number;
+            };
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+        };
+        /** SourceTest */
+        SourceTest: {
+            /** Cluster Id */
+            cluster_id: number;
+            /**
+             * Pattern
+             * @default logs-elasticsearch.audit-*
+             */
+            pattern: string;
+            /**
+             * Profile
+             * @default auto
+             * @enum {string}
+             */
+            profile: "auto" | "raw" | "ecs";
+        };
+        /** SourceUpdate */
+        SourceUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Profile */
+            profile?: ("auto" | "raw" | "ecs") | null;
+        };
+        /** SourcesOut */
+        SourcesOut: {
+            /** Telemetry */
+            telemetry: boolean;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /** Uncovered */
+            uncovered: components["schemas"]["SeenCluster"][];
+        };
         /** Step */
         Step: {
             /** Name */
@@ -3069,6 +3617,31 @@ export interface components {
             schema_revision: string | null;
             /** Portal Id */
             portal_id?: string | null;
+        };
+        /** TargetRow */
+        TargetRow: {
+            /** Cluster Id */
+            cluster_id: number;
+            /** Cluster */
+            cluster: string;
+            /** Family Key */
+            family_key: string;
+            /** Family Id */
+            family_id: number | null;
+            /** Name */
+            name: string;
+            /** Project */
+            project: string | null;
+            /** Requests */
+            requests: number;
+            /** Principals */
+            principals: number;
+            /** Categories */
+            categories: {
+                [key: string]: number;
+            };
+            /** Refused */
+            refused: number;
         };
         /** TelemetryIn */
         TelemetryIn: {
@@ -3193,6 +3766,19 @@ export interface components {
             roles?: string[];
             /** Projects */
             projects?: string[];
+        };
+        /** Timeline */
+        Timeline: {
+            /** Interval */
+            interval: string;
+            /** Timestamps */
+            timestamps: number[];
+            /** Series */
+            series: {
+                [key: string]: number[];
+            };
+            /** Refused */
+            refused: number[];
         };
         /** TransitionIn */
         TransitionIn: {
@@ -4152,6 +4738,158 @@ export interface operations {
             };
         };
     };
+    list_sources_api_admin_audit_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesOut"];
+                };
+            };
+        };
+    };
+    create_source_api_admin_audit_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_source_api_admin_audit_sources_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_source_api_admin_audit_sources__source_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_source_api_admin_audit_sources__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     fleet_api_fleet_get: {
         parameters: {
             query?: never;
@@ -4777,6 +5515,7 @@ export interface operations {
                 kind?: string | null;
                 severity?: ("info" | "warning" | "critical") | null;
                 q?: string | null;
+                who?: string | null;
                 before?: number | null;
                 limit?: number;
             };
@@ -5667,6 +6406,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_status_api_audit_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditStatus"];
+                };
+            };
+        };
+    };
+    audit_summary_api_audit_summary_get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+                cluster_id?: number | null;
+                environment?: string | null;
+                principal?: string | null;
+                project_id?: number | null;
+                category?: string | null;
+                outcome?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_events_api_audit_events_get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+                cluster_id?: number | null;
+                environment?: string | null;
+                principal?: string | null;
+                project_id?: number | null;
+                kind?: string | null;
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    principal_detail_api_audit_principals__key__get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+                cluster_id?: number | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrincipalDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_principal_api_audit_principals__key__project_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLinkOut"] | null;
                 };
             };
             /** @description Validation Error */

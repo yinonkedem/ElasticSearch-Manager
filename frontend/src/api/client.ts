@@ -50,6 +50,16 @@ export type ProvisioningPlan = Schemas['PlanOut']
 export type PlanStep = Schemas['StepOut']
 export type NewApiKey = Schemas['NewKey']
 export type GuideSection = Schemas['GuideSection']
+export type AuditStatus = Schemas['AuditStatus']
+export type AuditSummary = Schemas['AuditSummary']
+export type AuditPrincipalRow = Schemas['PrincipalRow']
+export type AuditTargetRow = Schemas['TargetRow']
+export type AuditEvent = Schemas['AuditEventOut']
+export type AuditPrincipal = Schemas['PrincipalDetail']
+export type AuditTimeline = Schemas['Timeline']
+export type AuditSource = Schemas['SourceOut']
+export type AuditSources = Schemas['SourcesOut']
+export type ProjectLink = Schemas['ProjectLinkOut']
 
 /** Answer of "Test connection" (admin). */
 export interface ConnectionCheck {

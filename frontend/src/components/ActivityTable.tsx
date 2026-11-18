@@ -1,7 +1,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Alert, Button, Flex, Table, Tag, Tooltip, Typography } from 'antd'
+import { useState } from 'react'
 
 import { api, type ChangeEvent, unwrap } from '../api/client'
+import { ActorCell } from '../pages/activity/AuditTags'
+import { PrincipalDrawer } from '../pages/activity/PrincipalDrawer'
 import { ago, dateTime } from '../utils/format'
 import { SeverityTag } from './StatusTags'
 
@@ -11,10 +14,22 @@ export interface ActivityFilters {
   severity?: 'info' | 'warning' | 'critical'
   kind?: string
   q?: string
+  who?: string
 }
 
-/** The change timeline, newest first, 100 at a time. */
-export function ActivityTable({ filters, showCluster = true }: { filters: ActivityFilters; showCluster?: boolean }) {
+/** The change timeline, newest first, 100 at a time, with who made each change (from the audit logs).
+ * Clicking who opens their activity; pages that show it themselves pass `onPrincipal`. */
+export function ActivityTable({
+  filters,
+  showCluster = true,
+  onPrincipal,
+}: {
+  filters: ActivityFilters
+  showCluster?: boolean
+  onPrincipal?: (key: string) => void
+}) {
+  const [principal, setPrincipal] = useState<string | null>(null)
+  const open = onPrincipal ?? setPrincipal
   const events = useInfiniteQuery({
     queryKey: ['activity', filters],
     queryFn: async ({ pageParam }) =>
@@ -80,6 +95,12 @@ export function ActivityTable({ filters, showCluster = true }: { filters: Activi
               </Flex>
             ),
           },
+          {
+            title: 'By',
+            key: 'actor',
+            width: 220,
+            render: (_: unknown, row: ChangeEvent) => <ActorCell actor={row.actor} onOpen={open} />,
+          },
         ]}
       />
       {events.hasNextPage && (
@@ -87,6 +108,7 @@ export function ActivityTable({ filters, showCluster = true }: { filters: Activi
           Load older changes
         </Button>
       )}
+      {!onPrincipal && <PrincipalDrawer principalKey={principal} onClose={() => setPrincipal(null)} />}
     </Flex>
   )
 }

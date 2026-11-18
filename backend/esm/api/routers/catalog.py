@@ -954,6 +954,7 @@ async def activity(
     kind: str | None = None,
     severity: Literal["info", "warning", "critical"] | None = None,
     q: str | None = None,
+    who: str | None = Query(default=None, max_length=300),  # the user or API key name that made the change
     before: int | None = None,
     limit: int = Query(default=100, le=500),
 ) -> EventPage:
@@ -972,6 +973,8 @@ async def activity(
         query = query.where(ChangeEvent.severity == severity)
     if q:
         query = query.where(ChangeEvent.summary.ilike(f"%{q}%"))
+    if who:
+        query = query.where(ChangeEvent.actor["user"].astext == who)
     if before:
         query = query.where(ChangeEvent.id < before)
     rows = list(await db.execute(query.order_by(ChangeEvent.id.desc()).limit(limit + 1)))

@@ -112,6 +112,8 @@ PROJECTS: list[dict[str, Any]] = [
     },
 ]
 DEVELOPERS = {"alice": ("Alice (Payments)", "payments"), "bob": ("Bob (Legacy jobs)", "legacy-jobs")}
+# Where the dev stack's audit logs go (deploy/compose/filebeat): es-dev for the central zone, prod-a for prod.
+AUDIT_HOLDERS = ("dev", "prod-a")
 
 
 def main() -> None:
@@ -168,6 +170,13 @@ def main() -> None:
             portal.patch(
                 f"/api/projects/{existing[slug]}", json={"directory_groups": groups}
             ).raise_for_status()
+
+    # Who did what: each dev zone's Filebeat ships its audit logs into one cluster of the zone.
+    clusters = {c["slug"]: c["id"] for c in portal.get("/api/admin/clusters").json()}
+    holder = next((clusters[slug] for slug in AUDIT_HOLDERS if slug in clusters), None)
+    connected = portal.get("/api/admin/audit/sources").json()["sources"]
+    if holder and not any(source["cluster_id"] == holder for source in connected):
+        portal.post("/api/admin/audit/sources", json={"cluster_id": holder, "history_days": 7}).raise_for_status()
 
     projects = portal.get("/api/projects").json()
     unowned = portal.get("/api/ownership/unowned").json()

@@ -1,5 +1,6 @@
 """Importing this package registers every table on Base.metadata (needed by Alembic)."""
 
+from esm.db.models.audit import AuditPrincipal, AuditSource, PrincipalProject
 from esm.db.models.auth import User, UserSession
 from esm.db.models.es import (
     DiskUsageReport,
@@ -19,6 +20,8 @@ from esm.db.models.requests import OnboardingRequest, ProvisioningPlan, RequestA
 
 __all__ = [
     "AppSetting",
+    "AuditPrincipal",
+    "AuditSource",
     "ChangeEvent",
     "Cluster",
     "ClusterState",
@@ -37,6 +40,7 @@ __all__ = [
     "OnboardingRequest",
     "OwnershipRule",
     "PortalAudit",
+    "PrincipalProject",
     "Project",
     "ProjectMember",
     "ProvisioningPlan",

@@ -27,6 +27,8 @@ SAMPLE_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_sample_reader-role
 # The read-only account ES Manager uses (same role as deploy/es-setup/esm_monitor-role.json).
 MONITOR_USER, MONITOR_PASSWORD = "esm-monitor", "esm-monitor-pass"
 MONITOR_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_monitor-role.json").read_text())
+# Lets the same account read the audit log stream (deploy/es-setup/esm_audit_reader-role.json).
+AUDIT_ROLE = json.loads((ROOT / "deploy" / "es-setup" / "esm_audit_reader-role.json").read_text())
 # Each portal keeps its history (charts) on a cluster of its own environment: es-dev for the main dev portal,
 # es-prod-a for the prod portal (make run-prod).
 TELEMETRY_USER, TELEMETRY_PASSWORD = "esm-telemetry", "esm-telemetry-pass"
@@ -109,9 +111,14 @@ def base_setup(es: ES, *, prod: bool) -> None:
 
 def security_setup(es: ES) -> None:
     es.put("/_security/role/esm_monitor", MONITOR_ROLE)
+    es.put("/_security/role/esm_audit_reader", AUDIT_ROLE)
     es.put(
         f"/_security/user/{MONITOR_USER}",
-        {"password": MONITOR_PASSWORD, "roles": ["esm_monitor"], "full_name": "ES Manager (read-only)"},
+        {
+            "password": MONITOR_PASSWORD,
+            "roles": ["esm_monitor", "esm_audit_reader"],
+            "full_name": "ES Manager (read-only)",
+        },
     )
     es.put("/_security/role/esm_sample_reader", SAMPLE_ROLE)
     es.put(

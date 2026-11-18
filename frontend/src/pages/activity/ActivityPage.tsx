@@ -1,9 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Flex, Input, Select, Typography } from 'antd'
+import { Flex, Input, Select, Tabs, Typography } from 'antd'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
-import { api, unwrap } from '../api/client'
-import { type ActivityFilters, ActivityTable } from '../components/ActivityTable'
+import { api, unwrap } from '../../api/client'
+import { type ActivityFilters, ActivityTable } from '../../components/ActivityTable'
+import { AuditEventsTab } from './AuditEventsTab'
+import { AuditNotice } from './AuditTags'
+import { PrincipalDrawer } from './PrincipalDrawer'
+import { WhoTab } from './WhoTab'
 
 const KINDS = [
   { value: 'index.', label: 'Indices (created, deleted, mapping, settings, lifecycle)' },
@@ -21,18 +26,13 @@ const KINDS = [
   { value: 'snapshot', label: 'Snapshots' },
 ]
 
-export function ActivityPage() {
-  const [filters, setFilters] = useState<ActivityFilters>({})
+function ChangesTab({ who, onPrincipal }: { who?: string; onPrincipal: (key: string) => void }) {
+  const [filters, setFilters] = useState<ActivityFilters>({ who })
   const fleet = useQuery({ queryKey: ['fleet'], queryFn: async () => unwrap(await api.GET('/api/fleet')) })
   const set = (patch: Partial<ActivityFilters>) => setFilters((current) => ({ ...current, ...patch }))
 
   return (
     <>
-      <Typography.Title level={2}>Activity</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        Every change detected in every cluster. Who made each change (from the security audit logs) is added in
-        milestone M6.
-      </Typography.Paragraph>
       <Flex gap={8} wrap style={{ marginBottom: 16 }}>
         <Select
           allowClear
@@ -64,12 +64,54 @@ export function ActivityPage() {
         />
         <Input.Search
           allowClear
+          placeholder="Who (user or API key)"
+          defaultValue={who}
+          style={{ width: 220 }}
+          onSearch={(value) => set({ who: value || undefined })}
+        />
+        <Input.Search
+          allowClear
           placeholder="Search, e.g. an index name"
           style={{ width: 260 }}
           onSearch={(value) => set({ q: value || undefined })}
         />
       </Flex>
-      <ActivityTable filters={filters} />
+      <ActivityTable filters={filters} onPrincipal={onPrincipal} />
+    </>
+  )
+}
+
+export function ActivityPage() {
+  const [params, setParams] = useSearchParams()
+  const [principal, setPrincipal] = useState<string | null>(null)
+  const tab = params.get('tab') ?? 'changes'
+  const who = params.get('who') ?? undefined
+
+  return (
+    <>
+      <Typography.Title level={2}>Activity</Typography.Title>
+      <Flex vertical gap={8} style={{ marginBottom: 8 }}>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+          Every change in every cluster, and who made it; what each user and API key does, and what was refused.
+          Who did what comes from the clusters' security audit logs.
+        </Typography.Paragraph>
+        <AuditNotice />
+      </Flex>
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => setParams({ tab: key }, { replace: true })}
+        destroyOnHidden
+        items={[
+          {
+            key: 'changes',
+            label: 'Changes',
+            children: <ChangesTab key={who ?? ''} who={who} onPrincipal={setPrincipal} />,
+          },
+          { key: 'who', label: 'Who did what', children: <WhoTab onPrincipal={setPrincipal} /> },
+          { key: 'events', label: 'Audit events', children: <AuditEventsTab onPrincipal={setPrincipal} /> },
+        ]}
+      />
+      <PrincipalDrawer principalKey={principal} onClose={() => setPrincipal(null)} />
     </>
   )
 }

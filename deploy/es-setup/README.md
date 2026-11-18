@@ -145,3 +145,116 @@ with the same name exists that ES Manager does not manage for that project.
 - If **Test connection** reports "missing Authority Key Identifier" or a similar strict-check
   problem, your internal CA is an older style. Choose TLS mode **relaxed**: the certificate chain
   and host name are still verified.
+
+## 7. Audit logs: who did what
+
+ES Manager shows who made each change, what every user and API key does, and every refused request and failed
+sign-in. It reads this from the clusters' **security audit logs** (a Platinum feature). Four steps, once per
+environment:
+
+**1. Turn on audit logging** on every node (`elasticsearch.yml`, a rolling restart):
+
+```yaml
+xpack.security.audit.enabled: true
+```
+
+The defaults are right for ES Manager: every event type except `authentication_success`, no request bodies
+(`xpack.security.audit.logfile.events.emit_request_body` stays `false`), and the cluster uuid on every event.
+These settings are dynamic, so you can tune them later without a restart:
+
+```
+PUT _cluster/settings
+{
+  "persistent": {
+    "xpack.security.audit.logfile.events.include": ["access_denied", "access_granted", "anonymous_access_denied",
+      "authentication_failed", "connection_denied", "tampered_request", "run_as_denied", "run_as_granted",
+      "security_config_change"],
+    "xpack.security.audit.logfile.events.ignore_filters.esm.users": ["esm-monitor", "esm-telemetry"]
+  }
+}
+```
+
+`access_granted` logs every request, which is what "who reads and writes what" needs; on very busy clusters it
+is a lot of log. The `ignore_filters` line leaves out ES Manager's own accounts (it ignores their routine
+requests anyway); add other chatty service accounts the same way.
+
+**2. Ship the audit log** into a data stream on one cluster of the same network, with Filebeat on every node.
+[`filebeat-audit.yml`](filebeat-audit.yml) uses Filebeat's `elasticsearch` module and writes to
+`logs-elasticsearch.audit-default`. The account it writes with needs:
+
+```
+PUT _security/role/filebeat_audit_writer
+{
+  "cluster": ["monitor", "read_pipeline", "manage_ingest_pipelines"],
+  "indices": [
+    { "names": ["logs-elasticsearch.audit-*"], "privileges": ["create_doc", "auto_configure"] }
+  ]
+}
+```
+
+(`manage_ingest_pipelines` lets Filebeat load the module's pipeline on its first start; you can instead run
+`filebeat setup --pipelines --modules elasticsearch` once with an admin account and leave it out.) Elastic
+Agent with the Elasticsearch integration works too, and so do the raw JSON lines shipped any other way:
+ES Manager recognizes each format.
+
+Keep the stream short: ES Manager keeps the counts and the important events in its telemetry store. The
+built-in `logs` lifecycle policy that `logs-*` streams get never deletes, so give the audit stream its own
+template and policy, for example 30 days (checked on 8.19 and 9.5; before 8.12 the component templates are
+called `logs-mappings` and `logs-settings`):
+
+```
+PUT _ilm/policy/audit-logs
+{
+  "policy": {
+    "phases": {
+      "hot": { "actions": { "rollover": { "max_age": "1d", "max_primary_shard_size": "50gb" } } },
+      "delete": { "min_age": "30d", "actions": { "delete": {} } }
+    }
+  }
+}
+
+PUT _index_template/logs-elasticsearch.audit
+{
+  "index_patterns": ["logs-elasticsearch.audit-*"],
+  "data_stream": {},
+  "priority": 200,
+  "composed_of": ["logs@mappings", "logs@settings", "ecs@mappings"],
+  "template": { "settings": { "index.lifecycle.name": "audit-logs" } }
+}
+```
+
+Create both before Filebeat first writes. For a stream that already exists, `POST
+logs-elasticsearch.audit-default/_rollover` once, so its next backing index follows the policy, and set
+`index.lifecycle.name: audit-logs` on its older backing indices too.
+
+**3. Let ES Manager read it.** On the cluster that holds the stream, give the `esm-monitor` user the
+`esm_audit_reader` role ([`esm_audit_reader-role.json`](esm_audit_reader-role.json): `read` and
+`view_index_metadata` on `logs-elasticsearch.audit-*`, nothing else):
+
+```
+PUT _security/role/esm_audit_reader
+{
+  "indices": [
+    { "names": ["logs-elasticsearch.audit-*"], "privileges": ["read", "view_index_metadata"],
+      "allow_restricted_indices": false }
+  ],
+  "metadata": { "managed_by": "esm" }
+}
+
+PUT _security/user/esm-monitor
+{ "roles": ["esm_monitor", "esm_audit_reader"], "full_name": "ES Manager (read-only)" }
+```
+
+**4. Connect it** in ES Manager: **Admin → Audit logs → Test**, then **Connect**. The test shows whether the
+account may read it, which format the events have, and which clusters' events it holds (matched by cluster
+uuid). The telemetry store must be set up first (**Admin → Telemetry store**).
+
+What ES Manager keeps, in the telemetry store (`esm-audit-activity`, `esm-audit-events`):
+
+- requests per minute, per cluster, user or API key, kind (read, write, admin...), index pattern and outcome;
+- one by one: security changes (users, roles, role mappings, API keys), admin changes (indices, templates,
+  policies, pipelines, settings), refused requests and failed sign-ins, without request bodies;
+- who made each change in the **Activity** timeline: matched by name (indices, users, roles, keys), else by
+  the action and its time.
+
+The telemetry account needs nothing more: its `esm_telemetry_writer` role already covers `esm-*`.

@@ -22,6 +22,8 @@ class IngestContext:
     events: int = 0
     # Mappings already stored in this transaction (daily indices of a family usually share one).
     stored_mappings: set[str] = field(default_factory=set)
+    # The previous successful run of the job being applied: changes it finds happened after this.
+    since: datetime | None = None
 
     def baseline_done(self, kind: str) -> bool:
         """False on the very first collection of `kind`: that run sets the baseline, without events."""
@@ -57,6 +59,7 @@ class IngestContext:
                 severity=severity,
                 summary=summary,
                 details=details or {},
+                since=self.since,
             )
         )
 

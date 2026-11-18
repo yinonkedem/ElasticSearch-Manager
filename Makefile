@@ -19,7 +19,7 @@ dev-certs: ## Create the dev CA and node certificates (once)
 dev-db: ## Start only PostgreSQL (enough for backend tests)
 	$(COMPOSE) up -d --wait postgres
 
-dev-up: dev-certs ## Start PostgreSQL, 4 Elasticsearch clusters and Filebeat
+dev-up: dev-certs ## Start PostgreSQL, 4 Elasticsearch clusters, 2 Filebeats (audit logs) and the AD stand-in
 	$(COMPOSE) up -d --wait
 
 dev-down: ## Stop the dev stack (keeps data)

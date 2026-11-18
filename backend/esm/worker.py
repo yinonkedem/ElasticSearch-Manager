@@ -9,6 +9,7 @@ import structlog
 from sqlalchemy import pool, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
+from esm.audit.tail import run_forever as read_audit_logs
 from esm.collect.scheduler import Scheduler
 from esm.config import Settings
 from esm.db.session import create_engine, create_sessionmaker
@@ -28,6 +29,9 @@ HOUSEKEEPING_INTERVAL_SECONDS = 86_400
 # Requests whose plan was applied or exported as a script: checked until everything is on the cluster.
 VERIFY_FIRST_DELAY_SECONDS = 60
 VERIFY_INTERVAL_SECONDS = 300
+# Security audit logs (who did what): read once a minute, after collection has started.
+AUDIT_FIRST_DELAY_SECONDS = 20
+AUDIT_INTERVAL_SECONDS = 60
 
 
 async def run_worker(settings: Settings) -> None:
@@ -69,6 +73,7 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
         collecting = asyncio.create_task(scheduler.run(stop), name="scheduler")
         cleaning = asyncio.create_task(_housekeeping_loop(sessionmaker, settings, stop), name="housekeeping")
         verifying = asyncio.create_task(_verification_loop(sessionmaker, settings, stop), name="verification")
+        auditing = asyncio.create_task(_audit_loop(sessionmaker, settings, stop), name="audit")
         try:
             while not stop.is_set() and not collecting.done():
                 await conn.execute(text("SELECT 1"))  # keeps the lock's session alive and checks it
@@ -79,7 +84,8 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
             collecting.cancel()
             cleaning.cancel()
             verifying.cancel()
-            await asyncio.gather(collecting, cleaning, verifying, return_exceptions=True)
+            auditing.cancel()
+            await asyncio.gather(collecting, cleaning, verifying, auditing, return_exceptions=True)
             await telemetry.aclose()
             await engine.dispose()
 
@@ -107,6 +113,13 @@ async def _verification_loop(
         except Exception:
             log.exception("onboarding.verify_loop_failed")
         await _sleep(stop, VERIFY_INTERVAL_SECONDS)
+
+
+async def _audit_loop(
+    sessionmaker: async_sessionmaker[AsyncSession], settings: Settings, stop: asyncio.Event
+) -> None:
+    await _sleep(stop, AUDIT_FIRST_DELAY_SECONDS)
+    await read_audit_logs(sessionmaker, settings, stop, AUDIT_INTERVAL_SECONDS)
 
 
 def _touch(path: Path) -> None:
