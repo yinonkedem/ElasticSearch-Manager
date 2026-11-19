@@ -1,17 +1,19 @@
 import {
   CheckCircleFilled,
   CloseCircleFilled,
-  CopyOutlined,
   DownloadOutlined,
   ExperimentOutlined,
   PlayCircleOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Dropdown, Flex, Form, Input, Modal, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Dropdown, Flex, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 
-import { api, type NewApiKey, type OnboardingRequest, type PlanStep, type ProvisioningPlan, unwrap } from '../../api/client'
+import { api, ApiError, type NewApiKey, type OnboardingRequest, type PlanStep, type ProvisioningPlan, unwrap } from '../../api/client'
+import { forgetAccount, keepAccount } from '../../auth/applyAccount'
+import { type ApplyChoice, ApplyAccountModal } from '../../components/ApplyAccountModal'
+import { KeysModal } from '../../components/KeysModal'
 import { STATUS } from '../../theme/viz'
 import { dateTime } from '../../utils/format'
 import { ActionTag } from './RequestTags'
@@ -23,11 +25,6 @@ const PLAN_STATUS: Record<string, { label: string; color?: string }> = {
   applied: { label: msg('applied: checking the cluster'), color: 'processing' },
   verified: { label: msg('everything is on the cluster'), color: 'success' },
   failed: { label: msg('a step failed'), color: 'error' },
-}
-
-function copy(text: string, done: () => void, fallback: () => void) {
-  // The clipboard API needs HTTPS (or localhost); without it, select the text by hand.
-  navigator.clipboard?.writeText(text).then(done, fallback)
 }
 
 function download(filename: string, content: string) {
@@ -53,56 +50,12 @@ function Verified({ step }: { step: PlanStep }) {
   )
 }
 
-/** The keys made by the apply: shown here once, never stored by the portal. */
-function KeysModal({ keys, onClose }: { keys: NewApiKey[]; onClose: () => void }) {
-  const { message } = App.useApp()
-  return (
-    <Modal
-      open={keys.length > 0}
-      title={t('New API keys: copy them now')}
-      onCancel={onClose}
-      footer={<Button type="primary" onClick={onClose}>{t('I copied them')}</Button>}
-      closable={false}
-      mask={{ closable: false }}
-      width={720}
-    >
-      <Alert
-        type="warning"
-        showIcon
-        title={t('Shown once. ES Manager does not keep them.')}
-        description={t('Give each key to the team through a safe channel (a password manager or secret store), never by email or in a ticket.')}
-        style={{ marginBottom: 12 }}
-      />
-      <Flex vertical gap={12}>
-        {keys.map((key) => (
-          <div key={key.id ?? key.name}>
-            <Typography.Text strong>{key.name}</Typography.Text>
-            <Typography.Text type="secondary" style={{ marginInlineStart: 8 }}>
-              {key.expiration ? t('id {id}, valid until {date}', { id: key.id, date: dateTime(key.expiration) }) : t('id {id}', { id: key.id })}
-            </Typography.Text>
-            <Flex gap={8} style={{ marginTop: 4 }}>
-              <Input readOnly value={key.encoded} style={{ fontFamily: 'monospace' }} aria-label={t('API key {name}', { name: key.name })} />
-              <Button
-                icon={<CopyOutlined />}
-                onClick={() =>
-                  copy(key.encoded, () => void message.success(t('Key copied')), () => void message.info(t('Select the key and copy it')))
-                }
-              >{t('Copy')}</Button>
-            </Flex>
-          </div>
-        ))}
-      </Flex>
-    </Modal>
-  )
-}
-
 /** Setting the request up: dry run, apply (or a script), and the check of the cluster. DBA team only. */
 export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan: ProvisioningPlan }) {
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [applying, setApplying] = useState(false)
   const [keys, setKeys] = useState<NewApiKey[]>([])
-  const [form] = Form.useForm<{ username: string; password: string }>()
   const path = { params: { path: { request_id: request.id } } }
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['request', request.id] })
@@ -117,10 +70,14 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
     },
   })
   const apply = useMutation({
-    mutationFn: async (account: { username: string; password: string }) =>
+    mutationFn: async ({ account }: ApplyChoice) =>
       unwrap(await api.POST('/api/requests/{request_id}/plan/apply', { ...path, body: account })),
-    onSuccess: (result) => {
-      form.resetFields()
+    onError: (error) => {
+      // An account Elasticsearch rejects is not kept (the server says 400 for a wrong password).
+      if (error instanceof ApiError && error.status === 400) forgetAccount(plan.cluster_id)
+    },
+    onSuccess: (result, { account, keep }) => {
+      if (keep) keepAccount(plan.cluster_id, account)
       setApplying(false)
       setKeys(result.keys)
       void message.success(result.plan.status === 'verified' ? t('Set up, and found on the cluster') : t('Applied'))
@@ -252,28 +209,19 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
           { title: t('On the cluster'), key: 'verified', render: (_, step) => <Verified step={step} /> },
         ]}
       />
-      <Modal
+      <ApplyAccountModal
         open={applying}
+        clusterId={plan.cluster_id}
         title={t('Apply {number} on {cluster}', { number: request.number, cluster: plan.cluster })}
-        okText={t('Apply')}
-        confirmLoading={apply.isPending}
-        onOk={() => form.submit()}
+        description={t('Use an Elasticsearch account that may manage index templates, lifecycle policies, pipelines and security. The server uses it for this apply only and never stores it. A fresh dry run runs first; conflicts stop the apply.')}
+        loading={apply.isPending}
+        error={apply.isError ? apply.error.message : null}
+        onApply={(choice) => apply.mutate(choice)}
         onCancel={() => {
-          form.resetFields()
+          apply.reset()
           setApplying(false)
         }}
-      >
-        <Typography.Paragraph>{t('Use an Elasticsearch account that may manage index templates, lifecycle policies, pipelines and security. It is used for this apply only and never stored. A fresh dry run runs first; conflicts stop the apply.')}</Typography.Paragraph>
-        {apply.isError && <Alert type="error" showIcon title={apply.error.message} style={{ marginBottom: 12 }} />}
-        <Form form={form} layout="vertical" onFinish={(values) => apply.mutate(values)}>
-          <Form.Item label={t('User name')} name="username" rules={[{ required: true, message: t('Enter the user name') }]}>
-            <Input autoComplete="off" />
-          </Form.Item>
-          <Form.Item label={t('Password')} name="password" rules={[{ required: true, message: t('Enter the password') }]}>
-            <Input.Password autoComplete="new-password" />
-          </Form.Item>
-        </Form>
-      </Modal>
+      />
       <KeysModal keys={keys} onClose={() => setKeys([])} />
     </Flex>
   )

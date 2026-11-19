@@ -89,6 +89,8 @@ class FakeCluster:
         return self._get(request, path)
 
     def _get(self, request: httpx.Request, path: str) -> httpx.Response:
+        if path == "/_security/_authenticate":  # every account of the fake signs in; writes need the admin
+            return httpx.Response(200, json={"username": "someone"})
         if path == "/_security/api_key":
             name = request.url.params.get("name")
             return httpx.Response(200, json={"api_keys": [k for k in self.keys if k["name"] == name]})

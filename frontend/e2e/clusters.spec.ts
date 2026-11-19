@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { ADMIN, ADMIN_PASSWORD } from './accounts'
+
 // Needs the dev stack (make dev-up && make seed), `make api` and `esm worker` running.
 // Registers the dev "prod-b" cluster (Elasticsearch 8.19, reachable from this machine on port 9202) under a
 // temporary name, waits until the worker collected it, then removes it again.
@@ -10,8 +12,8 @@ const NAME = 'E2E Prod B'
 
 async function signIn(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Username').fill(process.env.ESM_E2E_USER ?? 'admin')
-  await page.getByLabel('Password').fill(process.env.ESM_E2E_PASSWORD ?? 'admin-dev-password')
+  await page.getByLabel('Username').fill(ADMIN)
+  await page.getByLabel('Password').fill(ADMIN_PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Fleet overview' })).toBeVisible()
 }

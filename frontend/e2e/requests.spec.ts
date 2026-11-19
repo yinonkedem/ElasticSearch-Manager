@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { ADMIN, ADMIN_PASSWORD, signIn } from './accounts'
+
 // Needs the dev portal with the dev cluster collected and the developer bob (make seed-portal).
 // Nothing is changed on the cluster: the test stops at the dry run, then cancels the request.
 const SHOTS = process.env.ESM_E2E_SHOTS
@@ -8,14 +10,6 @@ async function shot(page: Page, name: string) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true })
 }
 
-async function signIn(page: Page, username: string, password: string) {
-  await page.context().clearCookies()
-  await page.goto('/login')
-  await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).not.toHaveURL(/\/login/)
-}
 
 const SAMPLE = JSON.stringify({
   '@timestamp': '2026-11-17T10:00:00.000Z',
@@ -57,7 +51,7 @@ test('a developer asks, the DBA approves on a cluster with room and dry runs the
   await expect(page.getByText('waiting for review')).toBeVisible()
   const url = page.url()
 
-  await signIn(page, process.env.ESM_E2E_USER ?? 'admin', process.env.ESM_E2E_PASSWORD ?? 'admin-dev-password')
+  await signIn(page, ADMIN, ADMIN_PASSWORD)
   await page.goto(`${url}?tab=recommendation`)
   const row = page.getByRole('row', { name: /Development/ })
   await row.getByRole('radio').check()

@@ -1,16 +1,17 @@
 # Using ES Manager
 
-ES Manager shows every Elasticsearch cluster of one environment, the data in them, who uses them and how, and
-takes teams' requests for new data. It only reads from your clusters, with a read-only account; it changes a
-cluster only when an admin applies an approved request (or runs the script it gives).
+ES Manager shows every Elasticsearch cluster of one environment, the data in them, who uses them and how, takes
+teams' requests for new data, and keeps the guides and runbooks for working with Elasticsearch here. It only
+reads from your clusters, with a read-only account; it changes a cluster only when an admin applies an approved
+request or runs an automation (or runs the script it gives).
 
 ## Who sees what
 
 | Role | Sees | Does |
 |---|---|---|
-| **admin** (the DBA team) | Everything | Registers clusters, reviews and sets up requests, assigns owners, acknowledges findings, configures the portal |
-| **viewer** | Everything, read-only | Looks |
-| **developer** | Their projects, their index patterns, their requests | Asks for new data (requests) |
+| **admin** (the DBA team) | Everything, the runbooks included | Registers clusters, reviews and sets up requests, assigns owners, acknowledges findings, writes guides and runbooks, runs automations, configures the portal |
+| **viewer** | Everything except runbooks and automations, read-only | Looks |
+| **developer** | Their projects, their index patterns, their requests, the guides | Asks for new data (requests) |
 
 Roles come from local accounts or, with sign-in through Active Directory, from AD groups (Admin → Directory).
 A developer belongs to the projects whose AD groups they are in.
@@ -85,10 +86,68 @@ How a team asks for Elasticsearch, and the DBA team sets it up:
    index mode, mapping, lifecycle, roles, API keys) and why, and lets you change it. Approve, ask for changes,
    or reject; the **Conversation** keeps every comment.
 3. **Setup** (admins): **Dry run** compares each step with the cluster (create, update, unchanged, exists, or
-   conflict). **Apply…** runs it with an admin account you enter for that apply only; new API keys are shown once
-   (copy them then). Or **Download script** (Kibana Dev Tools or bash) and run it yourselves: ES Manager checks
-   the cluster every 5 minutes and marks the request set up.
-4. **Guide**: the team's own instructions: where to write, with which key, how to search.
+   conflict). **Apply…** runs it with an admin account you enter; the server uses it for that apply only and
+   never stores it. **Keep it in this tab for 30 minutes** (on by default) saves typing it again for the next
+   applies on the same cluster: it stays in that browser tab's memory only, and reloading the page or signing
+   out forgets it. New API keys are shown once (copy them then). Or **Download script** (Kibana Dev Tools or
+   bash) and run it yourselves: ES Manager checks the cluster every 5 minutes and marks the request set up.
+4. **Guide**: the team's own instructions: where to write, with which key, how to search, and the portal's
+   guides for the way they write their data (a guide tagged `logstash` shows for requests written by Logstash).
+
+## Guides and runbooks
+
+**Guides** show how to do things with Elasticsearch here, step by step: for example, before sending data with
+Logstash, open a firewall rule, then create the pipeline in Kibana with this configuration. Everyone who signs
+in reads them. **Runbooks** are the DBA team's own procedures (deploy a cluster, connect S3, install Metricbeat
+or Filebeat): only admins see them.
+
+- **Guides** in the menu: search, categories, and each guide with its contents on the side. Checklists
+  (`- [ ]`) can be ticked as you go; the ticks stay in your browser. **Print** gives a clean page.
+- **New guide** (admins): write Markdown on the left and see the page on the right. The toolbar adds headings,
+  numbered steps, checklists, code blocks (readers get a Copy button), tables, links, and notes and warnings
+  (`> [!NOTE]`, `> [!WARNING]`). Paste a screenshot into the text, or add a picture with the toolbar: pictures
+  are kept in the portal. **Who reads it**: everyone (a guide) or the DBA team only (a runbook).
+- **Tags** `logstash`, `beats`, `kafka`, `fluent_bit` or `application` show the guide inside requests that write
+  their data that way.
+- Every save is a version: **Versions** shows them, and **Restore this version** brings one back (as a new
+  version; nothing is lost). If someone else saved while you were editing, the portal says so instead of
+  overwriting their text.
+- **Import files…** takes Markdown (`.md`) and text (`.txt`) files, or a `.zip` of a folder with its pictures:
+  the first `# heading` becomes the title, a folder becomes the category, and pictures the text links to are
+  stored with it. Imported files are runbooks unless you choose otherwise. Hebrew text files saved on Windows
+  are read correctly.
+- **Export all (.zip)** gives every guide and runbook with its pictures. Import that file in another
+  environment's portal to have the same guides there (**Update guides that have the same short name** updates
+  them instead of adding copies).
+
+## Automations
+
+**Admin → Automations**: changes you make often, from a few fields, with a dry run first. For example: an AD
+group needs the same access as your read-only role, on other index patterns; you only type the AD group and the
+patterns.
+
+Built in:
+
+| Automation | You fill in | It makes |
+|---|---|---|
+| **Access for an AD group, like an existing role** | the role to copy, the new role's name, index patterns, the AD group | a copy of the role for the new patterns (every index privilege, plus its cluster and Kibana privileges), and a role mapping that gives it to the group |
+| **Read-only access for an AD group** | the role's name, index patterns, the AD group | a role with `read` and `view_index_metadata` on the patterns, and its role mapping |
+| **Snapshot repository on S3** | name, bucket, S3 client, folder | the repository (the bucket's keys go in the nodes' keystore first) |
+| **Lifecycle policy: roll over, then delete after some days** | name, rollover size and age, days | the ILM policy |
+
+To run one: choose the cluster, fill in the fields, **Dry run** (with the portal's read-only account: each step
+says create, update and what, unchanged, or cannot check), then **Apply…** with an Elasticsearch account that
+may make the changes, or **Download script** for Kibana Dev Tools. Steps already as wanted are skipped; a
+failed step stops the steps after it. **Run history** shows who ran what, where, with which account, and the
+result; every run is also in the portal audit log.
+
+**New automation** makes your own: fields (text, a name, index patterns, an AD group, a role on the cluster, a
+number, a choice from a list, or a secret such as a new user's password) and steps (Elasticsearch requests, PUT, POST or GET, or "copy a role"). Write
+`{{key}}` where a field goes, in the path or in the body; a list field written alone (`"{{patterns}}"`) becomes
+the list. Values only ever fill in those places: they cannot change the request around them. A secret goes to
+Elasticsearch for the run and nowhere else: the dry run, the run history and the audit log show `********`, and
+a downloaded script has `<field>` in its place for you to fill in. To change a built-in automation, **Copy to
+change** it.
 
 ## Activity
 
@@ -133,4 +192,5 @@ Each report downloads as CSV.
 - **Telemetry store**: the cluster that keeps the history behind the charts and the audit-log results.
 - **Audit logs**: where each environment's audit data stream is (Test, then Connect).
 - **Notifications**: a webhook and/or email for new findings, in the language you choose for them.
+- **Automations**: changes made from a few fields (above).
 - **Users**: local accounts; **Directory (AD)**: sign-in with Active Directory and which groups give which role.

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from esm.config import Settings
 from esm.db.models import (
     AdvisorFinding,
+    AutomationRun,
     ChangeEvent,
     DiskUsageReport,
     EsDataStream,
@@ -16,12 +17,14 @@ from esm.db.models import (
     EsIndex,
     EsObject,
     FamilyMappingVersion,
+    GuideImage,
     MappingBlob,
     PortalAudit,
     UserSession,
 )
 
 log = structlog.get_logger("esm.housekeeping")
+UNSAVED_PICTURE_DAYS = 7  # long enough for a guide written over several days
 
 
 async def run_housekeeping(
@@ -54,6 +57,15 @@ async def run_housekeeping(
             ),
             "old_portal_audit": delete(PortalAudit).where(
                 PortalAudit.ts < now - timedelta(days=settings.audit_retention_days)
+            ),
+            # Automation runs are kept as long as the portal's own audit.
+            "old_automation_runs": delete(AutomationRun).where(
+                AutomationRun.run_at < now - timedelta(days=settings.audit_retention_days)
+            ),
+            # Pictures uploaded while writing a new guide that was never saved.
+            "unsaved_guide_pictures": delete(GuideImage).where(
+                GuideImage.guide_id.is_(None),
+                GuideImage.created_at < now - timedelta(days=UNSAVED_PICTURE_DAYS),
             ),
         }
         for name, statement in steps.items():

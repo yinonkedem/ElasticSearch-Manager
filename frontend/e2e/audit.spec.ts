@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { ADMIN, ADMIN_PASSWORD, signIn } from './accounts'
+
 // Needs the dev portal with the dev stack's audit stream connected (Admin → Audit logs: es-dev's
 // logs-elasticsearch.audit-*) and read at least once. Nothing is changed.
 const SHOTS = process.env.ESM_E2E_SHOTS
@@ -10,18 +12,10 @@ async function shot(page: Page, name: string, fullPage = true) {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage })
 }
 
-async function signIn(page: Page, username: string, password: string) {
-  await page.context().clearCookies()
-  await page.goto('/login')
-  await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).not.toHaveURL(/\/login/)
-}
 
 test('every change shows who made it, and the audit pages show who did what', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await signIn(page, 'admin', 'admin-dev-password')
+  await signIn(page, ADMIN, ADMIN_PASSWORD)
 
   await page.goto('/admin/audit')
   await expect(page.getByRole('heading', { name: 'Audit logs' })).toBeVisible()

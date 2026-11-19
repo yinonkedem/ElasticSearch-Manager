@@ -23,6 +23,36 @@
       [dir='rtl'] .ant-breadcrumb-link, [dir='rtl'] .ant-tree-title, [dir='rtl'] .ant-menu-title-content,
       [dir='rtl'] .ant-alert-title, [dir='rtl'] .ant-alert-description, [dir='rtl'] .ant-form-item-explain-error,
       [dir='rtl'] input, [dir='rtl'] textarea { unicode-bidi: plaintext; }
+      /* Guides (components/Markdown.tsx). */
+      .esm-md { line-height: 1.7; overflow-wrap: anywhere; }
+      .esm-md h2, .esm-md h3, .esm-md h4, .esm-md h5, .esm-md h6 { margin: 1.4em 0 0.5em; line-height: 1.3; font-weight: 600; scroll-margin-top: 16px; }
+      .esm-md h2 { font-size: 1.5em; } .esm-md h3 { font-size: 1.25em; } .esm-md h4 { font-size: 1.1em; }
+      .esm-md h5, .esm-md h6 { font-size: 1em; }
+      .esm-md > :first-child { margin-top: 0; }
+      .esm-md p, .esm-md ul, .esm-md ol, .esm-md blockquote, .esm-md .esm-md-table, .esm-md .esm-md-code, .esm-md .esm-md-alert { margin: 0 0 1em; }
+      .esm-md ul, .esm-md ol { padding-inline-start: 1.6em; }
+      .esm-md li > ul, .esm-md li > ol, .esm-md li > p { margin-bottom: 0.4em; }
+      .esm-md li { margin: 0.2em 0; }
+      .esm-md ul.esm-md-tasks { list-style: none; padding-inline-start: 0.4em; }
+      .esm-md .esm-md-done { text-decoration: line-through; opacity: 0.6; }
+      .esm-md code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 4px; background: rgba(127, 127, 127, 0.14); }
+      .esm-md pre { margin: 0; padding: 12px; overflow: auto; font-size: 13px; line-height: 1.5; }
+      .esm-md pre code { padding: 0; background: none; font-size: inherit; }
+      .esm-md .esm-md-code { border: 1px solid rgba(127, 127, 127, 0.25); border-radius: 8px; background: rgba(127, 127, 127, 0.06); }
+      .esm-md .esm-md-code-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 2px 12px; font-size: 12px; opacity: 0.8; border-bottom: 1px solid rgba(127, 127, 127, 0.2); direction: ltr; }
+      .esm-md blockquote { padding: 0 1em; border-inline-start: 4px solid rgba(127, 127, 127, 0.35); opacity: 0.9; }
+      .esm-md .esm-md-table { overflow-x: auto; }
+      .esm-md table { border-collapse: collapse; }
+      .esm-md th, .esm-md td { border: 1px solid rgba(127, 127, 127, 0.3); padding: 6px 12px; text-align: start; }
+      .esm-md th { background: rgba(127, 127, 127, 0.08); font-weight: 600; }
+      .esm-md img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.25); }
+      .esm-md hr { border: none; border-top: 1px solid rgba(127, 127, 127, 0.3); margin: 1.5em 0; }
+      .esm-md .esm-md-missing { opacity: 0.7; font-style: italic; }
+      .esm-md .esm-md-alert .ant-alert-description > div > :last-child { margin-bottom: 0; }
+      @media print {
+        .ant-layout-sider, .ant-layout-header, .esm-no-print { display: none !important; }
+        .esm-md .esm-md-code-bar button { display: none; }
+      }
     </style>
   </head>
   <body>

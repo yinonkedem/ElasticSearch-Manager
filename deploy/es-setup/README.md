@@ -106,11 +106,13 @@ field-level security, for example `"field_security": { "grant": ["*"], "except":
 The portal also hides values of fields named like passwords, tokens or card numbers (add names with the Helm
 value `config.sampleRedact`).
 
-## 5. Setting up approved requests
+## 5. Setting up approved requests, and automations
 
 ES Manager never changes a cluster with its own `esm-monitor` account: that account only reads, for the dry run
-and for checking what was set up. To apply a plan, an admin enters an account for that one apply; the portal
-does not keep it. The account needs:
+and for checking what was set up. To apply a plan or run an automation, an admin enters an account for that
+apply; the server does not keep it (the admin may keep it in their browser tab for 30 minutes). Automations
+need what their steps do: their roles and role mappings need `manage_security`, an S3 repository needs
+`manage` (cluster), a lifecycle policy `manage_ilm`. A plan's account needs:
 
 | For | Privileges |
 |---|---|

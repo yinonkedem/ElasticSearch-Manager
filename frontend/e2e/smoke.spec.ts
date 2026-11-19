@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-const USERNAME = process.env.ESM_E2E_USER ?? 'admin'
-const PASSWORD = process.env.ESM_E2E_PASSWORD ?? 'admin-dev-password'
+import { ADMIN, ADMIN_PASSWORD } from './accounts'
+
+const USERNAME = ADMIN
+const PASSWORD = ADMIN_PASSWORD
 
 test('sign in and reach the fleet without contacting any other server', async ({ page, baseURL }) => {
   // Air-gapped networks have no CDN, fonts or telemetry endpoints: every request must stay on our origin.

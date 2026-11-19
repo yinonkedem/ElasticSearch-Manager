@@ -9,7 +9,9 @@
  *
  * In Hebrew, text parameters are wrapped in Unicode isolates and translations start with a right-to-left mark,
  * so index names, sizes and patterns keep their order inside right-to-left sentences ("logs-*" never shows as
- * "*-logs"), and a sentence that opens with an English term is still laid out right to left.
+ * "*-logs"), and a sentence that opens with an English term is still laid out right to left. English words
+ * written in a translation that start or end with a symbol ("_source", "@timestamp", "orders-*") are isolated
+ * the same way (isolateLatin, as the server does).
  */
 import { Fragment, type ReactNode } from 'react'
 
@@ -19,12 +21,57 @@ export type Language = 'en' | 'he'
 export const LANGUAGES: readonly Language[] = ['en', 'he']
 export const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', he: 'עברית' }
 
-const CATALOGS: Record<Language, Record<string, string>> = { en: {}, he }
-const FSI = '⁨' // first-strong isolate: the parameter keeps its own direction
-const LRI = '⁦' // left-to-right isolate: numbers with units ("49 KB")
-const PDI = '⁩'
-const RLM = '‏'
+const FSI = '\u2068' // first-strong isolate: the parameter keeps its own direction
+const LRI = '\u2066' // left-to-right isolate: numbers with units ("49 KB")
+const PDI = '\u2069'
+const RLM = '\u200f'
 const FIELD = /\{(\w+)\}/g
+
+// A run of words without Hebrew letters (and without {placeholders}), and the brackets that pair in it.
+const RUN = /[^\s\u0590-\u05ff{}]+(?: [^\s\u0590-\u05ff{}]+)*/g
+const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '>': '<' }
+const OPENERS: Record<string, string> = { '(': ')', '[': ']', '<': '>' }
+const STRONG = /[A-Za-z0-9]/
+const HEBREW = /[\u0590-\u05ff]/
+
+/**
+ * English words in a right-to-left translation that start or end with a symbol ("_source", "@timestamp",
+ * "orders-*", "ldaps://") kept left to right: the bidi algorithm would show "orders-*" as "*-orders". Words that
+ * start and end with letters or digits need nothing; a Hebrew prefix ("ה-index"), sentence punctuation and
+ * brackets that open or close around Hebrew stay outside.
+ */
+export function isolateLatin(text: string): string {
+  return text.replace(RUN, (whole: string, start: number) => {
+    let run = whole
+    let lead = ''
+    let head = ''
+    let tail = ''
+    if (run.startsWith('-') && start > 0 && HEBREW.test(text.charAt(start - 1))) {
+      lead = '-'
+      run = run.slice(1)
+    }
+    const last = () => run.charAt(run.length - 1)
+    const closes = (c: string) => c in CLOSERS && !run.slice(0, -1).includes(CLOSERS[c] ?? '')
+    while (run && ('.,:;!?'.includes(last()) || closes(last()))) {
+      tail = last() + tail
+      run = run.slice(0, -1)
+    }
+    const opens = (c: string) => c in OPENERS && !run.slice(1).includes(OPENERS[c] ?? '')
+    while (run && opens(run.charAt(0))) {
+      head += run.charAt(0)
+      run = run.slice(1)
+    }
+    if (!STRONG.test(run)) return whole
+    const endsWell = STRONG.test(last()) || (last() === '%' && /\d/.test(run.charAt(run.length - 2)))
+    if (STRONG.test(run.charAt(0)) && endsWell) return whole
+    return lead + head + LRI + run + PDI + tail
+  })
+}
+
+const CATALOGS: Record<Language, Record<string, string>> = {
+  en: {},
+  he: Object.fromEntries(Object.entries(he as Record<string, string>).map(([key, value]) => [key, isolateLatin(value)])),
+}
 
 let current: Language = 'en'
 

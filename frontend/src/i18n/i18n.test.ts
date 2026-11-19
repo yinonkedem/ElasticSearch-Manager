@@ -10,7 +10,7 @@ import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import he from './he.json'
-import { setLanguage, t, tx } from '.'
+import { isolateLatin, setLanguage, t, tx } from '.'
 
 const SRC = join(__dirname, '..')
 const CALLS = new Set(['t', 'tx', 'msg'])
@@ -44,7 +44,9 @@ function inCode(node: ts.Node, sf: ts.SourceFile): boolean {
   return opening.tagName.getText(sf) === 'code' || opening.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'code')
 }
 
-const english = (s: string) => /[A-Za-z]{2,}/.test(s) && !/^[a-z0-9_.*/@:#-]+$/.test(s) && !/^[A-Z0-9_ ./-]{1,6}$/.test(s)
+// Examples of names are the same in both languages: patterns ("orders-*, logs-*"), paths, DNs, {{fields}}.
+const code = (s: string) => /^[a-z0-9_.*/@:#-]+$/.test(s) || s.split(/\s+/).every((word) => /[{}*/_=@:]/.test(word))
+const english = (s: string) => /[A-Za-z]{2,}/.test(s) && !code(s) && !/^[A-Z0-9_ ./-]{1,6}$/.test(s)
 
 function scan(): Found {
   const found: Found = { keys: new Map(), moduleLevel: [], untranslated: [] }
@@ -124,6 +126,18 @@ describe('t()', () => {
     expect(named).toContain('\u2068logs-*\u2069') // the name isolated: never "*-logs"
     expect(t('{count} indices', { count: 3 })).toBe('\u200f3 indices') // the same words: still right to left
     expect(t('Not translated anywhere')).toBe('Not translated anywhere')
+  })
+
+  it('in Hebrew, keeps English words with symbols at their ends left to right', () => {
+    const shown = (text: string) => isolateLatin(text).replaceAll('\u2066', '<').replaceAll('\u2069', '>')
+    expect(shown('יש לתת pattern, למשל orders-*')).toBe('יש לתת pattern, למשל <orders-*>')
+    expect(shown('שורות לוג (שדות @timestamp ו-message או log.*)')).toBe('שורות לוג (שדות <@timestamp> ו-message או <log.*>)')
+    expect(shown('כתובת ldaps:// אחת')).toBe('כתובת <ldaps://> אחת')
+    expect(shown('שמתחיל ב------BEGIN CERTIFICATE-----')).toBe('שמתחיל ב-<-----BEGIN CERTIFICATE----->')
+    // Plain words, Hebrew prefixes, placeholders, percentages and brackets around Hebrew are left alone.
+    for (const text of ['ה-data stream {name} עבר rollover (generation {generation})', 'מעל 85% Elasticsearch', '<ה-index template>']) {
+      expect(isolateLatin(text)).toBe(text)
+    }
   })
 
   it('takes React nodes as parameters', () => {

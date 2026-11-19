@@ -12,6 +12,7 @@ from esm.db.models import (
     Collector,
     Environment,
     EsIndex,
+    GuideImage,
     MappingBlob,
     UserSession,
 )
@@ -117,6 +118,14 @@ async def test_housekeeping_removes_only_expired_history(
                 MappingBlob(hash="used", body={}, field_count=0, last_stored_at=old),
                 MappingBlob(hash="unused", body={}, field_count=0, last_stored_at=old),
                 MappingBlob(hash="unused-but-recent", body={}, field_count=0, last_stored_at=recent),
+                # A picture of a guide never saved, and one being written now.
+                GuideImage(
+                    filename="old.png",
+                    content_type="image/png",
+                    data=b"x",
+                    created_at=now - timedelta(days=8),
+                ),
+                GuideImage(filename="new.png", content_type="image/png", data=b"x", created_at=recent),
                 ChangeEvent(
                     cluster_id=cluster.id,
                     ts=old,
@@ -142,11 +151,13 @@ async def test_housekeeping_removes_only_expired_history(
     assert removed["deleted_indices"] == 1
     assert removed["old_change_events"] == 1
     assert removed["unused_mappings"] == 1
+    assert removed["unsaved_guide_pictures"] == 1
     async with app.state.sessionmaker() as db:
         assert set(await db.scalars(select(UserSession.id))) == {"valid"}
         assert set(await db.scalars(select(EsIndex.uuid))) == {"gone-recently", "alive"}
         assert await db.scalar(select(func.count()).select_from(ChangeEvent)) == 1
         assert set(await db.scalars(select(MappingBlob.hash))) == {"used", "unused-but-recent"}
+        assert set(await db.scalars(select(GuideImage.filename))) == {"new.png"}
 
 
 async def test_storing_a_mapping_again_keeps_it_from_housekeeping(app: FastAPI, settings: Settings) -> None:

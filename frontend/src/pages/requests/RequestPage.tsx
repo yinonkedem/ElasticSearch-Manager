@@ -20,6 +20,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { api, type GuideSection, type OnboardingRequest, unwrap } from '../../api/client'
+import { RelatedGuides } from '../guides/shared'
 import { useAuth } from '../../auth/AuthContext'
 import { dateTime } from '../../utils/format'
 import { TIME_BASED } from './DatasetEditor'
@@ -115,7 +116,7 @@ function Summary({ request }: { request: OnboardingRequest }) {
   )
 }
 
-function Guide({ requestId }: { requestId: number }) {
+function Guide({ requestId, ingest }: { requestId: number; ingest: string[] }) {
   const { message } = App.useApp()
   const guide = useQuery({
     queryKey: ['guide', requestId],
@@ -155,6 +156,7 @@ function Guide({ requestId }: { requestId: number }) {
           ))}
         </Card>
       ))}
+      <RelatedGuides tags={ingest} title={t('More guides for the way you write your data')} />
     </Flex>
   )
 }
@@ -319,7 +321,7 @@ export function RequestPage() {
           ...(admin && r.plan
             ? [{ key: 'setup', label: t('Setup'), children: <PlanPanel request={r} plan={r.plan} /> }]
             : []),
-          ...(approved ? [{ key: 'guide', label: t('Guide'), children: <Guide requestId={r.id} /> }] : []),
+          ...(approved ? [{ key: 'guide', label: t('Guide'), children: <Guide requestId={r.id} ingest={(r.form.datasets ?? []).map((d) => d.ingest ?? '')} /> }] : []),
           {
             key: 'conversation',
             label: t('Conversation ({count})', { count: r.activity.filter((a) => a.kind === 'comment').length }),

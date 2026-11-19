@@ -18,6 +18,7 @@ import {
 } from 'antd'
 
 import { api, unwrap } from '../../api/client'
+import { RelatedGuides } from '../guides/shared'
 import { msg, t, tOptions } from '../../i18n'
 
 export const TIME_BASED = new Set(['logs', 'metrics', 'traces', 'events'])
@@ -80,6 +81,7 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
   const useCase = Form.useWatch(path('use_case'), form) as string | undefined
   const updates = Form.useWatch(path('updates'), form) as boolean | undefined
   const datasetName = Form.useWatch(path('name'), form) as string | undefined
+  const ingest = Form.useWatch(path('ingest'), form) as string | undefined
   const timeBased = TIME_BASED.has(useCase ?? 'logs') && !updates
 
   const infer = useMutation({
@@ -238,6 +240,7 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
         <Form.Item label={t('Written by')} name={[name, 'ingest']}>
           <Select options={tOptions(INGEST)} style={{ width: 260 }} />
         </Form.Item>
+        <RelatedGuides tags={ingest ? [ingest] : []} title={t('Guides for writing this way')} />
       </Flex>
 
       <Typography.Title level={5}>{t('Searches')}</Typography.Title>

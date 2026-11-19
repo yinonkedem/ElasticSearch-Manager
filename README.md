@@ -7,6 +7,8 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Activity:** every change and every user action, from cluster state and security audit logs.
 - **Onboarding:** a request form for new teams that turns their answers into a best-practice setup.
 - **Advisor and reports:** best-practice checks with fixes, capacity forecasts, usage by project.
+- **Guides, runbooks and automations:** step-by-step guides for the teams, the DBA team's runbooks, and changes
+  made from a few fields (an AD group's access like an existing role, on other index patterns) with a dry run.
 - **Hebrew and English, light and dark:** each person chooses; everything works offline.
 
 Guides: [using it](docs/USER-GUIDE.md), [running it](docs/OPERATIONS.md), [installing it](deploy/airgap/INSTALL.md),
@@ -31,6 +33,7 @@ Every page shows which environment the portal manages, by name and color.
 | M7 | Advisor: about 35 best-practice checks every 15 minutes (shards, lifecycle, mappings, index modes, resilience, security, ownership) with fixes to run in Kibana Dev Tools, findings that open, resolve and reopen, acknowledge and suppress, rules tuned per environment, webhook and email notifications; reports: disk capacity forecast, growth, usage by project, request turnaround, all as CSV | done |
 | M8 | Hardening and v1.0: 2 clusters of 10,000 indices stay responsive, v0.2 upgrades to v1.0 with its data, a backup copied off the cluster restores, image hardening, optional outbound network policy, operations guide, user guide, SBOM and scan | done: **v1.0.0** |
 | M9 | Hebrew (right to left) and English, light and dark theme: every page and every sentence the server writes, chosen per person and kept in the account | done: **v1.1.0** |
+| M10 | Guides for the teams and runbooks for the DBA team (Markdown with pictures, versions, import of Markdown and text files, export to another environment's portal), shown in requests by the way the data is written; automations: changes made from a few fields (AD group access like an existing role, read-only access, S3 repository, lifecycle policy, and your own) with a dry run, apply or script, and a run history | done: **v1.2.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout

@@ -82,3 +82,26 @@ def test_code_is_never_wrapped() -> None:
 
 def test_a_placeholder_without_a_value_stays() -> None:
     assert t("The user filter must contain {username}") == "The user filter must contain {username}"
+
+
+def test_english_words_with_symbols_stay_left_to_right() -> None:
+    def shown(text: str) -> str:
+        return i18n.isolate_latin(text).replace(i18n.LRI, "<").replace(PDI, ">")
+
+    assert shown("יש לתת pattern, למשל orders-*") == "יש לתת pattern, למשל <orders-*>"
+    assert (
+        shown("שורות לוג (שדות @timestamp ו-message או log.*)")
+        == "שורות לוג (שדות <@timestamp> ו-message או <log.*>)"
+    )
+    assert shown("כתובת ldaps:// אחת") == "כתובת <ldaps://> אחת"
+    assert shown("שמתחיל ב------BEGIN CERTIFICATE-----") == "שמתחיל ב-<-----BEGIN CERTIFICATE----->"
+    # Plain words, Hebrew prefixes, placeholders, percentages and brackets around Hebrew are left alone.
+    for text in (
+        "ה-data stream {name} עבר rollover (generation {generation})",
+        "מעל 85% Elasticsearch",
+        "<ה-index template>",
+    ):
+        assert i18n.isolate_latin(text) == text
+    # Code keeps the catalog's text as it is: nothing invisible in a Dev Tools comment.
+    key = next(k for k, v in CATALOG.items() if "logsdb" in v and v.lstrip().startswith("#"))
+    assert i18n.LRI not in i18n.Msg(key, {"template": "x"}).render("he", isolate=False)

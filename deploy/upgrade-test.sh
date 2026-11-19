@@ -3,12 +3,12 @@
 #   1. installs the previous release (built from its git commit) and adds data through the API
 #   2. upgrades to this checkout with Helm: the migrations run, the data is kept, the new pages answer
 #   3. backs up, copies the backup off the cluster, loses data, and restores it the way INSTALL.md says
-#   deploy/upgrade-test.sh [previous-commit]     default: 9e9a86f (v1.0.0)      (make upgrade-test)
+#   deploy/upgrade-test.sh [previous-commit]     default: 6d941cd (v1.1.0)      (make upgrade-test)
 #   KEEP=1 deploy/upgrade-test.sh                leave the release running afterwards
 # Uses the kind context explicitly: the current kubectl context is never changed.
 set -euo pipefail
 
-OLD_REF=${1:-9e9a86f}
+OLD_REF=${1:-6d941cd}
 CLUSTER=esm-test
 NS=esm-upgrade
 CTX="kind-$CLUSTER"
@@ -89,6 +89,13 @@ api PUT /api/auth/me/preferences '{"language":"he","theme":"dark"}' \
   || { echo "FAIL: preferences are not kept"; exit 1; }
 curl -fsS -b "$JAR" -H 'Accept-Language: he' "http://127.0.0.1:$PORT/api/advisor/rules" | grep -q 'יותר מדי shards' \
   || { echo "FAIL: the server does not answer in Hebrew"; exit 1; }
+# 1.2: guides with their pictures (migration 0012), and the built-in automations.
+png=$(python3 -c 'import base64; print(base64.b64encode(b"\x89PNG\r\n\x1a\n" + bytes(32)).decode())')
+picture=$(api POST /api/guides/new/images "{\"filename\":\"drill.png\",\"data\":\"$png\"}" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["url"])')
+api POST /api/guides "{\"title\":\"Drill runbook\",\"audience\":\"team\",\"body\":\"Steps ![shot]($picture)\"}" >/dev/null
+has /api/guides slug drill-runbook || { echo "FAIL: a guide cannot be saved"; exit 1; }
+has /api/automations slug ad-group-like-role || { echo "FAIL: the automations do not answer"; exit 1; }
 echo "    data kept; the new pages answer, also in Hebrew; readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 
 echo "==> [3/3] Restore drill: back up, copy the backup off the cluster, lose data, restore"
@@ -100,7 +107,8 @@ kubectl_ exec esm-postgresql-0 -c backup -- sh -c 'rm -f /backups/esm-*.dump'   
 api DELETE /api/admin/environments/"$(api GET /api/environments | python3 -c \
   'import json,sys; print(next(e["id"] for e in json.load(sys.stdin) if e["slug"] == "drill"))')" >/dev/null
 has /api/environments slug drill && { echo "FAIL: the environment was not deleted"; exit 1; }
-echo "    environment 'drill' deleted (the data loss)"
+api DELETE /api/guides/drill-runbook >/dev/null
+echo "    environment 'drill' and the runbook deleted (the data loss)"
 kubectl_ cp -c backup "$WORK/offsite.dump" esm-postgresql-0:/backups/esm-restore.dump >/dev/null
 kubectl_ scale deploy/esm-api deploy/esm-worker --replicas=0 >/dev/null
 kubectl_ wait --for=delete pod -l 'app.kubernetes.io/component in (api,worker)' --timeout 120s >/dev/null
@@ -112,7 +120,9 @@ kubectl_ rollout status deploy/esm-api --timeout 180s >/dev/null
 forward
 sign_in
 has /api/environments slug drill || { echo "FAIL: the restore did not bring the environment back"; exit 1; }
-echo "    restored from the off-cluster copy: environment 'drill' is back"
+has /api/guides slug drill-runbook || { echo "FAIL: the restore did not bring the runbook back"; exit 1; }
+curl -fsS -b "$JAR" -o /dev/null "http://127.0.0.1:$PORT$picture" || { echo "FAIL: the runbook's picture is gone"; exit 1; }
+echo "    restored from the off-cluster copy: environment 'drill' and the runbook with its picture are back"
 
 if [[ -z "${KEEP:-}" ]]; then
   helm uninstall esm --kube-context "$CTX" -n "$NS" >/dev/null

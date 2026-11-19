@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { FIRST_ADMIN } from './accounts'
+
 // Hebrew, right to left, and the dark theme, chosen in the user menu and remembered in the account. Needs the
 // dev portal with the seeded dev stack collected. Uses its own viewer account (made on first run), so the other
 // tests, which run at the same time as admin, keep reading English.
@@ -8,7 +10,7 @@ const USER = 'e2e-languages'
 const PASSWORD = 'e2e-languages-pass-1'
 
 test.beforeAll(async ({ request }) => {
-  const login = await request.post('/api/auth/login', { data: { username: 'admin', password: 'admin-dev-password' } })
+  const login = await request.post('/api/auth/login', { data: FIRST_ADMIN })
   const { csrf_token: csrf } = await login.json()
   const created = await request.post('/api/admin/users', {
     headers: { 'X-CSRF-Token': csrf },

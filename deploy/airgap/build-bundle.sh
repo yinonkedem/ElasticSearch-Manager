@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds dist/esm-bundle-<version>.tar: everything needed to install ES Manager inside an air-gapped
 # network that has Docker and Kubernetes (Tanzu) but no internet. Run it on a machine WITH internet.
-#   deploy/airgap/build-bundle.sh 1.1.0          (make bundle)
-#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 1.1.0   # skip the SBOM / vulnerability scan
+#   deploy/airgap/build-bundle.sh 1.2.0          (make bundle)
+#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 1.2.0   # skip the SBOM / vulnerability scan
 set -euo pipefail
 
 VERSION=${1:?usage: build-bundle.sh <version>}

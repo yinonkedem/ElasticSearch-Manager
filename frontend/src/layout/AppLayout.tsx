@@ -2,6 +2,7 @@ import {
   ApartmentOutlined,
   AuditOutlined,
   BarChartOutlined,
+  BookOutlined,
   BulbOutlined,
   ClusterOutlined,
   DashboardOutlined,
@@ -14,6 +15,7 @@ import {
   NotificationOutlined,
   SettingOutlined,
   TeamOutlined,
+  ThunderboltOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { Avatar, Badge, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
@@ -48,6 +50,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
     return [
       { key: '/', icon: <TeamOutlined />, label: t('My projects') },
       { key: '/requests', icon: <FormOutlined />, label: requestsLabel(waiting) },
+      { key: '/guides', icon: <BookOutlined />, label: t('Guides') },
     ]
   }
   const items: MenuItem[] = [
@@ -58,6 +61,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
     { key: '/activity', icon: <HistoryOutlined />, label: t('Activity') },
     { key: '/advisor', icon: <BulbOutlined />, label: t('Advisor') },
     { key: '/reports', icon: <BarChartOutlined />, label: t('Reports') },
+    { key: '/guides', icon: <BookOutlined />, label: t('Guides') },
   ]
   if (isAdmin) {
     items.push({
@@ -68,6 +72,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
         { key: '/admin/clusters', icon: <ClusterOutlined />, label: t('Clusters') },
         { key: '/admin/environments', icon: <EnvironmentOutlined />, label: t('Environments') },
         { key: '/admin/telemetry', icon: <DatabaseFilled />, label: t('Telemetry store') },
+        { key: '/admin/automations', icon: <ThunderboltOutlined />, label: t('Automations') },
         { key: '/admin/audit', icon: <AuditOutlined />, label: t('Audit logs') },
         { key: '/admin/notifications', icon: <NotificationOutlined />, label: t('Notifications') },
         { key: '/admin/users', icon: <UserOutlined />, label: t('Users') },
@@ -80,9 +85,9 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
 
 /** The longest menu key that prefixes the current path ("/" only matches exactly). */
 function selectedKey(pathname: string): string {
-  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/admin/clusters',
-    '/admin/environments', '/admin/telemetry', '/admin/audit', '/admin/notifications', '/admin/users',
-    '/admin/directory']
+  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/guides', '/admin/clusters',
+    '/admin/environments', '/admin/telemetry', '/admin/automations', '/admin/audit', '/admin/notifications',
+    '/admin/users', '/admin/directory']
   return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'
 }
 

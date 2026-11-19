@@ -15,9 +15,11 @@ from esm.api.routers import (
     advisor,
     audit,
     auth,
+    automations,
     catalog,
     environments,
     fleet,
+    guides,
     health,
     projects,
     reports,
@@ -127,6 +129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         audit.router,
         advisor.router,
         reports.router,
+        guides.router,
+        automations.router,
     ):
         app.include_router(router)
     mount_ui(app, settings.static_dir)

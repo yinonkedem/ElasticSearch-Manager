@@ -15,10 +15,12 @@ as in `str.format`.
 In Hebrew, every text parameter is wrapped in Unicode isolates, so index names, sizes and patterns keep
 their left-to-right order inside right-to-left sentences ("logs-*" never shows as "*-logs"), and each sentence
 starts with a right-to-left mark, so a sentence that opens with an English term ("Data stream ...") is still
-laid out right to left. Code (Dev Tools requests) is never translated or wrapped.
+laid out right to left. English words written in a translation that start or end with a symbol ("_source",
+"@timestamp", "orders-*") are isolated the same way. Code (Dev Tools requests) is never translated or wrapped.
 """
 
 import json
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
@@ -30,9 +32,10 @@ from typing import Any
 LANGUAGES = ("en", "he")
 DEFAULT = "en"
 RTL = frozenset({"he"})
-FSI, PDI, RLM = "⁨", "⁩", "‏"  # first-strong isolate, pop isolate, right-to-left mark
+FSI, PDI, RLM = "\u2068", "\u2069", "\u200f"  # first-strong isolate, pop isolate, right-to-left mark
+LRI = "\u2066"  # left-to-right isolate
 # Every bidirectional control character: removed where text leaves the portal for other programs (CSV).
-BIDI_CONTROLS = dict.fromkeys(map(ord, "‎‏‪‫‬‭‮⁦⁧⁨⁩"))
+BIDI_CONTROLS = dict.fromkeys(map(ord, "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 
 _language: ContextVar[str] = ContextVar("esm_language", default=DEFAULT)
 
@@ -45,6 +48,44 @@ def catalog(lang: str) -> dict[str, str]:
     text = (resources.files("esm.i18n") / f"{lang}.json").read_text("utf-8")
     loaded: dict[str, str] = json.loads(text)
     return loaded
+
+
+# A run of words without Hebrew letters (and without {placeholders}), and the brackets that pair in it.
+_RUN = re.compile(r"[^\s\u0590-\u05ff{}]+(?: [^\s\u0590-\u05ff{}]+)*")
+_CLOSERS, _OPENERS = {")": "(", "]": "[", ">": "<"}, {"(": ")", "[": "]", "<": ">"}
+_STRONG = re.compile(r"[A-Za-z0-9]")
+
+
+def isolate_latin(text: str) -> str:
+    """English words in a right-to-left translation that start or end with a symbol ("_source", "@timestamp",
+    "orders-*", "ldaps://") kept left to right: the bidi algorithm would show "orders-*" as "*-orders". Words
+    that start and end with letters or digits need nothing; a Hebrew prefix ("ה-index"), sentence
+    punctuation and brackets that open or close around Hebrew stay outside."""
+
+    def wrap(match: re.Match[str]) -> str:
+        run, start = match[0], match.start()
+        lead = head = tail = ""
+        if run.startswith("-") and start and "\u0590" <= text[start - 1] <= "\u05ff":
+            lead, run = "-", run[1:]
+        while run and (run[-1] in ".,:;!?" or (run[-1] in _CLOSERS and _CLOSERS[run[-1]] not in run[:-1])):
+            tail, run = run[-1] + tail, run[:-1]
+        while run and run[0] in _OPENERS and _OPENERS[run[0]] not in run[1:]:
+            head, run = head + run[0], run[1:]
+        if not _STRONG.search(run):
+            return match[0]
+        ends_well = _STRONG.match(run[-1]) or (run[-1] == "%" and run[-2:-1].isdigit())
+        if _STRONG.match(run[0]) and ends_well:
+            return match[0]
+        return f"{lead}{head}{LRI}{run}{PDI}{tail}"
+
+    return _RUN.sub(wrap, text)
+
+
+@cache
+def _laid_out(lang: str) -> dict[str, str]:
+    """The catalog as shown on screen: English words with symbols at their ends isolated in Hebrew."""
+    known = catalog(lang)
+    return {key: isolate_latin(value) for key, value in known.items()} if lang in RTL else known
 
 
 def language() -> str:
@@ -122,7 +163,7 @@ class Msg:
     def render(self, lang: str | None = None, *, isolate: bool = True, mark: bool = True) -> str:
         lang = lang or language()
         values = _Fields({key: _param(value, lang, isolate) for key, value in self.params.items()})
-        known = catalog(lang)
+        known = _laid_out(lang) if isolate else catalog(lang)
         template = known.get(self.text, self.text)
         try:
             out = template.format_map(values)
@@ -171,6 +212,13 @@ def t(text: str, /, **params: Any) -> str:
 def T(text: str, /, **params: Any) -> Msg:
     """The sentence, kept to render later in the reader's language."""
     return Msg(text, params)
+
+
+def raw(text: str) -> str:
+    """The translation of a text with no {placeholders} of its own (automation titles hold {{field}})."""
+    lang = language()
+    known = _laid_out(lang)
+    return f"{RLM}{known[text]}" if lang in RTL and text in known else text
 
 
 def N_(text: str) -> str:

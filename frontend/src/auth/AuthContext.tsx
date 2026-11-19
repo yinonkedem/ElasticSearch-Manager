@@ -6,6 +6,7 @@ import { Navigate, useLocation } from 'react-router'
 import { api, setCsrfToken, setUnauthorizedHandler, unwrap, type Role, type User } from '../api/client'
 import { ForbiddenPage } from '../pages/NotFoundPage'
 import { t } from '../i18n'
+import { forgetAllAccounts } from './applyAccount'
 
 interface AuthState {
   user: User | null
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCsrfToken(null)
     setUser(null)
     queryClient.clear()
+    forgetAllAccounts() // the Elasticsearch accounts kept for applies
   }, [queryClient])
 
   useEffect(() => {

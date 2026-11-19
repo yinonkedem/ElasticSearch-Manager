@@ -101,8 +101,22 @@ A new key: `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.ura
   win their name over AD: keep at least one as a break-glass account.
 - Reset a password, or create another local admin:
   `kubectl -n esm exec -it deploy/esm-api -- esm create-admin --username <name>` (it asks for the password).
-- Everything done in the portal (sign-ins, changes, applies, sample views) is in the portal audit log
-  (`portal_audit` table), kept 730 days.
+- Everything done in the portal (sign-ins, changes, applies, automation runs, guide changes, sample views) is
+  in the portal audit log (`portal_audit` table), kept 730 days. Automation runs (values, requests, results, the
+  Elasticsearch account's name) are kept as long; values of secret fields (passwords) are never kept: they
+  show as `********`.
+- Elasticsearch accounts typed to apply a request or run an automation are used for that call and never stored
+  on the server. The admin may keep one in their browser tab's memory for 30 minutes; it is never written to the
+  browser's storage, and reloading or signing out forgets it.
+
+## Guides and runbooks
+
+- Guides, their versions and their pictures are in the database: the daily backup has them.
+- To give another environment's portal the same guides, **Export all (.zip)** here and **Import** the file
+  there (with **Update guides that have the same short name** to update rather than add copies). The file
+  keeps titles, categories, tags, who reads each guide (everyone or the DBA team) and the pictures.
+- Limits: a picture up to 2 MB (PNG, JPEG, GIF or WebP); a text up to 1 MB; an import up to 50 MB and 500 files.
+  Pictures uploaded while writing a new guide that is never saved are removed after 7 days.
 
 ## Logs
 

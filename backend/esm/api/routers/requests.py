@@ -729,7 +729,11 @@ async def apply_plan(
             if lacking:
                 raise HTTPException(
                     status.HTTP_409_CONFLICT,
-                    f"The account {body.username} may not: " + "; ".join(lacking[:8]),
+                    t(
+                        "The account {user} may not: {privileges}",
+                        user=body.username,
+                        privileges="; ".join(lacking[:8]),
+                    ),
                 )
             results, keys = await provision.apply(admin_es, steps, checks)
     except (ESError, ESUnavailable) as exc:

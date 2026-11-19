@@ -1,5 +1,33 @@
 # Changes
 
+## 1.2.0
+
+**Guides, runbooks and automations.**
+
+- **Guides** for everyone who signs in: how to do things with Elasticsearch here, step by step (for example:
+  open the firewall, then create the Logstash pipeline in Kibana with this configuration). **Runbooks** for the
+  DBA team only (deploy a cluster, connect S3, install Metricbeat or Filebeat).
+- Written in the portal in Markdown with a live preview: numbered steps, checklists readers tick as they go,
+  code blocks with a Copy button, tables, notes and warnings, and screenshots pasted into the text (kept in the
+  portal; nothing is loaded from elsewhere). Every save is a version that can be restored; search and
+  categories; printing.
+- Import your existing documentation: Markdown and text files, or a `.zip` of a folder with its pictures.
+  Export everything as one `.zip` that another environment's portal imports as it is.
+- Guides tagged with a way of writing data (`logstash`, `beats`, `kafka`, `fluent_bit`, `application`) show
+  inside requests that write that way.
+- **Automations** (admins): changes made from a few fields, with a dry run first, then applied with an account
+  typed for the run, or downloaded as a Kibana Dev Tools script. Built in: access for an AD group like an
+  existing role on other index patterns (the role is copied, then mapped to the group); read-only access for
+  an AD group; an S3 snapshot repository; a lifecycle policy that rolls over and deletes. Admins make their own
+  (fields and Elasticsearch requests with `{{field}}` placeholders). Every run is recorded and audited.
+- The Elasticsearch account for applies (requests and automations) can be kept in the browser tab for 30
+  minutes, so several applies in a row ask for it once. It is still never stored on the server.
+- Hebrew: English words with symbols (`_source`, `@timestamp`, `orders-*`, `ldaps://`) now keep their order
+  inside Hebrew sentences.
+
+Upgrading from 1.1.0: as before (OPERATIONS.md, Upgrades). The database migrates by itself (revision 0012:
+guides, their versions and pictures, automations and their runs).
+
 ## 1.1.0
 
 **Hebrew and English, light and dark.**

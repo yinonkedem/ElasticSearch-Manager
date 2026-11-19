@@ -30,6 +30,18 @@ const DirectoryPage = lazy(() => import('./pages/admin/DirectoryPage').then((m) 
 const RequestsPage = lazy(() => import('./pages/requests/RequestsPage').then((m) => ({ default: m.RequestsPage })))
 const RequestPage = lazy(() => import('./pages/requests/RequestPage').then((m) => ({ default: m.RequestPage })))
 const RequestWizard = lazy(() => import('./pages/requests/RequestWizard').then((m) => ({ default: m.RequestWizard })))
+const GuidesPage = lazy(() => import('./pages/guides/GuidesPage').then((m) => ({ default: m.GuidesPage })))
+const GuidePage = lazy(() => import('./pages/guides/GuidePage').then((m) => ({ default: m.GuidePage })))
+const GuideEditor = lazy(() => import('./pages/guides/GuideEditor').then((m) => ({ default: m.GuideEditor })))
+const AutomationsPage = lazy(() =>
+  import('./pages/automations/AutomationsPage').then((m) => ({ default: m.AutomationsPage })),
+)
+const AutomationRunPage = lazy(() =>
+  import('./pages/automations/AutomationRunPage').then((m) => ({ default: m.AutomationRunPage })),
+)
+const AutomationEditor = lazy(() =>
+  import('./pages/automations/AutomationEditor').then((m) => ({ default: m.AutomationEditor })),
+)
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -81,6 +93,25 @@ export const routes: RouteObject[] = [
       },
       { path: 'requests/:requestId', element: <RequestPage /> },
       { path: 'requests/:requestId/edit', element: <RequestWizard /> },
+      // Everyone reads the guides; runbooks (the DBA team's) only show for admins (the API decides).
+      { path: 'guides', element: <GuidesPage /> },
+      {
+        path: 'guides/new',
+        element: (
+          <RequireRole role="admin">
+            <GuideEditor />
+          </RequireRole>
+        ),
+      },
+      { path: 'guides/:slug', element: <GuidePage /> },
+      {
+        path: 'guides/:slug/edit',
+        element: (
+          <RequireRole role="admin">
+            <GuideEditor />
+          </RequireRole>
+        ),
+      },
       {
         path: 'activity',
         element: (
@@ -150,6 +181,38 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole role="admin">
             <DirectoryPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/automations',
+        element: (
+          <RequireRole role="admin">
+            <AutomationsPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/automations/new',
+        element: (
+          <RequireRole role="admin">
+            <AutomationEditor />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/automations/:slug',
+        element: (
+          <RequireRole role="admin">
+            <AutomationRunPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'admin/automations/:slug/edit',
+        element: (
+          <RequireRole role="admin">
+            <AutomationEditor />
           </RequireRole>
         ),
       },

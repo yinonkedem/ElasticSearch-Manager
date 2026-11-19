@@ -1,11 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { ADMIN, ADMIN_PASSWORD } from './accounts'
+
 // Needs the dev stack with demo data (make dev-up && make seed), the portal running, and the dev cluster
 // (https://localhost:9204) registered, as the README describes.
 async function signIn(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Username').fill(process.env.ESM_E2E_USER ?? 'admin')
-  await page.getByLabel('Password').fill(process.env.ESM_E2E_PASSWORD ?? 'admin-dev-password')
+  await page.getByLabel('Username').fill(ADMIN)
+  await page.getByLabel('Password').fill(ADMIN_PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Fleet overview' })).toBeVisible()
 }
