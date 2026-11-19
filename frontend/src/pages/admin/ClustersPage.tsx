@@ -9,6 +9,7 @@ import { CollectionTag } from '../../components/StatusTags'
 import { usePortal } from '../../portal'
 import { ago } from '../../utils/format'
 import { type ConnectionValues, ConnectionFields, connectionPayload, TestResult } from './ConnectionForm'
+import { t, tx } from '../../i18n'
 
 interface ClusterValues extends ConnectionValues {
   environment_id: number
@@ -63,7 +64,7 @@ function ClusterForm({ cluster, environments, onDone }: { cluster: ClusterAdmin 
       return unwrap(await api.POST('/api/admin/clusters', { body: { ...body, slug: values.slug } }))
     },
     onSuccess: async () => {
-      message.success(cluster ? 'Cluster updated' : 'Cluster added. The first collection starts within a minute.')
+      message.success(cluster ? t('Cluster updated') : t('Cluster added. The first collection starts within a minute.'))
       await queryClient.invalidateQueries({ queryKey: ['admin-clusters'] })
       await queryClient.invalidateQueries({ queryKey: ['fleet'] })
       onDone()
@@ -92,36 +93,34 @@ function ClusterForm({ cluster, environments, onDone }: { cluster: ClusterAdmin 
       onFinish={(values) => save.mutate(values)}
     >
       <Flex gap={12}>
-        <Form.Item label="Name" name="name" style={{ flex: 2 }} rules={[{ required: true, message: 'Name the cluster' }]}>
-          <Input placeholder="Prod A (payments)" />
+        <Form.Item label={t('Name')} name="name" style={{ flex: 2 }} rules={[{ required: true, message: t('Name the cluster') }]}>
+          <Input placeholder={t('Prod A (payments)')} />
         </Form.Item>
-        <Form.Item label="Environment" name="environment_id" style={{ flex: 1 }} rules={[{ required: true, message: 'Pick one' }]}>
+        <Form.Item label={t('Environment')} name="environment_id" style={{ flex: 1 }} rules={[{ required: true, message: t('Pick one') }]}>
           <Select options={environments.map((e) => ({ value: e.id, label: e.name }))} />
         </Form.Item>
       </Flex>
       <Form.Item
-        label="Short name"
+        label={t('Short name')}
         name="slug"
-        extra="Lowercase letters, digits and dashes. Cannot be changed later."
-        rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: 'Lowercase letters, digits and dashes' }]}
+        extra={t('Lowercase letters, digits and dashes. Cannot be changed later.')}
+        rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: t('Lowercase letters, digits and dashes') }]}
       >
         <Input disabled={Boolean(cluster)} />
       </Form.Item>
       <ConnectionFields storedSecret={Boolean(cluster?.has_secret)} storedCa={Boolean(cluster?.has_ca)} />
-      <Form.Item label="Kibana URL (optional, for links)" name="kibana_url">
-        <Input placeholder="https://kibana.example.local:5601" />
+      <Form.Item label={t('Kibana URL (optional, for links)')} name="kibana_url">
+        <Input placeholder={t('https://kibana.example.local:5601')} />
       </Form.Item>
-      <Form.Item label="Collect this cluster" name="enabled" valuePropName="checked">
+      <Form.Item label={t('Collect this cluster')} name="enabled" valuePropName="checked">
         <Switch />
       </Form.Item>
       {save.isError && <Alert type="error" showIcon title={save.error.message} style={{ marginBottom: 12 }} />}
       <Flex vertical gap={12}>
         <Space>
-          <Button onClick={() => testConnection.mutate()} loading={testConnection.isPending}>
-            Test connection
-          </Button>
+          <Button onClick={() => testConnection.mutate()} loading={testConnection.isPending}>{t('Test connection')}</Button>
           <Button type="primary" htmlType="submit" loading={save.isPending}>
-            {cluster ? 'Save changes' : 'Add cluster'}
+            {cluster ? t('Save changes') : t('Add cluster')}
           </Button>
         </Space>
         <TestResult result={test} />
@@ -147,7 +146,7 @@ export function ClustersPage() {
     mutationFn: async (id: number) =>
       unwrap(await api.DELETE('/api/admin/clusters/{cluster_id}', { params: { path: { cluster_id: id } } })),
     onSuccess: async () => {
-      message.success('Cluster removed with all its collected data')
+      message.success(t('Cluster removed with all its collected data'))
       await queryClient.invalidateQueries({ queryKey: ['admin-clusters'] })
     },
     onError: (err) => message.error(err.message),
@@ -156,24 +155,23 @@ export function ClustersPage() {
   return (
     <>
       <Flex justify="space-between" align="baseline">
-        <Typography.Title level={2}>Clusters</Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-          Add cluster
-        </Button>
+        <Typography.Title level={2}>{t('Clusters')}</Typography.Title>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t('Add cluster')}</Button>
       </Flex>
       <Typography.Paragraph type="secondary">
-        The clusters ES Manager collects. Use a read-only account:{' '}
-        <Typography.Text code>esm_monitor</Typography.Text> (see the setup guide in the installation bundle).
+        {tx('The clusters ES Manager collects. Use a read-only account: {role} (see the setup guide in the installation bundle).', {
+          role: <Typography.Text code>esm_monitor</Typography.Text>,
+        })}
       </Typography.Paragraph>
       <Table<ClusterAdmin>
         rowKey="id"
         loading={clusters.isPending}
         dataSource={clusters.data}
         pagination={false}
-        locale={{ emptyText: 'No clusters yet. Add your first cluster.' }}
+        locale={{ emptyText: t('No clusters yet. Add your first cluster.') }}
         columns={[
           {
-            title: 'Cluster',
+            title: t('Cluster'),
             key: 'name',
             render: (_, c) => (
               <Flex vertical>
@@ -182,9 +180,9 @@ export function ClustersPage() {
               </Flex>
             ),
           },
-          { title: 'Environment', dataIndex: 'environment', render: (e: string) => <Tag>{e}</Tag> },
+          { title: t('Environment'), dataIndex: 'environment', render: (e: string) => <Tag>{e}</Tag> },
           {
-            title: 'Nodes',
+            title: t('Nodes'),
             dataIndex: 'hosts',
             render: (hosts: string[]) => (
               <Flex vertical>
@@ -195,27 +193,27 @@ export function ClustersPage() {
             ),
           },
           {
-            title: 'Status',
+            title: t('Status'),
             key: 'status',
             render: (_, c) =>
               !c.enabled ? (
-                <Tag>paused</Tag>
+                <Tag>{t('paused')}</Tag>
               ) : c.status === 'ok' ? (
-                <Tag color="success">collecting</Tag>
+                <Tag color="success">{t('collecting')}</Tag>
               ) : (
                 <CollectionTag status={c.status} message={c.status_message} />
               ),
           },
-          { title: 'Version', dataIndex: 'version' },
+          { title: t('Version'), dataIndex: 'version' },
           {
-            title: 'Account',
+            title: t('Account'),
             key: 'account',
             render: (_, c) => (
               <Flex gap={6} align="center" wrap>
-                {c.username ?? (c.auth_type === 'api_key' ? 'API key' : '–')}
+                {c.username ?? (c.auth_type === 'api_key' ? t('API key') : '–')}
                 {c.has_sample_account && (
-                  <Tooltip title="An account that may read documents is saved for the sample document viewer">
-                    <Tag>+ sample reader</Tag>
+                  <Tooltip title={t('An account that may read documents is saved for the sample document viewer')}>
+                    <Tag>{t('+ sample reader')}</Tag>
                   </Tooltip>
                 )}
               </Flex>
@@ -226,21 +224,21 @@ export function ClustersPage() {
             dataIndex: 'tls_mode',
             render: (mode: string) => <Tag color={mode === 'insecure' ? 'error' : undefined}>{mode}</Tag>,
           },
-          { title: 'Last collected', dataIndex: 'last_seen_at', render: (v: string) => ago(v) },
+          { title: t('Last collected'), dataIndex: 'last_seen_at', render: (v: string) => ago(v) },
           {
             title: '',
             key: 'actions',
             render: (_, c) => (
               <Space>
-                <Button size="small" onClick={() => setEditing(c)}>Edit</Button>
+                <Button size="small" onClick={() => setEditing(c)}>{t('Edit')}</Button>
                 <Popconfirm
-                  title={`Remove ${c.name}?`}
-                  description="This deletes everything collected about it (the cluster itself is not touched)."
-                  okText="Remove"
+                  title={t('Remove {name}?', { name: c.name })}
+                  description={t('This deletes everything collected about it (the cluster itself is not touched).')}
+                  okText={t('Remove')}
                   okButtonProps={{ danger: true }}
                   onConfirm={() => remove.mutate(c.id)}
                 >
-                  <Button size="small" danger>Remove</Button>
+                  <Button size="small" danger>{t('Remove')}</Button>
                 </Popconfirm>
               </Space>
             ),
@@ -252,7 +250,7 @@ export function ClustersPage() {
         onClose={() => setEditing(null)}
         size="large"
         destroyOnHidden
-        title={editing === 'new' ? 'Add a cluster' : editing ? `Edit ${editing.name}` : ''}
+        title={editing === 'new' ? t('Add a cluster') : editing ? t('Edit {name}', { name: editing.name }) : ''}
       >
         {editing !== null && environments.data && (
           <ClusterForm cluster={editing === 'new' ? null : editing} environments={environments.data} onDone={() => setEditing(null)} />

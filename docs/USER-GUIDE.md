@@ -17,6 +17,19 @@ A developer belongs to the projects whose AD groups they are in.
 
 The banner at the top shows the environment (for example **Production**): each environment has its own portal.
 
+## Language and theme
+
+The portal speaks **Hebrew** (right to left) and **English**, in a **light** or **dark** theme. The first time,
+it follows your browser's language and your computer's light or dark setting. Change either in your menu (your
+name, top corner: **Language**, **Theme**), or on the sign-in page; the choice is kept in your account, so it
+follows you to other computers. **As in the browser** / **As on the computer** go back to following them.
+
+Everything is translated, including what the server writes: advisor findings and their fixes, the change
+timeline, who did what, the onboarding guide, and error messages. Elasticsearch terms (index, shard, mapping,
+data stream, ILM, API key...) stay in English inside Hebrew sentences, and names, code and Dev Tools requests
+always read left to right. Changes recorded before version 1.1 stay in English; everything after is in your
+language. Downloaded scripts (Dev Tools, bash) keep English comments: terminals do not lay out Hebrew.
+
 ## Fleet
 
 Every cluster: health, version and license, nodes, disk and heap of the fullest node, shards, and how much it
@@ -119,5 +132,5 @@ Each report downloads as CSV.
 - **Environments**: the environments clusters belong to.
 - **Telemetry store**: the cluster that keeps the history behind the charts and the audit-log results.
 - **Audit logs**: where each environment's audit data stream is (Test, then Connect).
-- **Notifications**: a webhook and/or email for new findings.
+- **Notifications**: a webhook and/or email for new findings, in the language you choose for them.
 - **Users**: local accounts; **Directory (AD)**: sign-in with Active Directory and which groups give which role.

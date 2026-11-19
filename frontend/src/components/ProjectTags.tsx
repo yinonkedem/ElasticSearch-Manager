@@ -1,6 +1,7 @@
 import { LockOutlined } from '@ant-design/icons'
 import { Tag, Tooltip, Typography } from 'antd'
 import { Link } from 'react-router'
+import { t } from '../i18n'
 
 const CRITICALITY: Record<string, string> = {
   low: 'Low: an outage can wait for working hours',
@@ -19,7 +20,7 @@ const CLASSIFICATION: Record<string, string> = {
 export function CriticalityTag({ value }: { value: string }) {
   return (
     <Tooltip title={CRITICALITY[value]}>
-      <Tag>criticality: {value}</Tag>
+      <Tag>{t('criticality: {value}', { value })}</Tag>
     </Tooltip>
   )
 }
@@ -52,7 +53,7 @@ export function OwnerTag({
   detail?: string | null
   link?: boolean
 }) {
-  if (!projectId || !project) return <Typography.Text type="secondary">no owner</Typography.Text>
+  if (!projectId || !project) return <Typography.Text type="secondary">{t('no owner')}</Typography.Text>
   const label = <Tag color="blue">{project}</Tag>
   return (
     <Tooltip title={detail ?? (source ? SOURCE[source] : undefined)}>

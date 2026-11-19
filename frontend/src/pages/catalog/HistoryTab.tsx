@@ -16,6 +16,7 @@ import { MappingJson } from '../../components/MappingJson'
 import { SeverityTag } from '../../components/StatusTags'
 import { SERIES, INK } from '../../theme/viz'
 import { ago, dateTime } from '../../utils/format'
+import { t } from '../../i18n'
 
 export function useFamilyHistory(familyId: number) {
   return useQuery({
@@ -36,9 +37,9 @@ function Compare({ pair, onClose }: { pair: [MappingVersion, MappingVersion] | n
   })
   return (
     <Modal open={pair !== null} onCancel={onClose} footer={null} width={760}
-      title={older && newer ? `Version ${older.number} → version ${newer.number}` : ''}>
+      title={older && newer ? t('Version {older} → version {newer}', { older: older.number, newer: newer.number }) : ''}>
       {diff.isError && <Alert type="error" showIcon title={diff.error.message} />}
-      {diff.isPending ? <Skeleton active /> : <MappingDiffView change={diff.data?.change} empty="The two versions have the same fields." />}
+      {diff.isPending ? <Skeleton active /> : <MappingDiffView change={diff.data?.change} empty={t('The two versions have the same fields.')} />}
     </Modal>
   )
 }
@@ -56,24 +57,24 @@ function VersionCard({
 }) {
   const inUse = version.indices > 0
   return (
-    <Card size="small" style={{ borderLeft: `4px solid ${inUse ? SERIES[0] : INK.baseline}` }}>
+    <Card size="small" style={{ borderInlineStart: `4px solid ${inUse ? SERIES[0] : INK.baseline}` }}>
       <Flex vertical gap={6}>
         <Flex gap={8} align="center" wrap>
-          <Typography.Text strong>Version {version.number}</Typography.Text>
+          <Typography.Text strong>{t('Version {number}', { number: version.number })}</Typography.Text>
           {inUse ? (
-            <Tag color="blue">
-              used by {version.indices} {version.indices === 1 ? 'index' : 'indices'}
+            <Tag color="blue">{version.indices === 1 ? t('used by 1 index') : t('used by {count} indices', { count: version.indices })}
             </Tag>
           ) : (
-            <Tooltip title={`Last seen ${dateTime(version.last_seen_at)}`}>
-              <Tag>no longer used</Tag>
+            <Tooltip title={t('Last seen {last_seen_at}', { last_seen_at: dateTime(version.last_seen_at) })}>
+              <Tag>{t('no longer used')}</Tag>
             </Tooltip>
           )}
-          <Typography.Text type="secondary">{version.field_count ?? '–'} fields</Typography.Text>
+          <Typography.Text type="secondary">{t('{count} fields', { count: String(version.field_count ?? '–') })}</Typography.Text>
         </Flex>
         <Typography.Text type="secondary">
-          First seen {dateTime(version.first_seen_at)} in {version.first_index}
-          {version.first_index_created_at ? ` (created ${dateTime(version.first_index_created_at)})` : ''}
+          {version.first_index_created_at
+            ? t('First seen {when} in {index} (created {created})', { when: dateTime(version.first_seen_at), index: version.first_index, created: dateTime(version.first_index_created_at) })
+            : t('First seen {when} in {index}', { when: dateTime(version.first_seen_at), index: version.first_index })}
         </Typography.Text>
         {version.summary && <Typography.Text>{version.summary}</Typography.Text>}
         {version.change && (
@@ -83,23 +84,21 @@ function VersionCard({
             items={[
               {
                 key: 'diff',
-                label: `What changed from version ${version.number - 1}`,
+                label: t('What changed from version {value}', { value: version.number - 1 }),
                 children: <MappingDiffView change={version.change as never} />,
               },
             ]}
           />
         )}
         <Flex gap={8} wrap>
-          <Button size="small" onClick={onShow}>
-            View mapping
-          </Button>
+          <Button size="small" onClick={onShow}>{t('View mapping')}</Button>
           {others.length > 0 && (
             <Select<string>
               size="small"
-              placeholder="Compare with…"
+              placeholder={t('Compare with…')}
               style={{ width: 170 }}
               value={null}
-              options={others.map((o) => ({ value: o.hash, label: `version ${o.number}` }))}
+              options={others.map((o) => ({ value: o.hash, label: t('version {number}', { number: o.number }) }))}
               onChange={(hash) => {
                 const other = others.find((o) => o.hash === hash)
                 if (other) onCompare(other)
@@ -130,12 +129,9 @@ export function HistoryTab({ family }: { family: FamilyDetail }) {
 
   return (
     <Flex vertical gap={16}>
-      <Typography.Text type="secondary">
-        Every distinct mapping the indices of this pattern have had since ES Manager started watching, with what changed
-        from one version to the next. Versions stay listed after their indices are deleted.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('Every distinct mapping the indices of this pattern have had since ES Manager started watching, with what changed from one version to the next. Versions stay listed after their indices are deleted.')}</Typography.Text>
       {versions.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No mapping recorded yet: it appears after the next collection." />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No mapping recorded yet: it appears after the next collection.')} />
       ) : (
         versions.map((v) => (
           <VersionCard
@@ -147,24 +143,22 @@ export function HistoryTab({ family }: { family: FamilyDetail }) {
           />
         ))
       )}
-      <Typography.Title level={5} style={{ margin: '8px 0 0' }}>
-        Changes to these indices and their template
-      </Typography.Title>
+      <Typography.Title level={5} style={{ margin: '8px 0 0' }}>{t('Changes to these indices and their template')}</Typography.Title>
       <Table<ChangeEvent>
         rowKey="id"
         size="small"
         dataSource={events}
         pagination={{ pageSize: 20, hideOnSinglePage: true }}
-        locale={{ emptyText: 'No changes recorded yet.' }}
+        locale={{ emptyText: t('No changes recorded yet.') }}
         expandable={{
           rowExpandable: (row) => Object.keys(row.details ?? {}).length > 0,
           expandedRowRender: (row) => <EventDetails event={row} />,
         }}
         columns={[
-          { title: 'When', dataIndex: 'ts', width: 110, render: (ts: string) => <Tooltip title={dateTime(ts)}>{ago(ts)}</Tooltip> },
-          { title: 'Severity', dataIndex: 'severity', width: 110, render: (s: string) => <SeverityTag severity={s} /> },
+          { title: t('When'), dataIndex: 'ts', width: 110, render: (ts: string) => <Tooltip title={dateTime(ts)}>{ago(ts)}</Tooltip> },
+          { title: t('Severity'), dataIndex: 'severity', width: 110, render: (s: string) => <SeverityTag severity={s} /> },
           {
-            title: 'Change',
+            title: t('Change'),
             key: 'change',
             render: (_, row) => (
               <Flex vertical gap={2}>
@@ -177,7 +171,7 @@ export function HistoryTab({ family }: { family: FamilyDetail }) {
           },
         ]}
       />
-      <MappingJson hash={shown?.hash ?? null} title={shown ? `Mapping version ${shown.number}` : ''} onClose={() => setShown(null)} />
+      <MappingJson hash={shown?.hash ?? null} title={shown ? t('Mapping version {number}', { number: shown.number }) : ''} onClose={() => setShown(null)} />
       <Compare pair={pair} onClose={() => setPair(null)} />
     </Flex>
   )

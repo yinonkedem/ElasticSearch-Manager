@@ -31,6 +31,7 @@ from esm.config import Settings
 from esm.crypto import SecretBox
 from esm.db.models import AuditPrincipal, AuditSource, Cluster, EsIndex
 from esm.es.client import ESClient, ESError
+from esm.i18n import t
 from esm.telemetry.config import SETTING as TELEMETRY_SETTING
 from esm.telemetry.config import load_setting, store_config
 from esm.telemetry.store import TelemetryStore
@@ -444,7 +445,9 @@ class AuditReader:
         box = secret_box(self._settings)
         config = store_config(telemetry, box) if telemetry else None
         if config is None:
-            await self._status_all(sources, "error", "Set up the telemetry store first (Admin → Telemetry).")
+            await self._status_all(
+                sources, "error", t("Set up the telemetry store first (Admin → Telemetry).")
+            )
             return {}
         store = TelemetryStore(config, ca_bundle=self._settings.ca_bundle)
         results: dict[int, dict[str, Any]] = {}
@@ -461,7 +464,9 @@ class AuditReader:
                     await self._status(source.id, "error", str(exc)[:1000])
                     results[source.id] = {"ok": False, "error": str(exc)}
         except (ESError, OSError) as exc:
-            await self._status_all(sources, "error", f"The telemetry store is not available: {exc}"[:1000])
+            await self._status_all(
+                sources, "error", t("The telemetry store is not available: {error}", error=str(exc))[:1000]
+            )
         finally:
             await store.aclose()
         return results

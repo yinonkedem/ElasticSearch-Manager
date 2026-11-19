@@ -32,6 +32,9 @@ class AdvisorFinding(Base):
     evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     fix: Mapped[str | None] = mapped_column(Text)
     fix_note: Mapped[str | None] = mapped_column(Text)
+    # title, detail, fix and fix_note as messages, rendered in the reader's language (the columns above hold
+    # the English, for notifications and findings from before 1.1).
+    texts: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(16), default="open", server_default="open", index=True)
     first_seen_at: Mapped[datetime] = created_at_column()
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

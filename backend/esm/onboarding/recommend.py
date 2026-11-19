@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from esm.i18n import N_, t
 from esm.onboarding.form import Dataset, FieldSpec
 from esm.onboarding.sizing import Sizing, size
 
@@ -30,9 +31,9 @@ STRINGS_AS_KEYWORD = {
     }
 }
 DYNAMIC_NOTES = {
-    "strict": "dynamic strict: a document with a field the mapping lacks is rejected (fixed schema).",
-    "true": "dynamic true: new fields are added as they come (text as keyword), up to the field limit.",
-    "false": "dynamic false: unknown fields are kept but not searchable, so the mapping cannot grow.",
+    "strict": N_("dynamic strict: a document with a field the mapping lacks is rejected (fixed schema)."),
+    "true": N_("dynamic true: new fields are added as they come (text as keyword), up to the field limit."),
+    "false": N_("dynamic false: unknown fields are kept but not searchable, so the mapping cannot grow."),
 }
 
 
@@ -210,20 +211,20 @@ def _index_mode(dataset: Dataset, facts: ClusterFacts, notes: list[str]) -> str:
         return "standard"
     if dataset.use_case in ("logs", "events", "traces"):
         if facts.version >= (8, 17, 0):
-            notes.append("logsdb: log data sorted and compressed for much less disk, and faster queries.")
+            notes.append(t("logsdb: log data sorted and compressed for much less disk, and faster queries."))
             return "logsdb"
-        notes.append("Standard mode: logsdb needs Elasticsearch 8.17 or newer on this cluster.")
+        notes.append(t("Standard mode: logsdb needs Elasticsearch 8.17 or newer on this cluster."))
         return "standard"
     if dataset.use_case == "metrics":
         if not any(f.dimension for f in dataset.fields):
             notes.append(
-                "Standard mode: a time series data stream needs dimension fields (which name a series)."
+                t("Standard mode: a time series data stream needs dimension fields (which name a series).")
             )
         elif facts.version < (8, 7, 0):
-            notes.append("Standard mode: time series data streams need Elasticsearch 8.7 or newer.")
+            notes.append(t("Standard mode: time series data streams need Elasticsearch 8.7 or newer."))
         else:
             notes.append(
-                "time_series (TSDS): metrics stored by series, much smaller, ready for downsampling."
+                t("time_series (TSDS): metrics stored by series, much smaller, ready for downsampling.")
             )
             return "time_series"
     return "standard"
@@ -234,26 +235,26 @@ def _valid_mode(mode: str, dataset: Dataset, facts: ClusterFacts, notes: list[st
     if mode == "standard":
         return mode
     if not dataset.time_based:
-        notes.append(f"{mode} is for time series data: kept standard.")
+        notes.append(t("{mode} is for time series data: kept standard.", mode=mode))
         return "standard"
     if mode == "logsdb" and facts.version < (8, 17, 0):
-        notes.append("logsdb needs Elasticsearch 8.17 or newer: kept standard.")
+        notes.append(t("logsdb needs Elasticsearch 8.17 or newer: kept standard."))
         return "standard"
     if mode == "time_series" and (facts.version < (8, 7, 0) or not any(f.dimension for f in dataset.fields)):
-        notes.append("time_series needs Elasticsearch 8.7 or newer and dimension fields: kept standard.")
+        notes.append(t("time_series needs Elasticsearch 8.7 or newer and dimension fields: kept standard."))
         return "standard"
     return mode
 
 
 def _structure_note(dataset: Dataset) -> str:
     if dataset.updates:
-        return (
+        return t(
             "An index behind an alias: documents are changed or deleted by id, which data streams do not "
             "allow. Applications use the alias, so the index can later be reindexed (…-v2) unnoticed."
         )
     if not dataset.time_based:
-        return "An index behind an alias: the data is not a time series, so it does not roll over."
-    return "A data stream: append-only time series that rolls over to new backing indices by itself."
+        return t("An index behind an alias: the data is not a time series, so it does not roll over.")
+    return t("A data stream: append-only time series that rolls over to new backing indices by itself.")
 
 
 def _lifecycle(
@@ -282,7 +283,12 @@ def _lifecycle(
             "min_age": f"{hot_days}d",
             "actions": {"set_priority": {"priority": 50}, "forcemerge": {"max_num_segments": 1}},
         }
-        notes.append(f"Moves to the warm tier {hot_days} days after rollover (the cluster has warm nodes).")
+        notes.append(
+            t(
+                "Moves to the warm tier {hot_days} days after rollover (the cluster has warm nodes).",
+                hot_days=hot_days,
+            ),
+        )
     return {"phases": phases, "_meta": meta}
 
 
@@ -305,13 +311,18 @@ def recommend(
         mode = _index_mode(dataset, facts, notes)
     if mode in ("logsdb", "time_series") and not facts.synthetic_source:
         notes.append(
-            f"Without an Enterprise license, {mode} keeps a stored _source: still smaller than standard, "
-            "but the biggest saving (synthetic _source) needs Enterprise."
+            t(
+                "Without an Enterprise license, {mode} keeps a stored _source: still smaller than standard, "
+                "but the biggest saving (synthetic _source) needs Enterprise.",
+                mode=mode,
+            )
         )
     if mode == "time_series":
         notes.append(
-            "A time series data stream accepts documents from about the last 2 hours "
-            "(index.look_back_time): older data, such as a backfill, needs a separate load."
+            t(
+                "A time series data stream accepts documents from about the last 2 hours "
+                "(index.look_back_time): older data, such as a backfill, needs a separate load."
+            )
         )
     notes.append(_structure_note(dataset))
 
@@ -320,9 +331,11 @@ def recommend(
     else:
         replicas = 0 if facts.hot_nodes < 2 else 1
         notes.append(
-            "No replica: the cluster has a single data node, where a replica could never be placed."
+            t("No replica: the cluster has a single data node, where a replica could never be placed.")
             if facts.hot_nodes < 2
-            else "One replica: a copy on another node, so losing a node loses neither data nor availability."
+            else t(
+                "One replica: a copy on another node, so losing a node loses neither data nor availability.",
+            )
         )
     sizing = size(dataset, mode, replicas, facts.hot_nodes, facts.synthetic_source, over.primaries)
     meta = {"managed_by": "esm", "project": project, "request_id": request_number}
@@ -337,7 +350,7 @@ def recommend(
         settings["index.routing_path"] = sorted(f.path for f in dataset.fields if f.dimension)
     if (dataset.peak_docs_per_second or 0) >= 5000 or dataset.latency == "batch":
         settings["index.refresh_interval"] = "30s"
-        notes.append("Refresh every 30 s: heavy writes are faster when new data shows a little later.")
+        notes.append(t("Refresh every 30 s: heavy writes are faster when new data shows a little later."))
     if mode == "standard" and dataset.time_based and dataset.retention_days > 7:
         settings["index.codec"] = "best_compression"
     if len(dataset.fields) > 800:
@@ -355,8 +368,12 @@ def recommend(
         }
         settings["index.default_pipeline"] = pipeline_name
         notes.append(
-            f"A pipeline copies {dataset.timestamp_field} into @timestamp ({', '.join(formats)}): "
-            "data streams need @timestamp."
+            t(
+                "A pipeline copies {timestamp_field} into @timestamp ({formats}): data streams need "
+                "@timestamp.",
+                timestamp_field=dataset.timestamp_field,
+                formats=", ".join(formats),
+            )
         )
 
     lifecycle_policy = lifecycle = None
@@ -366,7 +383,7 @@ def recommend(
         lifecycle = _lifecycle(dataset, sizing, over.hot_days or dataset.hot_days or 0, facts, meta, notes)
 
     dynamic = over.dynamic or DYNAMIC[dataset.schema_stability]
-    notes.append(DYNAMIC_NOTES[dynamic])
+    notes.append(t(DYNAMIC_NOTES[dynamic]))
     return DatasetSetup(
         dataset=dataset.name,
         kind="data_stream" if dataset.time_based else "index",
@@ -408,8 +425,20 @@ def capacity_fit(facts: ClusterFacts, setups: list[DatasetSetup]) -> Fit:
         shards / facts.shard_headroom if facts.shard_headroom else 2.0,
     )
     if disk > facts.free_disk_gb:
-        reasons.append(f"needs {disk} GB of disk; {facts.free_disk_gb} GB free below the 85% watermark")
+        reasons.append(
+            t(
+                "needs {disk} GB of disk; {free_disk_gb} GB free below the 85% watermark",
+                disk=disk,
+                free_disk_gb=facts.free_disk_gb,
+            ),
+        )
     if shards > facts.shard_headroom:
-        reasons.append(f"needs {shards} shards; room for {facts.shard_headroom}")
+        reasons.append(
+            t(
+                "needs {shards} shards; room for {shard_headroom}",
+                shards=shards,
+                shard_headroom=facts.shard_headroom,
+            ),
+        )
     level = "good" if ratio < 0.5 else "tight" if ratio <= 1 else "full"
     return Fit(facts.id, facts.name, level, disk, facts.free_disk_gb, shards, facts.shard_headroom, reasons)

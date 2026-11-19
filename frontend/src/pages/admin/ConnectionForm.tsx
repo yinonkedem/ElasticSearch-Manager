@@ -3,6 +3,7 @@ import { Alert, Button, Descriptions, Flex, Form, Input, Radio, Select, Tag, Typ
 
 import type { ConnectionCheck } from '../../api/client'
 import { INK, STATUS } from '../../theme/viz'
+import { t } from '../../i18n'
 
 export interface ConnectionValues {
   hosts: string[]
@@ -18,48 +19,48 @@ export interface ConnectionValues {
 export function ConnectionFields({ storedSecret, storedCa }: { storedSecret: boolean; storedCa: boolean }) {
   const form = Form.useFormInstance()
   const authType = Form.useWatch('auth_type', form) as ConnectionValues['auth_type'] | undefined
-  const keep = storedSecret ? 'Leave empty to keep the stored one' : undefined
+  const keep = storedSecret ? t('Leave empty to keep the stored one') : undefined
   return (
     <>
       <Form.Item
-        label="Node URLs"
+        label={t('Node URLs')}
         name="hosts"
-        rules={[{ required: true, message: 'Add at least one node URL' }]}
-        extra="List two or more nodes of the cluster: if one is down, ES Manager uses the next. Press Enter after each."
+        rules={[{ required: true, message: t('Add at least one node URL') }]}
+        extra={t('List two or more nodes of the cluster: if one is down, ES Manager uses the next. Press Enter after each.')}
       >
-        <Select mode="tags" open={false} tokenSeparators={[',', ' ']} placeholder="https://es-node-01.example.local:9200" />
+        <Select mode="tags" open={false} tokenSeparators={[',', ' ']} placeholder={t('https://es-node-01.example.local:9200')} />
       </Form.Item>
-      <Form.Item label="Authentication" name="auth_type">
+      <Form.Item label={t('Authentication')} name="auth_type">
         <Radio.Group
           options={[
-            { value: 'basic', label: 'User and password' },
-            { value: 'api_key', label: 'API key' },
-            { value: 'none', label: 'None (security disabled)' },
+            { value: 'basic', label: t('User and password') },
+            { value: 'api_key', label: t('API key') },
+            { value: 'none', label: t('None (security disabled)') },
           ]}
         />
       </Form.Item>
       {authType === 'basic' && (
         <Flex gap={12}>
-          <Form.Item label="User" name="username" style={{ flex: 1 }} rules={[{ required: true, message: 'Enter the user' }]}>
-            <Input autoComplete="off" placeholder="esm-monitor" />
+          <Form.Item label={t('User')} name="username" style={{ flex: 1 }} rules={[{ required: true, message: t('Enter the user') }]}>
+            <Input autoComplete="off" placeholder={t('esm-monitor')} />
           </Form.Item>
-          <Form.Item label="Password" name="password" style={{ flex: 1 }} rules={[{ required: !storedSecret, message: 'Enter the password' }]}>
+          <Form.Item label={t('Password')} name="password" style={{ flex: 1 }} rules={[{ required: !storedSecret, message: t('Enter the password') }]}>
             <Input.Password autoComplete="new-password" placeholder={keep} />
           </Form.Item>
         </Flex>
       )}
       {authType === 'api_key' && (
-        <Form.Item label="API key (encoded value)" name="api_key" rules={[{ required: !storedSecret, message: 'Paste the encoded API key' }]}>
-          <Input.Password autoComplete="new-password" placeholder={keep ?? 'The "encoded" value returned by Elasticsearch'} />
+        <Form.Item label={t('API key (encoded value)')} name="api_key" rules={[{ required: !storedSecret, message: t('Paste the encoded API key') }]}>
+          <Input.Password autoComplete="new-password" placeholder={keep ?? t('The "encoded" value returned by Elasticsearch')} />
         </Form.Item>
       )}
       <Form.Item
-        label="CA certificate (PEM)"
-        extra={storedCa ? 'A CA certificate is stored. Paste or upload a new one to replace it.' : 'The certificate of the CA that signed the cluster\'s HTTPS certificates.'}
+        label={t('CA certificate (PEM)')}
+        extra={storedCa ? t('A CA certificate is stored. Paste or upload a new one to replace it.') : t("The certificate of the CA that signed the cluster's HTTPS certificates.")}
       >
         <Flex vertical gap={6}>
           <Form.Item name="ca_pem" noStyle>
-            <Input.TextArea rows={3} placeholder="-----BEGIN CERTIFICATE-----" style={{ fontFamily: 'monospace', fontSize: 12 }} />
+            <Input.TextArea rows={3} placeholder={t('-----BEGIN CERTIFICATE-----')} style={{ fontFamily: 'monospace', fontSize: 12 }} />
           </Form.Item>
           <Upload
             accept=".pem,.crt,.cer"
@@ -69,19 +70,17 @@ export function ConnectionFields({ storedSecret, storedCa }: { storedSecret: boo
               return false
             }}
           >
-            <Button size="small" icon={<UploadOutlined />}>
-              Load from file
-            </Button>
+            <Button size="small" icon={<UploadOutlined />}>{t('Load from file')}</Button>
           </Upload>
         </Flex>
       </Form.Item>
-      <Form.Item label="Certificate checking" name="tls_mode">
+      <Form.Item label={t('Certificate checking')} name="tls_mode">
         <Radio.Group>
           <Flex vertical gap={4}>
-            <Radio value="strict">Strict (recommended)</Radio>
-            <Radio value="relaxed">Relaxed: for older internal CAs (the chain and host name are still checked)</Radio>
+            <Radio value="strict">{t('Strict (recommended)')}</Radio>
+            <Radio value="relaxed">{t('Relaxed: for older internal CAs (the chain and host name are still checked)')}</Radio>
             <Radio value="insecure">
-              <Typography.Text type="danger">Off: no checking at all (testing only)</Typography.Text>
+              <Typography.Text type="danger">{t('Off: no checking at all (testing only)')}</Typography.Text>
             </Radio>
           </Flex>
         </Radio.Group>
@@ -93,7 +92,7 @@ export function ConnectionFields({ storedSecret, storedCa }: { storedSecret: boo
 export function TestResult({ result }: { result: ConnectionCheck | null }) {
   if (!result) return null
   if (!result.ok) {
-    return <Alert type="error" showIcon title="Connection failed" description={result.error} />
+    return <Alert type="error" showIcon title={t('Connection failed')} description={result.error} />
   }
   const caps = Object.entries(result.capabilities ?? {})
   return (
@@ -101,8 +100,8 @@ export function TestResult({ result }: { result: ConnectionCheck | null }) {
       <Alert
         type="success"
         showIcon
-        title={`Connected to "${result.cluster?.name}" (Elasticsearch ${result.cluster?.version})`}
-        description={`Answered by ${result.host}`}
+        title={t('Connected to "{name}" (Elasticsearch {version})', { name: result.cluster?.name, version: result.cluster?.version })}
+        description={t('Answered by {host}', { host: result.host })}
       />
       {result.warnings.map((w) => (
         <Alert key={w} type="warning" showIcon title={w} />
@@ -114,34 +113,34 @@ export function TestResult({ result }: { result: ConnectionCheck | null }) {
         items={[
           {
             key: 'user',
-            label: 'Account',
+            label: t('Account'),
             children: result.user ? (
               <span>
-                {result.user.username} <Typography.Text type="secondary">roles: {result.user.roles?.join(', ')}</Typography.Text>
+                {result.user.username} <Typography.Text type="secondary">{t('roles: {value}', { value: result.user.roles?.join(', ') })}</Typography.Text>
               </span>
             ) : (
               'unknown'
             ),
           },
-          { key: 'license', label: 'License', children: result.license?.type ?? 'unknown' },
+          { key: 'license', label: t('License'), children: result.license?.type ?? 'unknown' },
           {
             key: 'features',
-            label: 'Features this account allows',
+            label: t('Features this account allows'),
             children: (
               <Flex vertical gap={2}>
                 {caps.map(([key, cap]) => (
                   <span key={key}>
                     {cap.ok ? (
-                      <CheckCircleFilled style={{ color: STATUS.good, marginRight: 6 }} aria-label="allowed" />
+                      <CheckCircleFilled style={{ color: STATUS.good, marginInlineEnd: 6 }} aria-label={t('allowed')} />
                     ) : cap.optional ? (
-                      <MinusCircleOutlined style={{ color: INK.muted, marginRight: 6 }} aria-label="optional, not granted" />
+                      <MinusCircleOutlined style={{ color: INK.muted, marginInlineEnd: 6 }} aria-label={t('optional, not granted')} />
                     ) : (
-                      <CloseCircleFilled style={{ color: STATUS.critical, marginRight: 6 }} aria-label="not allowed" />
+                      <CloseCircleFilled style={{ color: STATUS.critical, marginInlineEnd: 6 }} aria-label={t('not allowed')} />
                     )}
                     {cap.label}
                     {!cap.ok && (
-                      <Tag style={{ marginLeft: 6 }}>
-                        {cap.optional ? 'optional: ' : ''}needs {cap.needs}
+                      <Tag style={{ marginInlineStart: 6 }}>
+                        {cap.optional ? t('optional: needs {needs}', { needs: cap.needs }) : t('needs {needs}', { needs: cap.needs })}
                       </Tag>
                     )}
                   </span>

@@ -6,6 +6,7 @@ import { type ReactNode, useState } from 'react'
 import { api, type EsObjectInfo, unwrap } from '../../api/client'
 import { STATUS } from '../../theme/viz'
 import { ago, dateTime } from '../../utils/format'
+import { t } from '../../i18n'
 
 function useObjects(clusterId: number, kind: string, includeBuiltin = false) {
   return useQuery({
@@ -34,7 +35,7 @@ function DefinitionDrawer({ clusterId, object, onClose }: { clusterId: number; o
   return (
     <Drawer open={object !== null} onClose={onClose} size="large" title={object ? `${object.label}: ${object.name}` : ''}>
       <pre style={{ fontSize: 12, whiteSpace: 'pre-wrap', margin: 0 }}>
-        {detail.data ? JSON.stringify((detail.data as Record<string, unknown>).body, null, 2) : 'Loading…'}
+        {detail.data ? JSON.stringify((detail.data as Record<string, unknown>).body, null, 2) : t('Loading…')}
       </pre>
     </Drawer>
   )
@@ -58,7 +59,7 @@ function ObjectTable({
     <Flex vertical gap={10}>
       <Flex gap={6} align="center">
         <Switch size="small" checked={builtin} onChange={setBuiltin} />
-        <Typography.Text type="secondary">Include Elastic's built-in definitions</Typography.Text>
+        <Typography.Text type="secondary">{t("Include Elastic's built-in definitions")}</Typography.Text>
       </Flex>
       <Table<EsObjectInfo>
         rowKey="name"
@@ -70,18 +71,18 @@ function ObjectTable({
         onRow={(o) => ({ onClick: () => setOpen(o), style: { cursor: 'pointer' } })}
         columns={[
           {
-            title: 'Name',
+            title: t('Name'),
             key: 'name',
             render: (_, o) => (
               <Flex gap={6} align="center" wrap>
                 <Typography.Text>{o.name}</Typography.Text>
-                {o.builtin && <Tag>built-in</Tag>}
-                {o.managed_by_esm && <Tag color="blue">ES Manager</Tag>}
+                {o.builtin && <Tag>{t('built-in')}</Tag>}
+                {o.managed_by_esm && <Tag color="blue">{t('ES Manager')}</Tag>}
               </Flex>
             ),
           },
           ...columns.map((c) => ({ title: c.title, key: c.title, render: (_: unknown, o: EsObjectInfo) => c.render(o) })),
-          { title: 'Known since', key: 'since', render: (_, o) => <Tooltip title={dateTime(o.first_seen_at)}>{ago(o.first_seen_at)}</Tooltip> },
+          { title: t('Known since'), key: 'since', render: (_, o) => <Tooltip title={dateTime(o.first_seen_at)}>{ago(o.first_seen_at)}</Tooltip> },
         ]}
       />
       <DefinitionDrawer clusterId={clusterId} object={open} onClose={() => setOpen(null)} />
@@ -99,21 +100,21 @@ export function TemplatesTab({ clusterId }: { clusterId: number }) {
         value={kind}
         onChange={(v) => setKind(String(v))}
         options={[
-          { label: 'Index templates', value: 'index_template' },
-          { label: 'Component templates', value: 'component_template' },
-          { label: 'Legacy templates', value: 'legacy_template' },
+          { label: t('Index templates'), value: 'index_template' },
+          { label: t('Component templates'), value: 'component_template' },
+          { label: t('Legacy templates'), value: 'legacy_template' },
         ]}
       />
       {kind === 'index_template' && (
         <ObjectTable
           clusterId={clusterId}
           kind={kind}
-          empty="No custom index templates"
+          empty={t('No custom index templates')}
           columns={[
-            { title: 'Patterns', render: (o) => list(o.summary.patterns) },
-            { title: 'Priority', render: (o) => list(o.summary.priority) },
-            { title: 'Data stream', render: (o) => (o.summary.data_stream ? 'yes' : 'no') },
-            { title: 'Composed of', render: (o) => list(o.summary.composed_of) },
+            { title: t('Patterns'), render: (o) => list(o.summary.patterns) },
+            { title: t('Priority'), render: (o) => list(o.summary.priority) },
+            { title: t('Data stream'), render: (o) => (o.summary.data_stream ? t('yes') : t('no')) },
+            { title: t('Composed of'), render: (o) => list(o.summary.composed_of) },
           ]}
         />
       )}
@@ -121,10 +122,10 @@ export function TemplatesTab({ clusterId }: { clusterId: number }) {
         <ObjectTable
           clusterId={clusterId}
           kind={kind}
-          empty="No custom component templates"
+          empty={t('No custom component templates')}
           columns={[
             {
-              title: 'Contains',
+              title: t('Contains'),
               render: (o) =>
                 [o.summary.has_settings ? 'settings' : null, o.summary.has_mappings ? 'mappings' : null].filter(Boolean).join(' + ') || '–',
             },
@@ -135,10 +136,10 @@ export function TemplatesTab({ clusterId }: { clusterId: number }) {
         <ObjectTable
           clusterId={clusterId}
           kind={kind}
-          empty="No legacy templates (good: they are deprecated)"
+          empty={t('No legacy templates (good: they are deprecated)')}
           columns={[
-            { title: 'Patterns', render: (o) => list(o.summary.patterns) },
-            { title: 'Order', render: (o) => list(o.summary.order) },
+            { title: t('Patterns'), render: (o) => list(o.summary.patterns) },
+            { title: t('Order'), render: (o) => list(o.summary.order) },
           ]}
         />
       )}
@@ -151,16 +152,16 @@ export function LifecycleTab({ clusterId }: { clusterId: number }) {
     <ObjectTable
       clusterId={clusterId}
       kind="ilm_policy"
-      empty="No custom lifecycle policies"
+      empty={t('No custom lifecycle policies')}
       columns={[
-        { title: 'Phases', render: (o) => <Flex gap={2}>{(o.summary.phases as string[] | undefined)?.map((p) => <Tag key={p}>{p}</Tag>)}</Flex> },
-        { title: 'Deletes data after', render: (o) => list(o.summary.delete_after ?? 'never') },
+        { title: t('Phases'), render: (o) => <Flex gap={2}>{(o.summary.phases as string[] | undefined)?.map((p) => <Tag key={p}>{p}</Tag>)}</Flex> },
+        { title: t('Deletes data after'), render: (o) => list(o.summary.delete_after ?? t('never')) },
         {
-          title: 'Used by',
+          title: t('Used by'),
           render: (o) => {
             const used = (o.info.in_use ?? {}) as Record<string, number>
             const indices = used.indices ?? 0
-            return indices ? `${indices} indices` : <Typography.Text type="secondary">unused</Typography.Text>
+            return indices ? t('{count} indices', { count: indices }) : <Typography.Text type="secondary">{t('unused')}</Typography.Text>
           },
         },
       ]}
@@ -178,18 +179,18 @@ interface SnapshotSummary {
 export function SnapshotsTab({ clusterId }: { clusterId: number }) {
   return (
     <Flex vertical gap={16}>
-      <Card size="small" title="Snapshot repositories and their latest snapshots">
+      <Card size="small" title={t('Snapshot repositories and their latest snapshots')}>
         <ObjectTable
           clusterId={clusterId}
           kind="snapshot_repository"
-          empty="No snapshot repository: this cluster has no backups"
+          empty={t('No snapshot repository: this cluster has no backups')}
           columns={[
-            { title: 'Type', render: (o) => list(o.summary.type) },
+            { title: t('Type'), render: (o) => list(o.summary.type) },
             {
-              title: 'Latest snapshot',
+              title: t('Latest snapshot'),
               render: (o) => {
                 const latest = ((o.info.recent ?? []) as SnapshotSummary[])[0]
-                if (!latest) return <Typography.Text type="secondary">none yet</Typography.Text>
+                if (!latest) return <Typography.Text type="secondary">{t('none yet')}</Typography.Text>
                 const ok = latest.state === 'SUCCESS'
                 return (
                   <span>
@@ -204,19 +205,19 @@ export function SnapshotsTab({ clusterId }: { clusterId: number }) {
           ]}
         />
       </Card>
-      <Card size="small" title="Snapshot policies (SLM)">
+      <Card size="small" title={t('Snapshot policies (SLM)')}>
         <ObjectTable
           clusterId={clusterId}
           kind="slm_policy"
-          empty="No snapshot policy: backups are not scheduled"
+          empty={t('No snapshot policy: backups are not scheduled')}
           columns={[
-            { title: 'Schedule', render: (o) => list(o.summary.schedule) },
-            { title: 'Repository', render: (o) => list(o.summary.repository) },
+            { title: t('Schedule'), render: (o) => list(o.summary.schedule) },
+            { title: t('Repository'), render: (o) => list(o.summary.repository) },
             {
-              title: 'Last success',
+              title: t('Last success'),
               render: (o) => {
                 const last = o.info.last_success as { time?: number } | null | undefined
-                return last?.time ? ago(new Date(last.time).toISOString()) : 'never'
+                return last?.time ? ago(new Date(last.time).toISOString()) : t('never')
               },
             },
           ]}
@@ -230,9 +231,7 @@ export function SecurityTab({ clusterId }: { clusterId: number }) {
   const [kind, setKind] = useState('user')
   const superuser = (roles: unknown) =>
     Array.isArray(roles) && roles.includes('superuser') ? (
-      <Tag color="warning" icon={<CrownFilled />}>
-        superuser
-      </Tag>
+      <Tag color="warning" icon={<CrownFilled />}>{t('superuser')}</Tag>
     ) : null
   return (
     <Flex vertical gap={12}>
@@ -240,21 +239,21 @@ export function SecurityTab({ clusterId }: { clusterId: number }) {
         value={kind}
         onChange={(v) => setKind(String(v))}
         options={[
-          { label: 'Users', value: 'user' },
-          { label: 'Roles', value: 'role' },
-          { label: 'Role mappings', value: 'role_mapping' },
-          { label: 'API keys', value: 'api_key' },
+          { label: t('Users'), value: 'user' },
+          { label: t('Roles'), value: 'role' },
+          { label: t('Role mappings'), value: 'role_mapping' },
+          { label: t('API keys'), value: 'api_key' },
         ]}
       />
       {kind === 'user' && (
         <ObjectTable
           clusterId={clusterId}
           kind="user"
-          empty="No custom users"
+          empty={t('No custom users')}
           columns={[
-            { title: 'Full name', render: (o) => list(o.summary.full_name) },
-            { title: 'Roles', render: (o) => <Flex gap={4} wrap>{superuser(o.summary.roles)}{list(o.summary.roles)}</Flex> },
-            { title: 'Enabled', render: (o) => (o.summary.enabled === false ? 'no' : 'yes') },
+            { title: t('Full name'), render: (o) => list(o.summary.full_name) },
+            { title: t('Roles'), render: (o) => <Flex gap={4} wrap>{superuser(o.summary.roles)}{list(o.summary.roles)}</Flex> },
+            { title: t('Enabled'), render: (o) => (o.summary.enabled === false ? t('no') : t('yes')) },
           ]}
         />
       )}
@@ -262,10 +261,10 @@ export function SecurityTab({ clusterId }: { clusterId: number }) {
         <ObjectTable
           clusterId={clusterId}
           kind="role"
-          empty="No custom roles"
+          empty={t('No custom roles')}
           columns={[
-            { title: 'Cluster privileges', render: (o) => list(o.summary.cluster) },
-            { title: 'Index patterns', render: (o) => list((o.summary.indices as unknown[] | undefined)?.flat()) },
+            { title: t('Cluster privileges'), render: (o) => list(o.summary.cluster) },
+            { title: t('Index patterns'), render: (o) => list((o.summary.indices as unknown[] | undefined)?.flat()) },
           ]}
         />
       )}
@@ -273,10 +272,10 @@ export function SecurityTab({ clusterId }: { clusterId: number }) {
         <ObjectTable
           clusterId={clusterId}
           kind="role_mapping"
-          empty="No role mappings"
+          empty={t('No role mappings')}
           columns={[
-            { title: 'Roles', render: (o) => list(o.summary.roles) },
-            { title: 'Enabled', render: (o) => (o.summary.enabled === false ? 'no' : 'yes') },
+            { title: t('Roles'), render: (o) => list(o.summary.roles) },
+            { title: t('Enabled'), render: (o) => (o.summary.enabled === false ? t('no') : t('yes')) },
           ]}
         />
       )}
@@ -284,21 +283,21 @@ export function SecurityTab({ clusterId }: { clusterId: number }) {
         <ObjectTable
           clusterId={clusterId}
           kind="api_key"
-          empty="No active API keys"
+          empty={t('No active API keys')}
           columns={[
-            { title: 'Key name', render: (o) => list(o.summary.name) },
-            { title: 'Owner', render: (o) => list(o.summary.owner) },
-            { title: 'Created', render: (o) => (o.summary.creation ? dateTime(o.summary.creation as number) : '–') },
+            { title: t('Key name'), render: (o) => list(o.summary.name) },
+            { title: t('Owner'), render: (o) => list(o.summary.owner) },
+            { title: t('Created'), render: (o) => (o.summary.creation ? dateTime(o.summary.creation as number) : '–') },
             {
-              title: 'Expires',
+              title: t('Expires'),
               render: (o) =>
                 o.summary.expiration ? (
                   dateTime(o.summary.expiration as number)
                 ) : (
-                  <Tooltip title="A key that never expires stays valid if it leaks. Prefer an expiry.">
+                  <Tooltip title={t('A key that never expires stays valid if it leaks. Prefer an expiry.')}>
                     <span>
-                      <WarningFilled style={{ color: STATUS.warning, marginRight: 4 }} />
-                      never
+                      <WarningFilled style={{ color: STATUS.warning, marginInlineEnd: 4 }} />
+                      {t('never')}
                     </span>
                   </Tooltip>
                 ),
@@ -326,21 +325,18 @@ export function SettingsTab({ clusterId }: { clusterId: number }) {
   )
   return (
     <Flex vertical gap={8}>
-      <Typography.Text type="secondary">
-        Settings changed from their defaults with the cluster settings API. Transient settings are lost on a full
-        cluster restart.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('Settings changed from their defaults with the cluster settings API. Transient settings are lost on a full cluster restart.')}</Typography.Text>
       <Table
         rowKey="key"
         size="small"
         loading={settings.isPending}
         dataSource={rows}
         pagination={false}
-        locale={{ emptyText: 'All cluster settings are at their defaults' }}
+        locale={{ emptyText: t('All cluster settings are at their defaults') }}
         columns={[
-          { title: 'Setting', dataIndex: 'setting', render: (s: string) => <Typography.Text code>{s}</Typography.Text> },
-          { title: 'Value', dataIndex: 'value' },
-          { title: 'Scope', dataIndex: 'scope', render: (s: string) => <Tag color={s === 'transient' ? 'warning' : undefined}>{s}</Tag> },
+          { title: t('Setting'), dataIndex: 'setting', render: (s: string) => <Typography.Text code>{s}</Typography.Text> },
+          { title: t('Value'), dataIndex: 'value' },
+          { title: t('Scope'), dataIndex: 'scope', render: (s: string) => <Tag color={s === 'transient' ? 'warning' : undefined}>{s}</Tag> },
         ]}
       />
     </Flex>

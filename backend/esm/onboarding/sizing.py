@@ -3,6 +3,7 @@
 import math
 from dataclasses import dataclass, field
 
+from esm.i18n import t
 from esm.onboarding.form import Dataset
 
 # Primary storage per byte of JSON sent: estimates from Elastic's published savings per index mode.
@@ -54,7 +55,7 @@ def size(
     doc_bytes = dataset.avg_doc_bytes
     if not doc_bytes:
         doc_bytes = DEFAULT_DOC_BYTES
-        notes.append("No sample document: assumed 1 KB per document.")
+        notes.append(t("No sample document: assumed 1 KB per document."))
     factor = storage_factor(mode, synthetic_source)
     growth = 1 + dataset.growth_pct / 100
     nodes = max(hot_nodes, 1)
@@ -77,9 +78,14 @@ def size(
         generations = math.ceil(dataset.retention_days / generation_days) + 1
         total = primary * (1 + replicas)
         notes.append(
-            f"Rolls over at {SHARD_GB['time_based']} GB per primary shard or after {max_age}, and deletes "
-            f"an index {dataset.retention_days} days after it rolled over: data is kept up to "
-            f"{math.ceil(kept_days)} days."
+            t(
+                "Rolls over at {time_based} GB per primary shard or after {max_age}, and deletes an index "
+                "{retention_days} days after it rolled over: data is kept up to {kept_days} days.",
+                time_based=SHARD_GB["time_based"],
+                max_age=max_age,
+                retention_days=dataset.retention_days,
+                kept_days=math.ceil(kept_days),
+            )
         )
         return Sizing(
             raw_gb_per_day=_round(raw_day),
@@ -100,9 +106,20 @@ def size(
     primary = raw * factor * growth
     primaries = primaries or max(math.ceil(primary / SHARD_GB["other"]), 1)
     total = primary * (1 + replicas)
-    notes.append(f"Up to {SHARD_GB['other']} GB per primary shard keeps searches fast and recovery quick.")
+    notes.append(
+        t(
+            "Up to {other} GB per primary shard keeps searches fast and recovery quick.",
+            other=SHARD_GB["other"],
+        ),
+    )
     if primaries > nodes:
-        notes.append(f"{primaries} primary shards on {nodes} data nodes: needed for the size, spread evenly.")
+        notes.append(
+            t(
+                "{primaries} primary shards on {nodes} data nodes: needed for the size, spread evenly.",
+                primaries=primaries,
+                nodes=nodes,
+            ),
+        )
     return Sizing(
         raw_gb_per_day=None,
         primary_gb_per_day=None,

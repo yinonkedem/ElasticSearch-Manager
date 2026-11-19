@@ -15,11 +15,13 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from esm import i18n
 from esm.advisor.engine import OPEN, rank
 from esm.clusters import secret_box
 from esm.config import Settings
 from esm.crypto import SecretBox
 from esm.db.models import AdvisorFinding, Cluster
+from esm.i18n import t
 from esm.telemetry.config import load_setting
 
 log = structlog.get_logger("esm.advisor")
@@ -39,30 +41,44 @@ class Message:
 def compose(
     rows: list[AdvisorFinding], clusters: dict[int, Cluster], portal: str, url: str | None
 ) -> Message:
+    """The message, in the language of the current context (the notifications' language, see notify)."""
     critical = sum(1 for r in rows if r.severity == "critical")
-    subject = f"[ES Manager · {portal}] {len(rows)} new finding(s)" + (
-        f", {critical} critical" if critical else ""
+    subject = (
+        t(
+            "[ES Manager · {portal}] {count} new finding(s), {critical} critical",
+            portal=portal,
+            count=len(rows),
+            critical=critical,
+        )
+        if critical
+        else t("[ES Manager · {portal}] {count} new finding(s)", portal=portal, count=len(rows))
     )
     lines = []
     items = []
     for row in rows[:LISTED]:
         cluster = clusters.get(row.cluster_id) if row.cluster_id else None
-        where = f" ({cluster.name})" if cluster else ""
-        lines.append(f"- [{row.severity}] {row.title}{where}")
+        texts = row.texts or {}
+        title = i18n.render(texts.get("title"), fallback=row.title) or row.title
+        severity = t(row.severity)
+        lines.append(
+            t("- [{severity}] {title} ({cluster})", severity=severity, title=title, cluster=cluster.name)
+            if cluster
+            else t("- [{severity}] {title}", severity=severity, title=title)
+        )
         items.append(
             {
                 "severity": row.severity,
-                "title": row.title,
-                "detail": row.detail,
+                "title": title,
+                "detail": i18n.render(texts.get("detail"), fallback=row.detail) or row.detail,
                 "rule": row.rule,
                 "cluster": cluster.name if cluster else None,
                 "link": f"{url.rstrip('/')}/advisor?finding={row.id}" if url else None,
             }
         )
     if len(rows) > LISTED:
-        lines.append(f"- and {len(rows) - LISTED} more")
+        lines.append(t("- and {count} more", count=len(rows) - LISTED))
     if url:
-        lines.append(f"\nAll findings: {url.rstrip('/')}/advisor")
+        lines.append("\n" + t("All findings: {link}", link=f"{url.rstrip('/')}/advisor"))
     return Message(subject=subject, text=subject + "\n\n" + "\n".join(lines), findings=items)
 
 
@@ -76,7 +92,13 @@ async def send_webhook(
             url, json={"text": message.text, "subject": message.subject, "findings": message.findings}
         )
     if response.status_code >= 300:
-        raise RuntimeError(f"the webhook answered HTTP {response.status_code}: {response.text[:200]}")
+        raise RuntimeError(
+            t(
+                "the webhook answered HTTP {status_code}: {text}",
+                status_code=response.status_code,
+                text=response.text[:200],
+            )
+        )
 
 
 def _send_email(
@@ -151,7 +173,8 @@ async def notify(sessionmaker: async_sessionmaker[AsyncSession], settings: Setti
         rows.sort(key=lambda r: (-rank(r.severity), r.title))
         clusters = {c.id: c for c in await db.scalars(select(Cluster))}
         portal = settings.portal_name or settings.portal_environment or "ES Manager"
-        message = compose(rows, clusters, portal, config.get("portal_url"))
+        with i18n.using(config.get("language") or "en"):
+            message = compose(rows, clusters, portal, config.get("portal_url"))
         results = await deliver(config, settings, message)
         if results and all(error is None for error in results.values()):
             now = datetime.now(UTC)

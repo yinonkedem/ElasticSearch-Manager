@@ -5,6 +5,7 @@ import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
+import { isRtl, t } from '../i18n'
 import { INK, SERIES } from '../theme/viz'
 import { dateTime } from '../utils/format'
 
@@ -73,6 +74,9 @@ export function TimeSeriesChart({ timestamps, series, format, area = false, yMax
           : { show: false },
         tooltip: {
           trigger: 'axis',
+          backgroundColor: INK.tooltip,
+          borderColor: INK.baseline,
+          textStyle: { color: INK.primary },
           axisPointer: { type: 'line', lineStyle: { color: INK.baseline, width: 1 } },
           formatter: (params: unknown) => {
             const rows = params as { seriesName: string; color: string; value: [number, number | null] }[]
@@ -85,7 +89,8 @@ export function TimeSeriesChart({ timestamps, series, format, area = false, yMax
                 `<b>${row.value[1] == null ? '–' : echarts.format.encodeHTML(format(row.value[1]))}</b>` +
                 `<span style="color:${INK.secondary}">${echarts.format.encodeHTML(row.seriesName)}</span></div>`,
             )
-            return `<div style="color:${INK.muted};margin-bottom:4px">${time}</div>${lines.join('')}`
+            const dir = isRtl() ? 'rtl' : 'ltr'
+            return `<div dir="${dir}"><div style="color:${INK.muted};margin-bottom:4px">${time}</div>${lines.join('')}</div>`
           },
         },
         xAxis: {
@@ -104,7 +109,7 @@ export function TimeSeriesChart({ timestamps, series, format, area = false, yMax
         series: series.map((s, i) => ({
           type: 'line',
           name: s.name,
-          data: timestamps.map((t, j) => [t, bridged[i]?.[j] ?? null]),
+          data: timestamps.map((time, j) => [time, bridged[i]?.[j] ?? null]),
           // While history is short, isolated points have no neighbors to draw a line to: show them as dots
           // (8px, with a 2px ring in the surface color so they stay readable where lines cross).
           showSymbol: s.values.filter((v) => v != null).length < SPARSE_POINTS,
@@ -112,7 +117,7 @@ export function TimeSeriesChart({ timestamps, series, format, area = false, yMax
           symbolSize: 8,
           connectNulls: false,
           lineStyle: { width: 2, color: SERIES[i % SERIES.length], cap: 'round', join: 'round' },
-          itemStyle: { color: SERIES[i % SERIES.length], borderColor: '#ffffff', borderWidth: 2 },
+          itemStyle: { color: SERIES[i % SERIES.length], borderColor: INK.surface, borderWidth: 2 },
           areaStyle: area && !multi ? { color: SERIES[0], opacity: 0.1 } : undefined,
           emphasis: { disabled: true },
         })),
@@ -121,7 +126,8 @@ export function TimeSeriesChart({ timestamps, series, format, area = false, yMax
     )
   }, [timestamps, series, format, area, yMax])
 
-  return <div ref={element} style={{ width: '100%', height }} />
+  // Time runs left to right in both languages (as in Hebrew charts); the texts in it follow the language.
+  return <div ref={element} dir="ltr" style={{ width: '100%', height }} />
 }
 
 export interface SeriesResponse {
@@ -154,14 +160,14 @@ export function ChartCard({ title, data, fetching, lines, format, area, yMax }: 
 
   let body: ReactNode
   if (data && !data.configured) {
-    body = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Configure the telemetry store (Admin) to see history" />
+    body = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Configure the telemetry store (Admin) to see history')} />
   } else if (data?.error) {
     body = <Typography.Text type="danger">{data.error}</Typography.Text>
   } else if (data && !hasPoints) {
-    body = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Collecting… the first points appear within minutes" />
+    body = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Collecting… the first points appear within minutes')} />
   } else if (view === 'table') {
     const rows = timestamps
-      .map((t, i) => ({ key: t, t, values: series.map((s) => s.values[i] ?? null) }))
+      .map((time, i) => ({ key: time, time, values: series.map((s) => s.values[i] ?? null) }))
       .filter((row) => row.values.some((v) => v != null))
       .reverse()
     body = (
@@ -171,7 +177,7 @@ export function ChartCard({ title, data, fetching, lines, format, area, yMax }: 
         dataSource={rows}
         pagination={{ pageSize: 8, size: 'small' }}
         columns={[
-          { title: 'Time', dataIndex: 't', render: (t: number) => dateTime(t) },
+          { title: t('Time'), dataIndex: 'time', render: (time: number) => dateTime(time) },
           ...series.map((s, i) => ({
             title: s.name,
             key: s.name,
@@ -196,8 +202,8 @@ export function ChartCard({ title, data, fetching, lines, format, area, yMax }: 
           value={view}
           onChange={(v) => setView(v as 'chart' | 'table')}
           options={[
-            { label: 'Chart', value: 'chart' },
-            { label: 'Table', value: 'table' },
+            { label: t('Chart'), value: 'chart' },
+            { label: t('Table'), value: 'table' },
           ]}
         />
       }
@@ -217,7 +223,7 @@ export function RangeSelect({ value, onChange }: { value: RangeName; onChange: (
     <Segmented
       value={value}
       onChange={(v) => onChange(v as RangeName)}
-      options={RANGES.map((r) => ({ label: `Last ${r}`, value: r }))}
+      options={RANGES.map((r) => ({ label: t('Last {r}', { r }), value: r }))}
     />
   )
 }

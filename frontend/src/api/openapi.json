@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -60,6 +60,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me/preferences": {
+      "put": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Save Preferences",
+        "description": "The signed-in person's language and light or dark mode, remembered in their account.",
+        "operationId": "save_preferences_api_auth_me_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -10511,6 +10553,15 @@
             ],
             "title": "Portal Url"
           },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ],
+            "title": "Language",
+            "default": "en"
+          },
           "webhook": {
             "$ref": "#/components/schemas/WebhookIn"
           },
@@ -10863,6 +10914,42 @@
         ],
         "title": "PortalIdentity",
         "description": "Which environment this portal serves: each isolated network has its own portal."
+      },
+      "PreferencesIn": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "he"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          }
+        },
+        "type": "object",
+        "title": "PreferencesIn"
       },
       "PrincipalDetail": {
         "properties": {
@@ -14511,6 +14598,28 @@
             "type": "array",
             "title": "Roles"
           },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
           "disabled": {
             "type": "boolean",
             "title": "Disabled"
@@ -14647,6 +14756,28 @@
             },
             "type": "array",
             "title": "Roles"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
           }
         },
         "type": "object",

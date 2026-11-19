@@ -4,6 +4,7 @@ import { Alert, App, Button, Card, Flex, Form, Input, InputNumber, Skeleton, Typ
 import { api, unwrap } from '../../api/client'
 import { ago } from '../../utils/format'
 import { type ConnectionValues, ConnectionFields, connectionPayload } from './ConnectionForm'
+import { t, tx } from '../../i18n'
 
 interface TelemetryValues extends ConnectionValues {
   prefix: string
@@ -41,7 +42,7 @@ export function TelemetryPage() {
         }),
       ),
     onSuccess: async () => {
-      message.success('Telemetry store ready: lifecycle policy and data streams templates created')
+      message.success(t('Telemetry store ready: lifecycle policy and data streams templates created'))
       await queryClient.invalidateQueries({ queryKey: ['telemetry-admin'] })
     },
   })
@@ -52,19 +53,19 @@ export function TelemetryPage() {
 
   return (
     <>
-      <Typography.Title level={2}>Telemetry store</Typography.Title>
+      <Typography.Title level={2}>{t('Telemetry store')}</Typography.Title>
       <Typography.Paragraph type="secondary" style={{ maxWidth: 820 }}>
-        An Elasticsearch cluster (8.7 or newer) that keeps the history behind the charts in its own data streams
-        (<Typography.Text code>esm-*</Typography.Text>). Use a dedicated account with the{' '}
-        <Typography.Text code>esm_telemetry_writer</Typography.Text> role: it can only touch those data streams.
-        Samples are kept at full detail first, then downsampled to hourly points, then deleted.
+        {tx('An Elasticsearch cluster (8.7 or newer) that keeps the history behind the charts in its own data streams ({streams}). Use a dedicated account with the {role} role: it can only touch those data streams. Samples are kept at full detail first, then downsampled to hourly points, then deleted.', {
+          streams: <Typography.Text code>esm-*</Typography.Text>,
+          role: <Typography.Text code>esm_telemetry_writer</Typography.Text>,
+        })}
       </Typography.Paragraph>
       {status && (
         <Alert
           style={{ marginBottom: 16, maxWidth: 820 }}
           type={status.ok ? 'success' : 'error'}
           showIcon
-          title={status.ok ? `Receiving history (last write ${ago(status.at)})` : `Writing failed ${ago(status.at)}`}
+          title={status.ok ? t('Receiving history (last write {when})', { when: ago(status.at) }) : t('Writing failed {when}', { when: ago(status.at) })}
           description={status.error ?? undefined}
         />
       )}
@@ -89,23 +90,21 @@ export function TelemetryPage() {
         >
           <ConnectionFields storedSecret={Boolean(current?.configured)} storedCa={Boolean(current?.config?.has_ca)} />
           <Flex gap={12} wrap>
-            <Form.Item label="Name prefix" name="prefix" rules={[{ required: true, pattern: /^[a-z][a-z0-9_-]{0,30}$/ }]}>
+            <Form.Item label={t('Name prefix')} name="prefix" rules={[{ required: true, pattern: /^[a-z][a-z0-9_-]{0,30}$/ }]}>
               <Input style={{ width: 120 }} />
             </Form.Item>
-            <Form.Item label="Replicas" name="replicas">
+            <Form.Item label={t('Replicas')} name="replicas">
               <InputNumber min={0} max={5} />
             </Form.Item>
-            <Form.Item label="Full detail for (days)" name="downsample_after_days">
+            <Form.Item label={t('Full detail for (days)')} name="downsample_after_days">
               <InputNumber min={1} max={365} />
             </Form.Item>
-            <Form.Item label="Keep history for (days)" name="retention_days">
+            <Form.Item label={t('Keep history for (days)')} name="retention_days">
               <InputNumber min={7} max={3650} />
             </Form.Item>
           </Flex>
           {save.isError && <Alert type="error" showIcon title={save.error.message} style={{ marginBottom: 12 }} />}
-          <Button type="primary" htmlType="submit" loading={save.isPending}>
-            Test, prepare and save
-          </Button>
+          <Button type="primary" htmlType="submit" loading={save.isPending}>{t('Test, prepare and save')}</Button>
         </Form>
       </Card>
     </>

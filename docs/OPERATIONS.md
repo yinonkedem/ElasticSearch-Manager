@@ -41,8 +41,9 @@ The worker's schedule:
 Rolling back: `helm rollback esm` returns to the previous image, but not to the previous schema. If the
 previous version must run again, restore the backup taken in step 2 after the rollback.
 
-Tested: `make upgrade-test` installs v0.2.0 in kind (Pod Security "restricted"), adds data, upgrades to this
-version with `helm upgrade`, checks the data and the new pages, then runs the restore drill below.
+Tested: `make upgrade-test` installs v1.0.0 in kind (Pod Security "restricted"), adds data, upgrades to this
+version with `helm upgrade`, checks the data and the new pages (also in Hebrew), then runs the restore drill
+below.
 
 ## Backups and restore
 
@@ -112,7 +113,7 @@ Every pod logs one JSON object per line to stdout (`ESM_LOG_JSON`). Useful event
 | `collect.job_failed` | A collection job failed for one cluster (`error` says why); the cluster page shows it too |
 | `audit.source_failed`, `audit.correlated` | Reading an audit stream failed; changes matched to their authors |
 | `advisor.run`, `advisor.rule_errors` | An advisor pass (findings, opened, resolved); a rule that failed (others still run) |
-| `advisor.notify_failed` | The webhook or the mail server refused a message |
+| `advisor.notify_failed` | The webhook or the mail server refused a message (messages go out in the language set in Admin → Notifications) |
 | `telemetry.write_failed` | The telemetry store refused points (see Troubleshooting) |
 | `housekeeping.done` | The daily cleanup and how many rows it removed |
 | `worker.leader_acquired`, `worker.standby` | Which worker replica leads |

@@ -9,6 +9,7 @@ from esm.api.deps import AdminUser, AppSettings, DbSession, client_ip
 from esm.api.routers.admin_inventory import ConnectionFields, _box
 from esm.clusters import check_connection, connection, credentials_payload
 from esm.es.client import ESError, ESUnavailable
+from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.config import SETTING, STATUS, load_setting, save_setting, store_config
 from esm.telemetry.store import TelemetryStore
@@ -60,7 +61,7 @@ async def save_telemetry(
     conn = connection(body.hosts, body.tls_mode, ca_pem, creds)
     check = await check_connection(conn, settings)
     if not check["ok"]:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, check.get("error") or "Connection failed")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, check.get("error") or t("Connection failed"))
 
     raw = {
         "enabled": True,
@@ -81,7 +82,7 @@ async def save_telemetry(
         result = await store.bootstrap()
     except (ValueError, ESError, ESUnavailable) as exc:
         raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, f"Could not prepare the telemetry store: {exc}"
+            status.HTTP_400_BAD_REQUEST, t("Could not prepare the telemetry store: {exc}", exc=exc)
         ) from exc
     finally:
         await store.aclose()

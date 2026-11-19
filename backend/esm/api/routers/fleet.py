@@ -7,8 +7,11 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
+from esm import i18n
 from esm.api.deps import DbSession, ViewerUser
 from esm.db.models import Cluster, ClusterState, Environment, EsDataStream, EsIndex, EsNode, EsObject
+from esm.es import api
+from esm.i18n import t
 from esm.ingest.objects import LABELS
 from esm.telemetry.reader import CLUSTER_SERIES
 
@@ -66,7 +69,7 @@ def card(cluster: Cluster, state: ClusterState | None) -> ClusterCard:
         collector=cluster.collector.name,
         enabled=cluster.enabled,
         status=cluster.status,
-        status_message=cluster.status_message,
+        status_message=i18n.render(cluster.status_message),
         health=cluster.health,
         version=cluster.version,
         license_type=cluster.license_type,
@@ -92,7 +95,7 @@ def card(cluster: Cluster, state: ClusterState | None) -> ClusterCard:
 async def get_cluster_or_404(db: DbSession, cluster_id: int) -> Cluster:
     cluster = await db.get(Cluster, cluster_id)
     if cluster is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cluster not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Cluster not found"))
     return cluster
 
 
@@ -133,7 +136,7 @@ async def cluster_detail(cluster_id: int, db: DbSession, _: ViewerUser) -> Clust
         kibana_url=cluster.kibana_url,
         es_cluster_name=cluster.es_cluster_name,
         cluster_uuid=cluster.cluster_uuid,
-        capabilities=cluster.capabilities or {},
+        capabilities=api.capabilities_out(cluster.capabilities),
         summary=state.summary if state else {},
         jobs=state.jobs if state else {},
     )
@@ -358,7 +361,7 @@ async def cluster_object(
 ) -> dict[str, Any]:
     row = await db.get(EsObject, (cluster_id, kind, name))
     if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Not found"))
     return {"kind": kind, "name": name, "body": row.body, "info": row.info, "builtin": row.builtin}
 
 

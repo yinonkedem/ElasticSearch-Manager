@@ -22,6 +22,7 @@ from esm.advisor.rule import (
     run_fleet_rules,
 )
 from esm.db.models import AdvisorFinding, AppSetting, Cluster
+from esm.i18n import Text, to_json
 from esm.telemetry.config import load_setting, save_setting
 
 log = structlog.get_logger("esm.advisor")
@@ -53,6 +54,10 @@ class RunResult:
     errors: list[str] = field(default_factory=list)
 
 
+def english(text: Text, *, code: bool = False) -> str:
+    return text if isinstance(text, str) else text.render("en", isolate=not code)
+
+
 async def rule_configs(db: AsyncSession) -> dict[str, RuleConfig]:
     return configs(await load_setting(db, SETTING))
 
@@ -62,11 +67,18 @@ def _update(row: AdvisorFinding, finding: Finding, now: datetime) -> None:
     row.family_key = finding.family_key
     row.project_id = finding.project_id
     row.severity = finding.severity
-    row.title = finding.title[:500]
-    row.detail = finding.detail
+    # English in the columns (search, notifications in English); the messages render for each reader.
+    row.title = english(finding.title)[:500]
+    row.detail = english(finding.detail)
     row.evidence = finding.evidence
-    row.fix = finding.fix
-    row.fix_note = finding.fix_note
+    row.fix = english(finding.fix, code=True) if finding.fix else None
+    row.fix_note = english(finding.fix_note) if finding.fix_note else None
+    row.texts = {
+        "title": to_json(finding.title),
+        "detail": to_json(finding.detail),
+        "fix": to_json(finding.fix),
+        "fix_note": to_json(finding.fix_note),
+    }
     row.last_seen_at = now
 
 

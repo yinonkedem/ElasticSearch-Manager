@@ -21,6 +21,9 @@ class User(Base):
     disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = created_at_column()
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The person's own choices; None follows their browser's language and their computer's light or dark mode.
+    language: Mapped[str | None] = mapped_column(String(8))
+    theme: Mapped[str | None] = mapped_column(String(8))
 
 
 class UserSession(Base):

@@ -15,8 +15,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from esm.api.deps import AdminUser, DbSession, ViewerUser, client_ip
 from esm.api.routers.fleet import RangeName
 from esm.audit import explorer
+from esm.audit.describe import describe_doc
 from esm.audit.principals import projects_of
 from esm.db.models import AuditPrincipal, AuditSource, Cluster, EsFamily, EsObject, PrincipalProject, Project
+from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.config import SETTING as TELEMETRY_SETTING
 from esm.telemetry.config import load_setting
@@ -292,7 +294,7 @@ def _event_out(hit: dict[str, Any], clusters: dict[int, Cluster]) -> AuditEventO
         run_by=doc.get("run_by"),
         origin=doc.get("origin") or {},
         indices=doc.get("indices") or [],
-        summary=doc.get("summary") or "",
+        summary=describe_doc(doc).render(),  # in the reader's language, from the event's own fields
         change=doc.get("change"),
         automatic=bool(doc.get("automatic")),
         url_path=(doc.get("url") or {}).get("path"),
@@ -311,7 +313,7 @@ async def audit_status(db: DbSession, _: ViewerUser) -> AuditStatus:
     for source in sources:
         clusters |= {int(c) for c in (source.stats or {}).get("clusters", {})}
         if source.status == "error":
-            problems.append(source.status_message or "An audit log source cannot be read.")
+            problems.append(source.status_message or t("An audit log source cannot be read."))
     newest = max((s.last_event_at for s in sources if s.last_event_at), default=None)
     return AuditStatus(
         telemetry=bool(await load_setting(db, TELEMETRY_SETTING)),
@@ -504,14 +506,14 @@ async def assign_principal(
 ) -> ProjectLinkOut | None:
     """Say which project an application's user or API key belongs to (wins over metadata and roles)."""
     if not key or len(key) > 300:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown principal")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, t("Unknown principal"))
     current = await db.get(PrincipalProject, key)
     if body.project_id is None:
         if current:
             await db.delete(current)
     else:
         if await db.get(Project, body.project_id) is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, t("Project not found"))
         if current:
             current.project_id, current.assigned_by = body.project_id, admin.username
         else:

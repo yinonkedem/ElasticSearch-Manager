@@ -7,6 +7,7 @@ from esm.audit.describe import change_text
 from esm.audit.tail import SOURCE_EXCLUDES, newest_document
 from esm.db.models import Cluster
 from esm.es.client import ESClient, ESError
+from esm.i18n import t
 
 SAMPLES = 5
 UUID_FIELD = {ev.RAW: "cluster.uuid", ev.ECS: "elasticsearch.cluster.uuid"}
@@ -26,8 +27,11 @@ async def can_read(es: ESClient, pattern: str) -> tuple[bool, str | None]:
     if (data or {}).get("has_all_requested"):
         return True, None
     return False, (
-        f"The portal's account on this cluster may not read {pattern}. Give it the esm_audit_reader role "
-        "(deploy/es-setup/README.md, section 7)."
+        t(
+            "The portal's account on this cluster may not read {pattern}. Give it the esm_audit_reader role "
+            "(deploy/es-setup/README.md, section 7).",
+            pattern=pattern,
+        )
     )
 
 
@@ -41,8 +45,11 @@ async def check(es: ESClient, pattern: str, profile: str, clusters: list[Cluster
     if newest is None:
         result["ok"] = True
         result["warnings"].append(
-            f"Nothing matches {pattern} yet. ES Manager starts reading as soon as audit events arrive: "
-            "check that Filebeat (or Elastic Agent) ships the clusters' audit logs here."
+            t(
+                "Nothing matches {pattern} yet. ES Manager starts reading as soon as audit events arrive: "
+                "check that Filebeat (or Elastic Agent) ships the clusters' audit logs here.",
+                pattern=pattern,
+            )
         )
         return result
     source = newest.get("_source") or {}
@@ -51,8 +58,10 @@ async def check(es: ESClient, pattern: str, profile: str, clusters: list[Cluster
     result.update(profile=shape, detected_profile=detected, newest_at=source.get("@timestamp"))
     if shape == ev.ECS and "event.ingested" not in ev.flatten(source):
         result["warnings"].append(
-            "These documents have no event.ingested, so they are read in @timestamp order: events that "
-            "reach the stream late (a shipper catching up) may be missed."
+            t(
+                "These documents have no event.ingested, so they are read in @timestamp order: events that "
+                "reach the stream late (a shipper catching up) may be missed."
+            )
         )
     day = await es.post(
         f"/{pattern}/_search",
@@ -81,7 +90,10 @@ async def check(es: ESClient, pattern: str, profile: str, clusters: list[Cluster
     result["events_last_day"] = (day.get("hits", {}).get("total") or {}).get("value", 0)
     if not result["events_last_day"]:
         result["warnings"].append(
-            f"No audit events in the last 24 hours (the newest is from {result['newest_at']})."
+            t(
+                "No audit events in the last 24 hours (the newest is from {newest_at}).",
+                newest_at=result["newest_at"],
+            )
         )
     aggs = day.get("aggregations", {})
     by_uuid = {c.cluster_uuid: c for c in clusters if c.cluster_uuid}
@@ -112,8 +124,11 @@ async def check(es: ESClient, pattern: str, profile: str, clusters: list[Cluster
         )
     if result["clusters"] and not any(c["cluster_id"] for c in result["clusters"]):
         result["warnings"].append(
-            "None of these events belong to a cluster this portal knows (matched by cluster uuid). They are "
-            "read, but only events of registered clusters are kept."
+            t(
+                "None of these events belong to a cluster this portal knows (matched by cluster uuid). They "
+                "are "
+                "read, but only events of registered clusters are kept."
+            )
         )
     result["ok"] = True
     return result

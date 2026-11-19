@@ -4,10 +4,12 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from esm.i18n import N_, t
 from esm.onboarding.form import RequestForm
 from esm.onboarding.recommend import DatasetSetup
 
-BULK_MB = "5 to 15 MB"
+# The guide is written in the reader's language when they open it; code stays as it is.
+BULK_MB = N_("5 to 15 MB")
 
 
 @dataclass
@@ -42,40 +44,73 @@ def build(
     datasets = {d.name: d for d in form.datasets}
     out: list[Section] = []
 
-    setup = Section("Your setup", [f"Request {number}, on the cluster {cluster} ({endpoint})."])
+    setup = Section(
+        t("Your setup"),
+        [
+            t(
+                "Request {number}, on the cluster {cluster} ({endpoint}).",
+                number=number,
+                cluster=cluster,
+                endpoint=endpoint,
+            )
+        ],
+    )
     for s in setups:
         retention = datasets[s.dataset].retention_days if s.dataset in datasets else None
         if s.kind == "data_stream":
             setup.text.append(
-                f"{s.dataset}: write to and read from the data stream {s.name} ({s.index_mode} mode). "
-                f"It rolls over by itself and keeps data about {retention} days after each rollover."
+                t(
+                    "{dataset}: write to and read from the data stream {name} ({mode} mode). It rolls over "
+                    "by itself and keeps data about {days} days after each rollover.",
+                    dataset=s.dataset,
+                    name=s.name,
+                    mode=s.index_mode,
+                    days=retention,
+                )
             )
         else:
             setup.text.append(
-                f"{s.dataset}: use the alias {s.name} (now the index {s.first_index}) for every read and "
-                "write, never the index name: the DBA team can then reindex without changing your code."
+                t(
+                    "{dataset}: use the alias {alias} (now the index {index}) for every read and write, "
+                    "never the index name: the DBA team can then reindex without changing your code.",
+                    dataset=s.dataset,
+                    alias=s.name,
+                    index=s.first_index,
+                )
             )
     out.append(setup)
 
-    access = Section("Credentials")
+    access = Section(t("Credentials"))
     for key in keys:
-        role = "write" if key.endswith("-writer") else "read"
         access.text.append(
-            f"API key {key}: lets your application {role}. The DBA team gives it to you once, through a safe "
-            "channel: keep it in your secret store, never in code or tickets. Ask for a new key before "
-            "it expires."
+            t(
+                "API key {key}: lets your application write. The DBA team gives it to you once, through a "
+                "safe channel: keep it in your secret store, never in code or tickets. Ask for a new key "
+                "before it expires.",
+                key=key,
+            )
+            if key.endswith("-writer")
+            else t(
+                "API key {key}: lets your application read. The DBA team gives it to you once, through a "
+                "safe channel: keep it in your secret store, never in code or tickets. Ask for a new key "
+                "before it expires.",
+                key=key,
+            )
         )
     if groups:
         access.text.append(
-            "People in these AD groups can read the data with their own AD accounts (in Kibana too, "
-            "when they already have a Kibana role: ES Manager grants the data, not Kibana's apps "
-            "such as Discover): " + ", ".join(groups) + "."
+            t(
+                "People in these AD groups can read the data with their own AD accounts (in Kibana too, when "
+                "they already have a Kibana role: ES Manager grants the data, not Kibana's apps such as "
+                "Discover): {groups}.",
+                groups=", ".join(groups),
+            )
         )
     if not access.text:
-        access.text.append("No credentials were requested: ask the DBA team when you need them.")
+        access.text.append(t("No credentials were requested: ask the DBA team when you need them."))
     access.code.append(
         {
-            "label": "Every request carries the key, and names your application",
+            "label": t("Every request carries the key, and names your application"),
             "language": "http",
             "text": "Authorization: ApiKey <encoded key>\nX-Opaque-Id: <your application name>",
         }
@@ -90,39 +125,52 @@ def build(
         if s.kind == "data_stream":
             action: dict[str, Any] = {"create": {}}
             writing = Section(
-                f"Writing {s.dataset}",
+                t("Writing {dataset}", dataset=s.dataset),
                 [
-                    "Send documents in _bulk requests of about "
-                    f"{BULK_MB} (often 1,000 to 5,000 documents), from a few parallel workers at most.",
-                    "A data stream takes new documents only: use the create action, without an _id "
-                    "(Elasticsearch makes one; your own _id makes writes slower).",
-                    f"Every document needs {dataset.timestamp_field} as an ISO 8601 time with its time zone "
-                    "(or epoch milliseconds).",
+                    t(
+                        "Send documents in _bulk requests of about {size} (often 1,000 to 5,000 documents), "
+                        "from a few parallel workers at most.",
+                        size=t(BULK_MB),
+                    ),
+                    t(
+                        "A data stream takes new documents only: use the create action, without an _id "
+                        "(Elasticsearch makes one; your own _id makes writes slower)."
+                    ),
+                    t(
+                        "Every document needs {field} as an ISO 8601 time with its time zone (or epoch "
+                        "milliseconds).",
+                        field=dataset.timestamp_field,
+                    ),
                 ],
             )
         else:
             action = {"index": {"_id": "<your id>"}}
             writing = Section(
-                f"Writing {s.dataset}",
+                t("Writing {dataset}", dataset=s.dataset),
                 [
-                    f"Send documents in _bulk requests of about {BULK_MB}. Use your own _id, so that writing "
-                    "the same document again replaces it instead of adding a copy.",
-                    "To change part of a document use the update action; to remove one, delete by _id.",
+                    t(
+                        "Send documents in _bulk requests of about {size}. Use your own _id, so that "
+                        "writing the same document again replaces it instead of adding a copy.",
+                        size=t(BULK_MB),
+                    ),
+                    t("To change part of a document use the update action; to remove one, delete by _id."),
                 ],
             )
         writing.text += [
-            "When Elasticsearch answers 429 (too many requests), wait and retry the rejected documents with "
-            "growing pauses (1, 2, 4... seconds). Check the errors flag of every _bulk response: a 200 can "
-            "still hold failed documents.",
-            "Never add refresh=true or refresh=wait_for: new documents become searchable within seconds.",
+            t(
+                "When Elasticsearch answers 429 (too many requests), wait and retry the rejected documents "
+                "with growing pauses (1, 2, 4... seconds). Check the errors flag of every _bulk response: a "
+                "200 can still hold failed documents."
+            ),
+            t("Never add refresh=true or refresh=wait_for: new documents become searchable within seconds."),
         ]
         bulk = json.dumps(action) + "\n" + json.dumps(doc, ensure_ascii=False) + "\n"
         writing.code.append(
-            {"label": "bulk.ndjson (one action line, then the document)", "language": "json", "text": bulk}
+            {"label": t("bulk.ndjson (one action line, then the document)"), "language": "json", "text": bulk}
         )
         writing.code.append(
             {
-                "label": "Send it",
+                "label": t("Send it"),
                 "language": "bash",
                 "text": (
                     'curl --cacert ca.crt -H "Authorization: ApiKey $ES_API_KEY" '
@@ -135,13 +183,13 @@ def build(
         out.append(writing)
 
     searching = Section(
-        "Searching",
+        t("Searching"),
         [
-            "Filter every search on a time range: Elasticsearch then skips whole indices.",
-            "Use filter clauses (term, range) for exact matches: they are cached and need no scoring.",
-            "Ask only for the fields you need (_source includes or fields), and keep size small.",
-            "To read many results, use a point in time with search_after, not from beyond 10,000.",
-            "Avoid wildcard queries that start with * and scripts in queries: they read every value.",
+            t("Filter every search on a time range: Elasticsearch then skips whole indices."),
+            t("Use filter clauses (term, range) for exact matches: they are cached and need no scoring."),
+            t("Ask only for the fields you need (_source includes or fields), and keep size small."),
+            t("To read many results, use a point in time with search_after, not from beyond 10,000."),
+            t("Avoid wildcard queries that start with * and scripts in queries: they read every value."),
         ],
     )
     first = setups[0] if setups else None
@@ -162,18 +210,24 @@ def build(
         )
     out.append(searching)
 
+    unlisted = {
+        "strict": N_("Fields your request did not list are rejected, with the whole document."),
+        "true": N_(
+            "Fields your request did not list are added as they come (text as keyword), up to the field "
+            "limit.",
+        ),
+        "false": N_("Fields your request did not list are kept in the document but not searchable."),
+    }
     out.append(
         Section(
-            "Changes",
+            t("Changes"),
             [
-                "Fields your request did not list are "
-                + {
-                    "strict": "rejected, with the whole document.",
-                    "true": "added as they come (text as keyword), up to the field limit.",
-                    "false": "kept in the document but not searchable.",
-                }.get(first.dynamic if first else "false", "kept but not searchable."),
-                "For new fields, datasets, more retention or more keys, open a new request in ES Manager "
-                f"and mention {number}.",
+                t(unlisted.get(first.dynamic if first else "false", unlisted["false"])),
+                t(
+                    "For new fields, datasets, more retention or more keys, open a new request in ES "
+                    "Manager and mention {number}.",
+                    number=number,
+                ),
             ],
         )
     )

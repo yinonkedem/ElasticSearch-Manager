@@ -15,13 +15,14 @@ import { api, type NewApiKey, type OnboardingRequest, type PlanStep, type Provis
 import { STATUS } from '../../theme/viz'
 import { dateTime } from '../../utils/format'
 import { ActionTag } from './RequestTags'
+import { msg, t, tx } from '../../i18n'
 
 const PLAN_STATUS: Record<string, { label: string; color?: string }> = {
-  planned: { label: 'planned' },
-  exported: { label: 'script downloaded: waiting for it to run', color: 'processing' },
-  applied: { label: 'applied: checking the cluster', color: 'processing' },
-  verified: { label: 'everything is on the cluster', color: 'success' },
-  failed: { label: 'a step failed', color: 'error' },
+  planned: { label: msg('planned') },
+  exported: { label: msg('script downloaded: waiting for it to run'), color: 'processing' },
+  applied: { label: msg('applied: checking the cluster'), color: 'processing' },
+  verified: { label: msg('everything is on the cluster'), color: 'success' },
+  failed: { label: msg('a step failed'), color: 'error' },
 }
 
 function copy(text: string, done: () => void, fallback: () => void) {
@@ -43,9 +44,9 @@ function Verified({ step }: { step: PlanStep }) {
   return (
     <span>
       {step.verified ? (
-        <CheckCircleFilled style={{ color: STATUS.good, marginRight: 6 }} aria-label="on the cluster" />
+        <CheckCircleFilled style={{ color: STATUS.good, marginInlineEnd: 6 }} aria-label={t('on the cluster')} />
       ) : (
-        <CloseCircleFilled style={{ color: STATUS.critical, marginRight: 6 }} aria-label="not on the cluster" />
+        <CloseCircleFilled style={{ color: STATUS.critical, marginInlineEnd: 6 }} aria-label={t('not on the cluster')} />
       )}
       {step.verify_detail}
     </span>
@@ -58,9 +59,9 @@ function KeysModal({ keys, onClose }: { keys: NewApiKey[]; onClose: () => void }
   return (
     <Modal
       open={keys.length > 0}
-      title="New API keys: copy them now"
+      title={t('New API keys: copy them now')}
       onCancel={onClose}
-      footer={<Button type="primary" onClick={onClose}>I copied them</Button>}
+      footer={<Button type="primary" onClick={onClose}>{t('I copied them')}</Button>}
       closable={false}
       mask={{ closable: false }}
       width={720}
@@ -68,28 +69,25 @@ function KeysModal({ keys, onClose }: { keys: NewApiKey[]; onClose: () => void }
       <Alert
         type="warning"
         showIcon
-        title="Shown once. ES Manager does not keep them."
-        description="Give each key to the team through a safe channel (a password manager or secret store), never by email or in a ticket."
+        title={t('Shown once. ES Manager does not keep them.')}
+        description={t('Give each key to the team through a safe channel (a password manager or secret store), never by email or in a ticket.')}
         style={{ marginBottom: 12 }}
       />
       <Flex vertical gap={12}>
         {keys.map((key) => (
           <div key={key.id ?? key.name}>
             <Typography.Text strong>{key.name}</Typography.Text>
-            <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
-              id {key.id}
-              {key.expiration ? `, valid until ${dateTime(key.expiration)}` : ''}
+            <Typography.Text type="secondary" style={{ marginInlineStart: 8 }}>
+              {key.expiration ? t('id {id}, valid until {date}', { id: key.id, date: dateTime(key.expiration) }) : t('id {id}', { id: key.id })}
             </Typography.Text>
             <Flex gap={8} style={{ marginTop: 4 }}>
-              <Input readOnly value={key.encoded} style={{ fontFamily: 'monospace' }} aria-label={`API key ${key.name}`} />
+              <Input readOnly value={key.encoded} style={{ fontFamily: 'monospace' }} aria-label={t('API key {name}', { name: key.name })} />
               <Button
                 icon={<CopyOutlined />}
                 onClick={() =>
-                  copy(key.encoded, () => void message.success('Key copied'), () => void message.info('Select the key and copy it'))
+                  copy(key.encoded, () => void message.success(t('Key copied')), () => void message.info(t('Select the key and copy it')))
                 }
-              >
-                Copy
-              </Button>
+              >{t('Copy')}</Button>
             </Flex>
           </div>
         ))}
@@ -114,7 +112,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
   const dryRun = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/requests/{request_id}/plan/dry-run', path)),
     onSuccess: (result) => {
-      void message.info(result.conflicts ? `${result.conflicts} conflict(s) to resolve first` : `${result.changes} change(s) to make`)
+      void message.info(result.conflicts ? t('{count} conflict(s) to resolve first', { count: result.conflicts }) : t('{count} change(s) to make', { count: result.changes }))
       refresh()
     },
   })
@@ -125,7 +123,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
       form.resetFields()
       setApplying(false)
       setKeys(result.keys)
-      void message.success(result.plan.status === 'verified' ? 'Set up, and found on the cluster' : 'Applied')
+      void message.success(result.plan.status === 'verified' ? t('Set up, and found on the cluster') : t('Applied'))
       refresh()
     },
   })
@@ -140,7 +138,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
   const verify = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/requests/{request_id}/plan/verify', path)),
     onSuccess: (result) => {
-      void message.info(result.status === 'verified' ? 'Everything is on the cluster' : 'Not everything is on the cluster yet')
+      void message.info(result.status === 'verified' ? t('Everything is on the cluster') : t('Not everything is on the cluster yet'))
       refresh()
     },
   })
@@ -151,14 +149,16 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
   return (
     <Flex vertical gap={12}>
       <Flex gap={8} align="center" wrap>
-        <Typography.Text>
-          Plan for <Typography.Text strong>{plan.cluster}</Typography.Text>:
-        </Typography.Text>
-        <Tag color={status.color}>{status.label}</Tag>
+        <Typography.Text>{tx('Plan for {cluster}:', { cluster: <Typography.Text strong>{plan.cluster}</Typography.Text> })}</Typography.Text>
+        <Tag color={status.color}>{t(status.label)}</Tag>
         <Typography.Text type="secondary">
-          {plan.dry_run_at ? `dry run ${dateTime(plan.dry_run_at)}` : 'no dry run yet'}
-          {plan.applied_at ? ` · applied ${dateTime(plan.applied_at)} by ${plan.applied_by}` : ''}
-          {plan.verified_at ? ` · checked ${dateTime(plan.verified_at)}` : ''}
+          {[
+            plan.dry_run_at ? t('dry run {when}', { when: dateTime(plan.dry_run_at) }) : t('no dry run yet'),
+            plan.applied_at ? t('applied {when} by {user}', { when: dateTime(plan.applied_at), user: plan.applied_by }) : '',
+            plan.verified_at ? t('checked {when}', { when: dateTime(plan.verified_at) }) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Typography.Text>
       </Flex>
       {plan.warnings.map((w) => (
@@ -168,40 +168,29 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
         <Alert
           type="error"
           showIcon
-          title={`${plan.conflicts} conflict(s): objects with these names exist and ES Manager does not manage them for this project.`}
-          description="Rename or remove them on the cluster (or change the request), then run the dry run again."
+          title={t('{conflicts} conflict(s): objects with these names exist and ES Manager does not manage them for this project.', { conflicts: plan.conflicts })}
+          description={t('Rename or remove them on the cluster (or change the request), then run the dry run again.')}
         />
       )}
       {error && <Alert type="error" showIcon title={error.message} />}
       <Flex gap={8} wrap>
-        <Button icon={<ExperimentOutlined />} loading={dryRun.isPending} disabled={busy} onClick={() => dryRun.mutate()}>
-          Dry run
-        </Button>
-        <Button type="primary" icon={<PlayCircleOutlined />} disabled={busy || plan.status === 'verified'} onClick={() => setApplying(true)}>
-          Apply…
-        </Button>
+        <Button icon={<ExperimentOutlined />} loading={dryRun.isPending} disabled={busy} onClick={() => dryRun.mutate()}>{t('Dry run')}</Button>
+        <Button type="primary" icon={<PlayCircleOutlined />} disabled={busy || plan.status === 'verified'} onClick={() => setApplying(true)}>{t('Apply…')}</Button>
         <Dropdown
           disabled={busy}
           menu={{
             items: [
-              { key: 'devtools', label: 'For Kibana Dev Tools' },
-              { key: 'curl', label: 'As a bash script (curl)' },
+              { key: 'devtools', label: t('For Kibana Dev Tools') },
+              { key: 'curl', label: t('As a bash script (curl)') },
             ],
             onClick: ({ key }) => script.mutate(key as 'devtools' | 'curl'),
           }}
         >
-          <Button icon={<DownloadOutlined />} loading={script.isPending}>
-            Download script
-          </Button>
+          <Button icon={<DownloadOutlined />} loading={script.isPending}>{t('Download script')}</Button>
         </Dropdown>
-        <Button icon={<SafetyCertificateOutlined />} loading={verify.isPending} disabled={busy} onClick={() => verify.mutate()}>
-          Check the cluster
-        </Button>
+        <Button icon={<SafetyCertificateOutlined />} loading={verify.isPending} disabled={busy} onClick={() => verify.mutate()}>{t('Check the cluster')}</Button>
       </Flex>
-      <Typography.Text type="secondary">
-        The dry run and the check use the portal's read-only account. After a script runs, ES Manager checks the cluster
-        every 5 minutes and marks the request set up.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t("The dry run and the check use the portal's read-only account. After a script runs, ES Manager checks the cluster every 5 minutes and marks the request set up.")}</Typography.Text>
       <Table<PlanStep>
         rowKey="key"
         size="small"
@@ -212,9 +201,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
           expandedRowRender: (step) => (
             <Flex vertical gap={8}>
               {step.changed.length > 0 && (
-                <Typography.Text>
-                  Changes: <Typography.Text code>{step.changed.join(', ')}</Typography.Text>
-                </Typography.Text>
+                <Typography.Text>{tx('Changes: {fields}', { fields: <Typography.Text code>{step.changed.join(', ')}</Typography.Text> })}</Typography.Text>
               )}
               <pre style={{ margin: 0, maxHeight: 320, overflow: 'auto', fontSize: 12 }}>
                 {`${step.method} ${step.path}\n${step.body ? JSON.stringify(step.body, null, 2) : ''}`}
@@ -224,7 +211,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
         }}
         columns={[
           {
-            title: 'Step',
+            title: t('Step'),
             key: 'step',
             render: (_, step) => (
               <Flex vertical gap={2}>
@@ -236,7 +223,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
             ),
           },
           {
-            title: 'Dry run',
+            title: t('Dry run'),
             key: 'action',
             render: (_, step) => (
               <Flex vertical gap={2}>
@@ -250,7 +237,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
             ),
           },
           {
-            title: 'Applied',
+            title: t('Applied'),
             key: 'result',
             render: (_, step) =>
               step.result ? (
@@ -262,13 +249,13 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
                 <Typography.Text type="secondary">–</Typography.Text>
               ),
           },
-          { title: 'On the cluster', key: 'verified', render: (_, step) => <Verified step={step} /> },
+          { title: t('On the cluster'), key: 'verified', render: (_, step) => <Verified step={step} /> },
         ]}
       />
       <Modal
         open={applying}
-        title={`Apply ${request.number} on ${plan.cluster}`}
-        okText="Apply"
+        title={t('Apply {number} on {cluster}', { number: request.number, cluster: plan.cluster })}
+        okText={t('Apply')}
         confirmLoading={apply.isPending}
         onOk={() => form.submit()}
         onCancel={() => {
@@ -276,16 +263,13 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
           setApplying(false)
         }}
       >
-        <Typography.Paragraph>
-          Use an Elasticsearch account that may manage index templates, lifecycle policies, pipelines and security. It is
-          used for this apply only and never stored. A fresh dry run runs first; conflicts stop the apply.
-        </Typography.Paragraph>
+        <Typography.Paragraph>{t('Use an Elasticsearch account that may manage index templates, lifecycle policies, pipelines and security. It is used for this apply only and never stored. A fresh dry run runs first; conflicts stop the apply.')}</Typography.Paragraph>
         {apply.isError && <Alert type="error" showIcon title={apply.error.message} style={{ marginBottom: 12 }} />}
         <Form form={form} layout="vertical" onFinish={(values) => apply.mutate(values)}>
-          <Form.Item label="User name" name="username" rules={[{ required: true, message: 'Enter the user name' }]}>
+          <Form.Item label={t('User name')} name="username" rules={[{ required: true, message: t('Enter the user name') }]}>
             <Input autoComplete="off" />
           </Form.Item>
-          <Form.Item label="Password" name="password" rules={[{ required: true, message: 'Enter the password' }]}>
+          <Form.Item label={t('Password')} name="password" rules={[{ required: true, message: t('Enter the password') }]}>
             <Input.Password autoComplete="new-password" />
           </Form.Item>
         </Form>

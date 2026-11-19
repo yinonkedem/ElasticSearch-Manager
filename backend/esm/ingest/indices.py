@@ -23,6 +23,7 @@ from esm.db.models import (
     MappingBlob,
     MappingField,
 )
+from esm.i18n import T
 from esm.ingest.context import IngestContext, from_millis, to_int
 
 # name -> effective mapping of that index template (None when the template is unknown)
@@ -95,7 +96,7 @@ async def apply_indices(ctx: IngestContext, item: dict[str, Any]) -> None:
                     "index.created",
                     "index",
                     name,
-                    f"Index {name} created",
+                    T("Index {index} created", index=name),
                     details={"primaries": to_int(cat.get("pri")), "replicas": to_int(cat.get("rep"))},
                 )
         elif known and row.status and cat.get("status") and cat.get("status") != row.status:
@@ -153,7 +154,7 @@ async def apply_indices(ctx: IngestContext, item: dict[str, Any]) -> None:
                     "index.deleted",
                     "index",
                     row.name,
-                    f"Index {row.name} deleted",
+                    T("Index {index} deleted", index=row.name),
                     severity="warning",
                     details={"docs": row.docs_count, "store_bytes": row.store_bytes},
                     family_key=row.family_key,
@@ -293,7 +294,7 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
                     "alias.added",
                     "alias",
                     alias,
-                    f"Alias {alias} now points to {name}",
+                    T("Alias {alias} now points to {index}", alias=alias, index=name),
                     details={"index": name},
                     family_key=row.family_key,
                 )
@@ -302,7 +303,7 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
                     "alias.removed",
                     "alias",
                     alias,
-                    f"Alias {alias} removed from {name}",
+                    T("Alias {alias} removed from {index}", alias=alias, index=name),
                     details={"index": name},
                     family_key=row.family_key,
                 )
@@ -319,7 +320,7 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
                         "index.settings_changed",
                         "index",
                         name,
-                        f"Settings of {name} changed: {keys}",
+                        T("Settings of {index} changed: {settings}", index=name, settings=keys),
                         details={"changes": changes},
                         family_key=row.family_key,
                     )
@@ -340,7 +341,11 @@ async def apply_metadata(ctx: IngestContext, item: dict[str, Any]) -> None:
                             "index.mapping_changed",
                             "index",
                             name,
-                            f"Mapping of {name} changed: {change.summary()}",
+                            T(
+                                "Mapping of {index} changed: {change}",
+                                index=name,
+                                change=change.summary_msg(),
+                            ),
                             severity="warning" if change.retyped or change.removed else "info",
                             details=change.as_dict(),
                             family_key=row.family_key,
@@ -458,7 +463,7 @@ async def _apply_data_streams(ctx: IngestContext, item: dict[str, Any], known: b
                     "data_stream.created",
                     "data_stream",
                     name,
-                    f"Data stream {name} created",
+                    T("Data stream {name} created", name=name),
                     details={"template": ds.get("template")},
                     family_key=f"ds:{name}",
                 )
@@ -467,7 +472,11 @@ async def _apply_data_streams(ctx: IngestContext, item: dict[str, Any], known: b
                 "data_stream.rollover",
                 "data_stream",
                 name,
-                f"Data stream {name} rolled over (generation {generation})",
+                T(
+                    "Data stream {name} rolled over (generation {generation})",
+                    name=name,
+                    generation=generation,
+                ),
                 family_key=f"ds:{name}",
             )
         parsed = parse_data_stream_name(name)
@@ -499,7 +508,7 @@ async def _apply_data_streams(ctx: IngestContext, item: dict[str, Any], known: b
                     "data_stream.deleted",
                     "data_stream",
                     name,
-                    f"Data stream {name} deleted",
+                    T("Data stream {name} deleted", name=name),
                     severity="warning",
                     family_key=f"ds:{name}",
                 )
@@ -547,7 +556,7 @@ def _apply_lifecycle(
                 "index.lifecycle_error",
                 "index",
                 row.name,
-                f"Lifecycle error on {row.name}: {error}",
+                T("Lifecycle error on {index}: {error}", index=row.name, error=error),
                 severity="warning",
                 details=state or {},
                 family_key=row.family_key,
@@ -557,7 +566,7 @@ def _apply_lifecycle(
                 "index.lifecycle_recovered",
                 "index",
                 row.name,
-                f"Lifecycle of {row.name} is healthy again",
+                T("Lifecycle of {index} is healthy again", index=row.name),
                 family_key=row.family_key,
             )
         row.lifecycle = state

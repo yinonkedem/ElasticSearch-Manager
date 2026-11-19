@@ -14,6 +14,7 @@ from esm.clusters import secret_box
 from esm.config import Settings
 from esm.crypto import MasterKeyMissing
 from esm.db.models import Project
+from esm.i18n import t
 from esm.portal_audit import record
 
 router = APIRouter(prefix="/api/admin/directory", tags=["admin"])
@@ -54,7 +55,7 @@ async def put_directory(
     if body.enabled and not (body.urls and body.bind_dn and body.user_base):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "Enter the LDAPS address, the service account and the user base",
+            t("Enter the LDAPS address, the service account and the user base"),
         )
     _, encrypted = await directory_config.load(db)
     if body.bind_password:
@@ -112,9 +113,9 @@ def _test(
         bound = service.bind()
         steps.append(
             Step(
-                name="Connect over LDAPS and sign in with the service account",
+                name=t("Connect over LDAPS and sign in with the service account"),
                 ok=bool(bound),
-                detail=None if bound else str((service.result or {}).get("description") or "no answer"),
+                detail=None if bound else str((service.result or {}).get("description") or t("no answer")),
             )
         )
         if not bound or not username:
@@ -122,9 +123,9 @@ def _test(
         user = directory.find_user(service, config, username)
         steps.append(
             Step(
-                name=f"Find the user {username}",
+                name=t("Find the user {username}", username=username),
                 ok=user is not None,
-                detail=user.dn if user else "not found, or more than one match",
+                detail=user.dn if user else t("not found, or more than one match"),
             )
         )
         if user is None:
@@ -138,15 +139,15 @@ def _test(
         if password:
             own = connect(user.dn, password)
             ok = bool(own.bind())
-            steps.append(Step(name="Check the user's password", ok=ok, detail=None if ok else "rejected"))
+            steps.append(Step(name=t("Check the user's password"), ok=ok, detail=None if ok else "rejected"))
             own.unbind()
         user.groups = directory.user_groups(service, config, user)
-        steps.append(Step(name="Read the user's groups", ok=True, detail=f"{len(user.groups)} group(s)"))
+        steps.append(Step(name=t("Read the user's groups"), ok=True, detail=f"{len(user.groups)} group(s)"))
         out["groups"] = [{"dn": dn, "name": name} for dn, name in user.groups]
         out["user_groups"] = user.groups
         service.unbind()
     except Exception as exc:  # report every failure as a failed step, never as a server error
-        steps.append(Step(name="Connect over LDAPS", ok=False, detail=directory.describe(exc)))
+        steps.append(Step(name=t("Connect over LDAPS"), ok=False, detail=directory.describe(exc)))
     return out
 
 
@@ -157,7 +158,7 @@ async def test_directory(
     """Try the settings (saved or not) step by step; with a user, show their groups and what they get."""
     config = DirectorySettings.model_validate(body.settings.model_dump(exclude={"bind_password"}))
     if not config.urls:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Enter at least one ldaps:// address")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("Enter at least one ldaps:// address"))
     service_password = await _service_password(db, settings, body.settings.bind_password)
     result = await asyncio.to_thread(
         _test, config, service_password, body.username, body.password, settings.ca_bundle
@@ -173,13 +174,13 @@ async def test_directory(
         projects = sorted(p.slug for p in rows if p.id in access.project_ids)
         steps.append(
             Step(
-                name="Portal access from the groups",
+                name=t("Portal access from the groups"),
                 ok=bool(roles),
                 detail=(
                     f"roles {', '.join(roles)}" + (f"; projects {', '.join(projects)}" if projects else "")
                 )
                 if roles
-                else "no mapped group: this user could not sign in",
+                else t("no mapped group: this user could not sign in"),
             )
         )
     record(
@@ -225,7 +226,7 @@ async def search_groups_for_requests(
 async def _search_groups(db: DbSession, settings: Settings, q: str) -> list[GroupOut]:
     config, _encrypted = await directory_config.load(db)
     if not config.urls:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Set up the directory first")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("Set up the directory first"))
     password = await _service_password(db, settings, None)
     try:
         found = await asyncio.to_thread(

@@ -7,15 +7,19 @@ from typing import Any
 from esm.advisor.facts import ClusterFacts, FleetFacts, user_family
 from esm.advisor.rule import INFO, WARNING, Finding, rule
 from esm.advisor.rules.common import GB, listing, size
+from esm.i18n import N_, Join, T
 from esm.onboarding.sizing import size as declared_size
 
 
 @rule(
     "governance.unowned",
     "governance",
-    "Data without an owner",
-    "Index patterns that belong to no project have nobody to ask before deleting them, nobody to warn when "
-    "they grow, and no one to bill.",
+    N_("Data without an owner"),
+    N_(
+        "Index patterns that belong to no project have nobody to ask before deleting them, nobody to warn "
+        "when "
+        "they grow, and no one to bill."
+    ),
     min_bytes=1_000_000,
 )
 def unowned(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -34,10 +38,16 @@ def unowned(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=INFO,
-        title=f"{facts.cluster.name}: {len(orphans)} index pattern(s) without an owner ({size(total)})",
-        detail=f"{listing([f'{f.name} ({size(f.store_bytes)})' for f in orphans])}. Projects → Unowned "
-        "suggests "
-        "likely owners.",
+        title=T(
+            "{cluster}: {count} index pattern(s) without an owner ({size})",
+            cluster=facts.cluster.name,
+            count=len(orphans),
+            size=size(total),
+        ),
+        detail=T(
+            "{patterns}. Projects → Unowned suggests likely owners.",
+            patterns=listing([f"{f.name} ({size(f.store_bytes)})" for f in orphans]),
+        ),
         evidence={"patterns": [f.key for f in orphans], "bytes": total},
     )
 
@@ -45,9 +55,12 @@ def unowned(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
 @rule(
     "governance.over_declared",
     "governance",
-    "Bigger than declared",
-    "The team's onboarding request declared a volume, and the cluster was chosen for it. Much more data than "
-    "declared can fill the cluster for everyone.",
+    N_("Bigger than declared"),
+    N_(
+        "The team's onboarding request declared a volume, and the cluster was chosen for it. Much more data "
+        "than "
+        "declared can fill the cluster for everyone."
+    ),
     ratio=1.2,
     min_gb=1.0,
 )
@@ -70,12 +83,21 @@ def over_declared(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Findi
             family_key=family.key,
             project_id=family.project_id or commitment.project_id,
             severity=WARNING,
-            title=f"{family.name}: {size(actual)} stored, {size(declared)} declared",
-            detail=f"Request {commitment.request} (dataset {commitment.dataset.name}) declared about "
-            f"{size(declared)} "
-            f"of primary data; the pattern holds {actual / declared:.1f} times that. Ask the team, then "
-            "update the "
-            "request or the cluster's capacity.",
+            title=T(
+                "{pattern}: {actual} stored, {declared} declared",
+                pattern=family.name,
+                actual=size(actual),
+                declared=size(declared),
+            ),
+            detail=T(
+                "Request {request} (dataset {dataset}) declared about {declared} of primary data; the "
+                "pattern holds "
+                "{times:.1f} times that. Ask the team, then update the request or the cluster's capacity.",
+                request=commitment.request,
+                dataset=commitment.dataset.name,
+                declared=size(declared),
+                times=actual / declared,
+            ),
             evidence={"declared_bytes": declared, "actual_bytes": actual, "request": commitment.request},
         )
 
@@ -83,9 +105,11 @@ def over_declared(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Findi
 @rule(
     "version.drift",
     "governance",
-    "Different versions in one environment",
-    "Clusters of one environment on different versions behave differently: what works in one may fail in "
-    "another. Keep each environment on one version.",
+    N_("Different versions in one environment"),
+    N_(
+        "Clusters of one environment on different versions behave differently: what works in one may fail in "
+        "another. Keep each environment on one version."
+    ),
     fleet=True,
 )
 def drift(facts: FleetFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -104,7 +128,18 @@ def drift(facts: FleetFacts, values: dict[str, Any]) -> Iterator[Finding]:
             object_kind="environment",
             object_key=environment,
             severity=INFO,
-            title=f"{environment}: clusters on {len(versions)} versions",
-            detail="; ".join(f"{v}: {listing(sorted(n), 4)}" for v, n in sorted(versions.items())) + ".",
+            title=T(
+                "{environment}: clusters on {count} versions", environment=environment, count=len(versions)
+            ),
+            detail=T(
+                "{versions}.",
+                versions=Join(
+                    "; ",
+                    [
+                        T("{version}: {clusters}", version=v, clusters=listing(sorted(n), 4))
+                        for v, n in sorted(versions.items())
+                    ],
+                ),
+            ),
             evidence={"versions": {v: sorted(n) for v, n in versions.items()}},
         )

@@ -7,6 +7,7 @@ from esm.crypto import SecretBox
 from esm.db.models import Cluster
 from esm.es import api
 from esm.es.client import ClusterConnection, ESClient, ESError, ESUnavailable, TlsMode
+from esm.i18n import t
 
 MIN_SUPPORTED = (7, 17, 0)
 
@@ -57,7 +58,7 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
             return result
         except ESError as exc:
             result["error"] = (
-                "Wrong username/password or API key."
+                t("Wrong username/password or API key.")
                 if exc.status == 401
                 else f"{exc.status} {exc.error_type}: {exc.reason}"
             )
@@ -72,11 +73,16 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
             "build_flavor": version.get("build_flavor"),
         }
         if version.get("distribution") == "opensearch":
-            result["error"] = "This is OpenSearch, not Elasticsearch. ES Manager supports Elasticsearch only."
+            result["error"] = t(
+                "This is OpenSearch, not Elasticsearch. ES Manager supports Elasticsearch only."
+            )
             return result
         if api.parse_version(version.get("number", "")) < MIN_SUPPORTED:
             warnings.append(
-                f"Elasticsearch {version.get('number')} is older than 7.17; some features may not work."
+                t(
+                    "Elasticsearch {value} is older than 7.17; some features may not work.",
+                    value=version.get("number"),
+                )
             )
 
         try:
@@ -90,13 +96,15 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
             }
             if "superuser" in roles:
                 warnings.append(
-                    "This account is a superuser. Use the read-only esm_monitor role instead "
-                    "(see the setup guide)."
+                    t(
+                        "This account is a superuser. Use the read-only esm_monitor role instead "
+                        "(see the setup guide)."
+                    )
                 )
         except ESError as exc:
             if "security" in exc.reason.lower() and "not enabled" in exc.reason.lower():
                 warnings.append(
-                    "Security is disabled on this cluster: anyone on the network can read and change it."
+                    t("Security is disabled on this cluster: anyone on the network can read and change it.")
                 )
 
         try:
@@ -109,12 +117,12 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
         except ESError:
             result["license"] = None
 
-        result["capabilities"] = await api.probe_capabilities(es)
+        result["capabilities"] = api.capabilities_out(await api.probe_capabilities(es))
         if conn.tls_mode == "insecure":
             warnings.append(
-                "TLS verification is off: the connection could be intercepted. Upload the CA certificate."
+                t("TLS verification is off: the connection could be intercepted. Upload the CA certificate.")
             )
         if any(h.startswith("http://") for h in conn.hosts):
-            warnings.append("Plain HTTP: credentials travel unencrypted.")
+            warnings.append(t("Plain HTTP: credentials travel unencrypted."))
         result["ok"] = True
     return result

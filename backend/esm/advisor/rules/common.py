@@ -2,10 +2,12 @@
 
 import json
 import re
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
 from esm.db.models import EsIndex
+from esm.i18n import Join, Msg, T, Text, items
 
 GB = 1024**3
 DURATION = re.compile(r"^(\d+)(ms|s|m|h|d)$")
@@ -24,9 +26,14 @@ def size(value: float | int | None) -> str:
     return f"{amount:.1f} TB"
 
 
-def listing(names: list[str], limit: int = LISTED) -> str:
-    shown = ", ".join(names[:limit])
-    return f"{shown} and {len(names) - limit} more" if len(names) > limit else shown
+def listing(names: Sequence[Text], limit: int = LISTED) -> Text:
+    """ "a, b, c and 2 more", in the reader's language (names, or messages such as "user x")."""
+    if all(isinstance(n, str) for n in names):
+        return items([str(n) for n in names], limit)
+    shown = Join(", ", list(names[:limit]))
+    return (
+        T("{names} and {count} more", names=shown, count=len(names) - limit) if len(names) > limit else shown
+    )
 
 
 def seconds(text: str | None) -> float | None:
@@ -35,8 +42,8 @@ def seconds(text: str | None) -> float | None:
     return int(match[1]) * SECONDS[match[2]] if match else None
 
 
-def days(value: float) -> str:
-    return f"{value:.0f} day{'s' if round(value) != 1 else ''}"
+def days(value: float) -> Msg:
+    return T("1 day") if round(value) == 1 else T("{count:.0f} days", count=value)
 
 
 def age_days(when: datetime | None, now: datetime) -> float | None:
@@ -57,5 +64,11 @@ def request(method: str, path: str, payload: Any | None = None) -> str:
     return f"{method} {path}" + (f"\n{body(payload)}" if payload is not None else "")
 
 
-def requests(*parts: str) -> str:
-    return "\n\n".join(parts)
+def requests(*parts: Text) -> Join:
+    """Dev Tools requests (verbatim) and the comments before them (translated), a blank line apart."""
+    return Join("\n\n", parts)
+
+
+def commented(comment: Msg, *lines: Text) -> Join:
+    """ "# What this does" above the requests it explains."""
+    return Join("\n", [comment, *lines])

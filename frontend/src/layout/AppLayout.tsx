@@ -23,6 +23,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { useRequestCounts } from '../pages/requests/counts'
 import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
+import { t } from '../i18n'
+import { roleLabel, usePreferenceMenu } from '../i18n/Switches'
 
 const { Header, Sider, Content } = Layout
 
@@ -32,11 +34,11 @@ type MenuItem = Required<MenuProps>['items'][number]
 function requestsLabel(waiting: number) {
   return waiting > 0 ? (
     <Space size={6}>
-      Requests
-      <Badge count={waiting} size="small" title={`${waiting} waiting for you`} />
+      {t('Requests')}
+      <Badge count={waiting} size="small" title={t('{waiting} waiting for you', { waiting })} />
     </Space>
   ) : (
-    'Requests'
+    t('Requests')
   )
 }
 
@@ -44,32 +46,32 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
   if (!seesEverything) {
     // Developers: their own projects and requests.
     return [
-      { key: '/', icon: <TeamOutlined />, label: 'My projects' },
+      { key: '/', icon: <TeamOutlined />, label: t('My projects') },
       { key: '/requests', icon: <FormOutlined />, label: requestsLabel(waiting) },
     ]
   }
   const items: MenuItem[] = [
-    { key: '/', icon: <DashboardOutlined />, label: 'Fleet' },
-    { key: '/catalog', icon: <DatabaseOutlined />, label: 'Data catalog' },
-    { key: '/projects', icon: <TeamOutlined />, label: 'Projects' },
+    { key: '/', icon: <DashboardOutlined />, label: t('Fleet') },
+    { key: '/catalog', icon: <DatabaseOutlined />, label: t('Data catalog') },
+    { key: '/projects', icon: <TeamOutlined />, label: t('Projects') },
     { key: '/requests', icon: <FormOutlined />, label: requestsLabel(waiting) },
-    { key: '/activity', icon: <HistoryOutlined />, label: 'Activity' },
-    { key: '/advisor', icon: <BulbOutlined />, label: 'Advisor' },
-    { key: '/reports', icon: <BarChartOutlined />, label: 'Reports' },
+    { key: '/activity', icon: <HistoryOutlined />, label: t('Activity') },
+    { key: '/advisor', icon: <BulbOutlined />, label: t('Advisor') },
+    { key: '/reports', icon: <BarChartOutlined />, label: t('Reports') },
   ]
   if (isAdmin) {
     items.push({
       key: 'admin',
       icon: <SettingOutlined />,
-      label: 'Admin',
+      label: t('Admin'),
       children: [
-        { key: '/admin/clusters', icon: <ClusterOutlined />, label: 'Clusters' },
-        { key: '/admin/environments', icon: <EnvironmentOutlined />, label: 'Environments' },
-        { key: '/admin/telemetry', icon: <DatabaseFilled />, label: 'Telemetry store' },
-        { key: '/admin/audit', icon: <AuditOutlined />, label: 'Audit logs' },
-        { key: '/admin/notifications', icon: <NotificationOutlined />, label: 'Notifications' },
-        { key: '/admin/users', icon: <UserOutlined />, label: 'Users' },
-        { key: '/admin/directory', icon: <ApartmentOutlined />, label: 'Directory (AD)' },
+        { key: '/admin/clusters', icon: <ClusterOutlined />, label: t('Clusters') },
+        { key: '/admin/environments', icon: <EnvironmentOutlined />, label: t('Environments') },
+        { key: '/admin/telemetry', icon: <DatabaseFilled />, label: t('Telemetry store') },
+        { key: '/admin/audit', icon: <AuditOutlined />, label: t('Audit logs') },
+        { key: '/admin/notifications', icon: <NotificationOutlined />, label: t('Notifications') },
+        { key: '/admin/users', icon: <UserOutlined />, label: t('Users') },
+        { key: '/admin/directory', icon: <ApartmentOutlined />, label: t('Directory (AD)') },
       ],
     })
   }
@@ -98,10 +100,13 @@ export function AppLayout() {
     document.title = portal?.name ? `ES Manager · ${portal.name}` : 'ES Manager'
   }, [portal?.name])
 
+  const preferences = usePreferenceMenu()
   const userMenu: MenuProps['items'] = [
-    { key: 'roles', label: <Space size={4}>{user?.roles.map((role) => <Tag key={role}>{role}</Tag>)}</Space>, disabled: true },
+    { key: 'roles', label: <Space size={4}>{user?.roles.map((role) => <Tag key={role}>{roleLabel(role)}</Tag>)}</Space>, disabled: true },
     { type: 'divider' },
-    { key: 'logout', icon: <LogoutOutlined />, label: 'Sign out', onClick: () => void logout() },
+    ...(preferences.items ?? []),
+    { type: 'divider' },
+    { key: 'logout', icon: <LogoutOutlined />, label: t('Sign out'), onClick: () => void logout() },
   ]
 
   return (
@@ -125,7 +130,10 @@ export function AppLayout() {
           <div style={{ flex: 1, lineHeight: 'normal' }}>
             <EnvironmentTag portal={portal} />
           </div>
-          <Dropdown menu={{ items: userMenu }} trigger={['click']}>
+          <Dropdown
+            menu={{ items: userMenu, selectable: true, selectedKeys: preferences.selected, onClick: ({ key }) => preferences.onClick(key) }}
+            trigger={['click']}
+          >
             <Space style={{ cursor: 'pointer' }}>
               <Avatar size="small" icon={<UserOutlined />} />
               <Typography.Text style={{ whiteSpace: 'nowrap' }}>{user?.display_name || user?.username}</Typography.Text>

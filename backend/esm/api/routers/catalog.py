@@ -12,10 +12,11 @@ from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from esm import disk_usage, samples
+from esm import disk_usage, i18n, ownership, samples
 from esm.api.access import can_view_mapping, ensure_family_visible
 from esm.api.deps import AdminUser, AnyUser, AppSettings, DbSession, ViewerUser, client_ip
 from esm.api.routers.fleet import IndexOut, RangeName, object_summary
+from esm.audit.correlate import actor_out
 from esm.catalog import mappings, templates
 from esm.catalog.classify import time_field
 from esm.catalog.mappings import Field
@@ -37,6 +38,7 @@ from esm.db.models import (
 )
 from esm.es import api
 from esm.es.client import ESClient, ESError, ESUnavailable
+from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.reader import FAMILY_SERIES
 
@@ -123,7 +125,7 @@ def family_out(fam: EsFamily, cluster: Cluster, slugs: dict[int, str]) -> Family
         project_id=fam.project_id,
         project=slugs.get(fam.project_id) if fam.project_id else None,
         owner_source=fam.owner_source,
-        owner_detail=fam.owner_detail,
+        owner_detail=ownership.detail_out(fam.owner_source, fam.owner_detail),
         meta_project=fam.meta_project,
         meta_source=fam.meta_source,
     )
@@ -174,7 +176,7 @@ async def families(
 async def _family_or_404(db: AsyncSession, family_id: int) -> tuple[EsFamily, Cluster]:
     fam = await db.get(EsFamily, family_id)
     if fam is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Index pattern not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Index pattern not found"))
     cluster = await db.get(Cluster, fam.cluster_id)
     assert cluster is not None
     return fam, cluster
@@ -275,11 +277,11 @@ def _saved_sample_account(cluster: Cluster, settings: Settings) -> str | None:
     try:
         return _account(secret_box(settings).decrypt(cluster.sample_credentials_enc))
     except MasterKeyMissing:
-        return "saved account"
+        return t("saved account")
 
 
 def _account(credentials: dict[str, Any]) -> str:
-    return str(credentials.get("username") or "API key")
+    return str(credentials.get("username") or t("API key"))
 
 
 @router.get("/catalog/families/{family_id}")
@@ -487,9 +489,9 @@ def _event_out(e: ChangeEvent, cluster: str, environment: str) -> EventOut:
         object_name=e.object_name,
         family_key=e.family_key,
         severity=e.severity,
-        summary=e.summary,
+        summary=i18n.render(e.summary_msg, fallback=e.summary) or e.summary,
         details=e.details,
-        actor=e.actor,
+        actor=actor_out(e.actor),
     )
 
 
@@ -602,7 +604,7 @@ class MappingOut(BaseModel):
 async def mapping_body(digest: str, db: DbSession, user: AnyUser) -> MappingOut:
     blob = await db.get(MappingBlob, digest) if await can_view_mapping(db, user, digest) else None
     if blob is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Mapping not found"))
     return MappingOut(hash=blob.hash, field_count=blob.field_count, body=blob.body)
 
 
@@ -622,7 +624,7 @@ async def mapping_diff(
     found = await _fields(db, [old, new])
     visible = await can_view_mapping(db, user, old) and await can_view_mapping(db, user, new)
     if not visible or not await db.get(MappingBlob, old) or not await db.get(MappingBlob, new):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Mapping not found"))
     change = mappings.diff_fields(found[old], found[new])
     return MappingChange(summary=change.summary(), change=change.as_dict())
 
@@ -686,8 +688,10 @@ async def start_disk_usage(
     if capability is not None and not capability.get("ok"):
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "The account ES Manager uses on this cluster may not analyze disk usage. Give it the role "
-            "esm_disk_usage too (es-setup/README.md in the bundle).",
+            t(
+                "The account ES Manager uses on this cluster may not analyze disk usage. Give it the role "
+                "esm_disk_usage too (es-setup/README.md in the bundle)."
+            ),
         )
     open_members = [m for m in await _members(db, fam) if m.status == "open"]
     if body.index:
@@ -695,7 +699,7 @@ async def start_disk_usage(
     else:
         target = open_members[0] if open_members else None
     if target is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No open index of this pattern has that name")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("No open index of this pattern has that name"))
     busy = await db.scalar(
         select(DiskUsageReport.id).where(
             DiskUsageReport.cluster_id == cluster.id,
@@ -706,7 +710,7 @@ async def start_disk_usage(
     if busy:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "An analysis is already running on this cluster. Try again when it ends.",
+            t("An analysis is already running on this cluster. Try again when it ends."),
         )
     report = DiskUsageReport(
         cluster_id=cluster.id,
@@ -781,7 +785,7 @@ async def sample_documents(
     if not settings.sample_viewer:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
-            "The sample document viewer is off for this portal (Helm value config.sampleViewer).",
+            t("The sample document viewer is off for this portal (Helm value config.sampleViewer)."),
         )
     fam, cluster = await _family_or_404(db, family_id)
     try:
@@ -792,14 +796,14 @@ async def sample_documents(
             )
             if not (credentials.get("password") or credentials.get("api_key")):
                 raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_CONTENT, "Enter the password or the API key"
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, t("Enter the password or the API key")
                 )
         elif cluster.sample_credentials_enc:
             credentials = box.decrypt(cluster.sample_credentials_enc)
         else:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
-                "Enter an Elasticsearch account that may read this index, or save one for this cluster.",
+                t("Enter an Elasticsearch account that may read this index, or save one for this cluster."),
             )
     except MasterKeyMissing as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
@@ -808,7 +812,7 @@ async def sample_documents(
         next((m for m in members if m.name == body.index), None) if body.index else next(iter(members), None)
     )
     if target is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No open index of this pattern has that name")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("No open index of this pattern has that name"))
     fields = (await _fields(db, [target.mapping_hash]))[target.mapping_hash] if target.mapping_hash else []
     newest_by = time_field(fields) if body.order == "newest" else None
     search = samples.search_body(body.size, body.order, body.query, newest_by)
@@ -818,15 +822,22 @@ async def sample_documents(
             found = await api.search_samples(es, target.name, search)
     except ESError as exc:
         if exc.status == 401:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Elasticsearch rejected this account.") from exc
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, t("Elasticsearch rejected this account.")
+            ) from exc
         if exc.status == 403:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
-                f"This account may not read {target.name} (it needs the read privilege).",
+                t("This account may not read {name} (it needs the read privilege).", name=target.name),
             ) from exc
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"{exc.error_type}: {exc.reason}") from exc
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"{exc.error_type}: {exc.reason}",
+        ) from exc
     except ESUnavailable as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"The cluster did not answer: {exc}") from exc
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, t("The cluster did not answer: {exc}", exc=exc)
+        ) from exc
 
     names = samples.sensitive_names(settings.sample_redact)
     documents: list[SampleDocument] = []

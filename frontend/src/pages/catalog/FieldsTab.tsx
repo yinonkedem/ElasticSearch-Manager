@@ -8,6 +8,7 @@ import { OriginTag } from '../../components/CatalogTags'
 import { MappingJson } from '../../components/MappingJson'
 import { STATUS } from '../../theme/viz'
 import { count, dateTime } from '../../utils/format'
+import { t } from '../../i18n'
 
 const CONTAINERS = new Set(['object', 'nested'])
 
@@ -21,7 +22,7 @@ function UsageCell({ field, since }: { field: FieldInfo; since: string | null | 
   if (CONTAINERS.has(field.type)) return <Typography.Text type="secondary">–</Typography.Text>
   if (!field.usage) {
     return (
-      <Tooltip title="Collected every hour from the newest indices of this pattern">
+      <Tooltip title={t('Collected every hour from the newest indices of this pattern')}>
         <Typography.Text type="secondary">–</Typography.Text>
       </Tooltip>
     )
@@ -29,19 +30,19 @@ function UsageCell({ field, since }: { field: FieldInfo; since: string | null | 
   const usage = field.usage
   if (!usage.any) {
     return (
-      <Tooltip title={`No search touched this field since ${dateTime(since)}`}>
-        <Typography.Text type="secondary">not used</Typography.Text>
+      <Tooltip title={t('No search touched this field since {since}', { since: dateTime(since) })}>
+        <Typography.Text type="secondary">{t('not used')}</Typography.Text>
       </Tooltip>
     )
   }
   const how = [
-    usage.search ? `searched in the index ${count(usage.search)}` : '',
-    usage.doc_values ? `read from doc values ${count(usage.doc_values)}` : '',
-    usage.stored ? `stored fields ${count(usage.stored)}` : '',
-    usage.knn ? `vector search ${count(usage.knn)}` : '',
+    usage.search ? t('searched in the index {count}', { count: count(usage.search) }) : '',
+    usage.doc_values ? t('read from doc values {count}', { count: count(usage.doc_values) }) : '',
+    usage.stored ? t('stored fields {count}', { count: count(usage.stored) }) : '',
+    usage.knn ? t('vector search {count}', { count: count(usage.knn) }) : '',
   ].filter(Boolean)
   return (
-    <Tooltip title={`${how.join(' · ')} (since ${dateTime(since)})`}>
+    <Tooltip title={t('{value} (since {since})', { value: how.join(' · '), since: dateTime(since) })}>
       <span>{count(usage.any)}</span>
     </Tooltip>
   )
@@ -49,8 +50,8 @@ function UsageCell({ field, since }: { field: FieldInfo; since: string | null | 
 
 function ConflictMark() {
   return (
-    <Tooltip title="Typed differently in other indices of this pattern">
-      <WarningFilled style={{ color: STATUS.warning }} aria-label="type conflict" />
+    <Tooltip title={t('Typed differently in other indices of this pattern')}>
+      <WarningFilled style={{ color: STATUS.warning }} aria-label={t('type conflict')} />
     </Tooltip>
   )
 }
@@ -123,36 +124,31 @@ export function FieldsTab({ family, initialQuery = '' }: { family: FamilyDetail;
   // Synthetic _source rebuilds returned documents from doc values: every returned field counts as read.
   const syntheticSource = family.index_mode === 'logsdb' || family.index_mode === 'time_series'
 
-  const options: { value: Show; label: ReactNode }[] = [{ value: 'all', label: `All (${fields.length})` }]
-  if (hasTemplate) options.push({ value: 'dynamic', label: `Added dynamically (${counts.dynamic})` })
-  if (hasUsage) options.push({ value: 'unused', label: `Not used (${counts.unused})` })
-  if (counts.conflicts) options.push({ value: 'conflicts', label: `Conflicts (${counts.conflicts})` })
+  const options: { value: Show; label: ReactNode }[] = [{ value: 'all', label: t('All ({length})', { length: fields.length }) }]
+  if (hasTemplate) options.push({ value: 'dynamic', label: t('Added dynamically ({dynamic})', { dynamic: counts.dynamic }) })
+  if (hasUsage) options.push({ value: 'unused', label: t('Not used ({unused})', { unused: counts.unused }) })
+  if (counts.conflicts) options.push({ value: 'conflicts', label: t('Conflicts ({conflicts})', { conflicts: counts.conflicts }) })
 
   if (fields.length === 0) {
-    return <Typography.Text type="secondary">No mapping yet: the indices of this pattern have no fields.</Typography.Text>
+    return <Typography.Text type="secondary">{t('No mapping yet: the indices of this pattern have no fields.')}</Typography.Text>
   }
   return (
     <Flex vertical gap={12}>
-      <Typography.Text type="secondary">
-        The mapping of the newest index, {family.newest_index}.
-        {hasUsage && ` Use counts are searches that read each field since ${dateTime(since)}.`}
+      <Typography.Text type="secondary">{t('The mapping of the newest index, {newest_index}.', { newest_index: family.newest_index })}{hasUsage && ` ${t('Use counts are searches that read each field since {since}.', { since: dateTime(since) })}`}
         {hasUsage &&
           syntheticSource &&
-          ' This pattern rebuilds _source from doc values, so returning a document counts as reading all its fields:' +
-            ' "not used" fields were not even returned, and the doc values count includes results shown.'}
+          ` ${t('This pattern rebuilds _source from doc values, so returning a document counts as reading all its fields: "not used" fields were not even returned, and the doc values count includes results shown.')}`}
       </Typography.Text>
       <Flex gap={8} wrap align="center" justify="space-between">
         <Flex gap={8} wrap align="center">
           <Segmented<Show> value={show} onChange={setShow} options={options} />
-          <Input.Search allowClear placeholder="Field name…" style={{ width: 220 }} defaultValue={initialQuery}
+          <Input.Search allowClear placeholder={t('Field name…')} style={{ width: 220 }} defaultValue={initialQuery}
             onSearch={setQuery} onChange={(e) => setQuery(e.target.value)} />
         </Flex>
         <Flex gap={8}>
           <Segmented<'table' | 'tree'> value={view} onChange={setView}
-            options={[{ value: 'table', label: 'Table' }, { value: 'tree', label: 'Tree' }]} />
-          <Button onClick={() => setJson(true)} disabled={!family.newest_mapping}>
-            Mapping JSON
-          </Button>
+            options={[{ value: 'table', label: t('Table') }, { value: 'tree', label: t('Tree') }]} />
+          <Button onClick={() => setJson(true)} disabled={!family.newest_mapping}>{t('Mapping JSON')}</Button>
         </Flex>
       </Flex>
       {view === 'tree' ? (
@@ -163,10 +159,10 @@ export function FieldsTab({ family, initialQuery = '' }: { family: FamilyDetail;
           size="small"
           dataSource={shown}
           pagination={{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }}
-          locale={{ emptyText: 'No field matches' }}
+          locale={{ emptyText: t('No field matches') }}
           columns={[
             {
-              title: 'Field',
+              title: t('Field'),
               dataIndex: 'path',
               render: (p: string, f) => (
                 <Flex gap={6} align="center">
@@ -175,14 +171,14 @@ export function FieldsTab({ family, initialQuery = '' }: { family: FamilyDetail;
                 </Flex>
               ),
             },
-            { title: 'Type', dataIndex: 'type', render: (t: string) => <Tag>{t}</Tag> },
+            { title: t('Type'), dataIndex: 'type', render: (type: string) => <Tag>{type}</Tag> },
             ...(hasTemplate
-              ? [{ title: 'Origin', key: 'origin', render: (_: unknown, f: FieldInfo) => <OriginTag origin={f.origin} /> }]
+              ? [{ title: t('Origin'), key: 'origin', render: (_: unknown, f: FieldInfo) => <OriginTag origin={f.origin} /> }]
               : []),
             ...(hasUsage
               ? [
                   {
-                    title: 'Used',
+                    title: t('Used'),
                     key: 'usage',
                     align: 'right' as const,
                     sorter: (a: FieldInfo, b: FieldInfo) => (a.usage?.any ?? -1) - (b.usage?.any ?? -1),
@@ -191,7 +187,7 @@ export function FieldsTab({ family, initialQuery = '' }: { family: FamilyDetail;
                 ]
               : []),
             {
-              title: 'Settings',
+              title: t('Settings'),
               dataIndex: 'params',
               render: (params: Record<string, unknown>) => (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -204,7 +200,7 @@ export function FieldsTab({ family, initialQuery = '' }: { family: FamilyDetail;
           ]}
         />
       )}
-      <MappingJson hash={json ? (family.newest_mapping ?? null) : null} title={`Mapping of ${family.newest_index}`}
+      <MappingJson hash={json ? (family.newest_mapping ?? null) : null} title={t('Mapping of {newest_index}', { newest_index: family.newest_index })}
         onClose={() => setJson(false)} />
     </Flex>
   )

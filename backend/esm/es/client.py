@@ -15,6 +15,7 @@ from urllib.parse import quote
 import httpx
 
 from esm import __version__
+from esm.i18n import t
 
 TlsMode = Literal["strict", "relaxed", "insecure"]
 
@@ -79,23 +80,25 @@ def describe_connection_error(exc: Exception) -> str:
     text = str(exc) or type(exc).__name__
     if "CERTIFICATE_VERIFY_FAILED" in text or "certificate verify failed" in text:
         hint = (
-            " - upload the cluster's CA certificate"
+            t("upload the cluster's CA certificate")
             if "unable to get local issuer" in text or "self-signed" in text
-            else " - if the CA is an older internal CA, try TLS mode 'relaxed'"
+            else t("if the CA is an older internal CA, try TLS mode 'relaxed'")
             if "Authority Key Identifier" in text or "Basic Constraints" in text
             else ""
         )
         match = re.search(r"certificate verify failed: ([^(]+)", text)
-        reason = match[1].strip() if match else "verification failed"
-        return f"TLS certificate not trusted ({reason}){hint}"
+        reason = match[1].strip() if match else t("verification failed")
+        if hint:
+            return t("TLS certificate not trusted ({reason}) - {hint}", reason=reason, hint=hint)
+        return t("TLS certificate not trusted ({reason})", reason=reason)
     if isinstance(exc, httpx.ConnectTimeout):
-        return "connection timed out (firewall or wrong address?)"
+        return t("connection timed out (firewall or wrong address?)")
     if isinstance(exc, httpx.ReadTimeout):
-        return "no answer in time (cluster overloaded?)"
+        return t("no answer in time (cluster overloaded?)")
     if "Name or service not known" in text or "nodename nor servname" in text:
-        return "host name not found (DNS)"
+        return t("host name not found (DNS)")
     if "Connection refused" in text:
-        return "connection refused (wrong port, or Elasticsearch is down)"
+        return t("connection refused (wrong port, or Elasticsearch is down)")
     return text
 
 

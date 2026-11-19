@@ -17,6 +17,7 @@ from esm.config import Settings
 from esm.db.models import Cluster, DiskUsageReport
 from esm.es import api
 from esm.es.client import ESClient, ESError, ESUnavailable
+from esm.i18n import t
 
 log = structlog.get_logger("esm.disk_usage")
 
@@ -49,10 +50,12 @@ def summarize(raw: dict[str, Any], index: str) -> dict[str, Any]:
 def describe(exc: BaseException) -> str:
     if isinstance(exc, ESError):
         if exc.status == 403:
-            return "The cluster's account may not analyze disk usage: add the role esm_disk_usage (es-setup)."
+            return t(
+                "The cluster's account may not analyze disk usage: add the role esm_disk_usage (es-setup).",
+            )
         return f"{exc.status} {exc.error_type}: {exc.reason}"[:1000]
     if isinstance(exc, TimeoutError):
-        return f"No answer within {int(TIMEOUT_SECONDS / 60)} minutes."
+        return t("No answer within {value} minutes.", value=int(TIMEOUT_SECONDS / 60))
     return (str(exc) or type(exc).__name__)[:1000]
 
 
@@ -73,7 +76,7 @@ async def run(sessionmaker: async_sessionmaker[AsyncSession], settings: Settings
         async with ESClient(conn, ca_bundle=settings.ca_bundle) as es:
             result = summarize(await api.disk_usage(es, index), index)
     except asyncio.CancelledError:
-        error = "Interrupted: the portal stopped before the analysis finished."
+        error = t("Interrupted: the portal stopped before the analysis finished.")
         await _finish(sessionmaker, report_id, None, error)
         raise
     except (ESError, ESUnavailable, TimeoutError) as exc:
@@ -106,5 +109,5 @@ def status_of(report: DiskUsageReport, now: datetime | None = None) -> tuple[str
     """The status to show: a report left running too long was interrupted."""
     now = now or datetime.now(UTC)
     if report.status == "running" and report.requested_at < now - STALE_AFTER:
-        return "failed", "Interrupted: the portal restarted before the analysis finished."
+        return "failed", t("Interrupted: the portal restarted before the analysis finished.")
     return report.status, report.error

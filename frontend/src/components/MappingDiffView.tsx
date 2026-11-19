@@ -1,4 +1,5 @@
 import { Flex, Table, Tag, Typography } from 'antd'
+import { msg, t } from '../i18n'
 
 interface Change {
   added?: { path: string; type: string }[]
@@ -15,10 +16,10 @@ interface Row {
 }
 
 const LABEL: Record<Row['what'], { text: string; color?: string }> = {
-  added: { text: 'added', color: 'success' },
-  removed: { text: 'removed', color: 'error' },
-  retyped: { text: 'type changed', color: 'warning' },
-  changed: { text: 'settings changed' },
+  added: { text: msg('added'), color: 'success' },
+  removed: { text: msg('removed'), color: 'error' },
+  retyped: { text: msg('type changed'), color: 'warning' },
+  changed: { text: msg('settings changed') },
 }
 
 function settings(value: unknown): string {
@@ -26,7 +27,7 @@ function settings(value: unknown): string {
 }
 
 /** A field-level mapping change: added, removed, re-typed fields and changed field settings. */
-export function MappingDiffView({ change, empty = 'No field changed' }: { change: Change | null | undefined; empty?: string }) {
+export function MappingDiffView({ change, empty = t('No field changed') }: { change: Change | null | undefined; empty?: string }) {
   const rows: Row[] = [
     ...(change?.added ?? []).map((f) => ({ path: f.path, what: 'added' as const, before: '', after: f.type })),
     ...(change?.removed ?? []).map((f) => ({ path: f.path, what: 'removed' as const, before: f.type, after: '' })),
@@ -48,15 +49,15 @@ export function MappingDiffView({ change, empty = 'No field changed' }: { change
       dataSource={rows}
       pagination={{ pageSize: 20, hideOnSinglePage: true }}
       columns={[
-        { title: 'Field', dataIndex: 'path', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
+        { title: t('Field'), dataIndex: 'path', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
         {
-          title: 'Change',
+          title: t('Change'),
           dataIndex: 'what',
           width: 150,
-          render: (w: Row['what']) => <Tag color={LABEL[w].color}>{LABEL[w].text}</Tag>,
+          render: (w: Row['what']) => <Tag color={LABEL[w].color}>{t(LABEL[w].text)}</Tag>,
         },
         {
-          title: 'Before → after',
+          title: t('Before → after'),
           key: 'values',
           render: (_, r) => (
             <Flex gap={6} align="center" wrap>

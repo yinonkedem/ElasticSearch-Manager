@@ -9,6 +9,8 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
+from esm.i18n import t
+
 
 class MasterKeyMissing(RuntimeError):
     pass
@@ -17,7 +19,7 @@ class MasterKeyMissing(RuntimeError):
 class SecretBox:
     def __init__(self, keys: list[str]) -> None:
         if not keys:
-            raise MasterKeyMissing("ESM_MASTER_KEYS is not set, so credentials cannot be stored or read.")
+            raise MasterKeyMissing(t("ESM_MASTER_KEYS is not set, so credentials cannot be stored or read."))
         self._fernet = MultiFernet([Fernet(key.encode()) for key in keys])
 
     @classmethod
@@ -32,7 +34,7 @@ class SecretBox:
             value: dict[str, Any] = json.loads(self._fernet.decrypt(token.encode()))
         except InvalidToken as exc:
             raise MasterKeyMissing(
-                "Stored credentials cannot be decrypted with the current ESM_MASTER_KEYS."
+                t("Stored credentials cannot be decrypted with the current ESM_MASTER_KEYS.")
             ) from exc
         return value
 

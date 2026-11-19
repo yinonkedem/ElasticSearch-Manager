@@ -10,6 +10,7 @@ from esm.auth.accounts import normalize_username, revoke_sessions
 from esm.auth.passwords import hash_password, password_problem
 from esm.auth.rbac import ADMIN
 from esm.db.models import User
+from esm.i18n import t
 from esm.portal_audit import record
 
 router = APIRouter(prefix="/api/admin/users", tags=["admin"])
@@ -47,7 +48,9 @@ async def create_user(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
     username = normalize_username(body.username)
     if await db.scalar(select(User.id).where(User.username == username)):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"User '{username}' already exists")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, t("User '{username}' already exists", username=username)
+        )
     user = User(
         username=username,
         display_name=body.display_name,
@@ -76,10 +79,10 @@ async def update_user(
 ) -> UserAdminOut:
     user = await db.get(User, user_id)
     if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("User not found"))
     if user.id == admin.id and (body.disabled or (body.roles is not None and ADMIN not in body.roles)):
         raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "You cannot disable yourself or remove your own admin role"
+            status.HTTP_400_BAD_REQUEST, t("You cannot disable yourself or remove your own admin role")
         )
 
     changed: dict[str, object] = {}

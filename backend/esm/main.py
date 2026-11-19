@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
-from esm import __version__
+from esm import __version__, i18n
 from esm.api.routers import (
     admin_audit,
     admin_directory,
@@ -87,7 +87,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def security_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        response = await call_next(request)
+        # Sentences the server writes follow the reader's language: the UI sends its own as Accept-Language.
+        lang = i18n.negotiate(request.query_params.get("lang"), request.headers.get("accept-language"))
+        token = i18n.set_language(lang)
+        try:
+            response = await call_next(request)
+        finally:
+            i18n.reset_language(token)
+        response.headers.setdefault("Content-Language", lang)
         response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")

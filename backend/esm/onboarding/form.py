@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from esm.i18n import t
+
 UseCase = Literal["logs", "metrics", "traces", "events", "search", "entity", "vector"]
 FieldType = Literal[
     "keyword",
@@ -118,7 +120,7 @@ class RequestForm(BaseModel):
     def _unique_names(cls, datasets: list[Dataset]) -> list[Dataset]:
         names = [d.name for d in datasets if d.name]
         if len(names) != len(set(names)):
-            raise ValueError("Each dataset needs its own name")
+            raise ValueError(t("Each dataset needs its own name"))
         return datasets
 
 
@@ -128,7 +130,7 @@ def field_conflicts(fields: list[FieldSpec]) -> list[str]:
     seen: dict[str, FieldSpec] = {}
     for spec in fields:
         if spec.path in seen:
-            out.append(f"{spec.path} is listed twice")
+            out.append(t("{path} is listed twice", path=spec.path))
         seen[spec.path] = spec
     for spec in fields:
         parts = spec.path.split(".")
@@ -136,7 +138,12 @@ def field_conflicts(fields: list[FieldSpec]) -> list[str]:
             parent = seen.get(".".join(parts[:i]))
             if parent and parent.type not in ("object", "nested"):
                 out.append(
-                    f"{spec.path} is under {parent.path}, which is a {parent.type} field, not an object"
+                    t(
+                        "{path} is under {path2}, which is a {type} field, not an object",
+                        path=spec.path,
+                        path2=parent.path,
+                        type=parent.type,
+                    )
                 )
                 break
     return out
@@ -146,34 +153,39 @@ def missing(form: RequestForm) -> list[str]:
     """What must still be filled in before the request can be submitted."""
     out: list[str] = []
     if not re.fullmatch(SLUG, form.project.slug or ""):
-        out.append("Project short name (lowercase letters, digits and dashes)")
+        out.append(t("Project short name (lowercase letters, digits and dashes)"))
     if not form.project.name:
-        out.append("Project name")
+        out.append(t("Project name"))
     if not any(c.name for c in form.project.contacts):
-        out.append("At least one contact")
+        out.append(t("At least one contact"))
     if not form.datasets:
-        out.append("At least one dataset")
+        out.append(t("At least one dataset"))
     for i, dataset in enumerate(form.datasets, start=1):
         label = f"Dataset {dataset.name or i}"
         if not re.fullmatch(DATASET, dataset.name or ""):
-            out.append(f"{label}: a name (lowercase letters, digits and _)")
+            out.append(t("{label}: a name (lowercase letters, digits and _)", label=label))
         if not dataset.fields:
-            out.append(f"{label}: its fields (paste a sample document to fill them in)")
+            out.append(t("{label}: its fields (paste a sample document to fill them in)", label=label))
         out.extend(f"{label}: {problem}" for problem in field_conflicts(dataset.fields)[:5])
         if (
             dataset.use_case == "metrics"
             and not dataset.updates
             and not any(f.dimension for f in dataset.fields)
         ):
-            out.append(f"{label}: mark the fields that name a series (host, service...) as dimensions")
+            out.append(
+                t(
+                    "{label}: mark the fields that name a series (host, service...) as dimensions",
+                    label=label,
+                ),
+            )
         if dataset.time_based and not (dataset.docs_per_day or dataset.gb_per_day):
-            out.append(f"{label}: how much data per day")
+            out.append(t("{label}: how much data per day", label=label))
         if not dataset.time_based and not (dataset.total_docs or dataset.total_gb):
-            out.append(f"{label}: how many documents (or GB) in total")
+            out.append(t("{label}: how many documents (or GB) in total", label=label))
         if dataset.sample:
             try:
                 if not isinstance(json.loads(dataset.sample), dict):
-                    out.append(f"{label}: the sample must be one JSON object")
+                    out.append(t("{label}: the sample must be one JSON object", label=label))
             except ValueError:
-                out.append(f"{label}: the sample is not valid JSON")
+                out.append(t("{label}: the sample is not valid JSON", label=label))
     return out

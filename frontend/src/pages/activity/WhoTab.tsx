@@ -9,6 +9,7 @@ import { INK, SERIES } from '../../theme/viz'
 import { ago, count } from '../../utils/format'
 import { useProjects } from '../projects/ProjectsPage'
 import { CATEGORY, CATEGORY_ORDER, PrincipalLabel, RefusedCount } from './AuditTags'
+import { t } from '../../i18n'
 
 /** The timeline as chart series: all requests per bucket, and the refused or failed ones. */
 export function timelineSeries(timeline: AuditTimeline) {
@@ -35,7 +36,7 @@ function CategoryBars({ rows, total }: { rows: { category: string; requests: num
         return (
           <div key={row.category}>
             <Flex justify="space-between" align="baseline" gap={8}>
-              <Typography.Text>{CATEGORY[row.category] ?? row.category}</Typography.Text>
+              <Typography.Text>{t(CATEGORY[row.category] ?? row.category)}</Typography.Text>
               <Flex gap={6} align="baseline">
                 <Typography.Text strong>{count(row.requests)}</Typography.Text>
                 {row.denied + row.failed > 0 && <RefusedCount value={row.denied + row.failed} failed={row.denied === 0} />}
@@ -73,37 +74,37 @@ export function WhoTab({ onPrincipal }: { onPrincipal: (key: string) => void }) 
         <RangeSelect value={range} onChange={setRange} />
         <Select
           allowClear
-          placeholder="Cluster"
+          placeholder={t('Cluster')}
           style={{ width: 180 }}
-          aria-label="Cluster"
+          aria-label={t('Cluster')}
           options={fleet.data?.flatMap((env) => env.clusters.map((c) => ({ value: c.id, label: c.name })))}
           onChange={(value?: number) => set({ cluster_id: value })}
         />
         <Select
           allowClear
-          placeholder="Data of project"
+          placeholder={t('Data of project')}
           style={{ width: 200 }}
-          aria-label="Data of project"
+          aria-label={t('Data of project')}
           options={projects.data?.map((p) => ({ value: p.id, label: p.slug }))}
           onChange={(value?: number) => set({ project_id: value })}
         />
         <Select
           allowClear
-          placeholder="Kind of request"
+          placeholder={t('Kind of request')}
           style={{ width: 190 }}
-          aria-label="Kind of request"
-          options={CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY[c] }))}
+          aria-label={t('Kind of request')}
+          options={CATEGORY_ORDER.map((c) => ({ value: c, label: t(CATEGORY[c] ?? c) }))}
           onChange={(value?: string) => set({ category: value })}
         />
         <Select
           allowClear
-          placeholder="Outcome"
+          placeholder={t('Outcome')}
           style={{ width: 170 }}
-          aria-label="Outcome"
+          aria-label={t('Outcome')}
           options={[
-            { value: 'success', label: 'Allowed' },
-            { value: 'denied', label: 'Refused' },
-            { value: 'failed', label: 'Failed sign-in' },
+            { value: 'success', label: t('Allowed') },
+            { value: 'denied', label: t('Refused') },
+            { value: 'failed', label: t('Failed sign-in') },
           ]}
           onChange={(value?: string) => set({ outcome: value })}
         />
@@ -111,24 +112,24 @@ export function WhoTab({ onPrincipal }: { onPrincipal: (key: string) => void }) 
       {summary.isPending && <Skeleton active />}
       {summary.isError && <Alert type="error" showIcon title={summary.error.message} />}
       {data && !data.configured && (
-        <Alert type="info" showIcon title="Set up the telemetry store (Admin → Telemetry store): who did what is kept there." />
+        <Alert type="info" showIcon title={t('Set up the telemetry store (Admin → Telemetry store): who did what is kept there.')} />
       )}
       {data?.error && <Alert type="error" showIcon title={data.error} />}
       {data?.configured && (
         <>
           <Flex gap={12} wrap>
             <Card size="small" style={{ minWidth: 170 }}>
-              <Statistic title="Requests" value={count(data.requests ?? 0)} />
+              <Statistic title={t('Requests')} value={count(data.requests ?? 0)} />
             </Card>
             <Card size="small" style={{ minWidth: 170 }}>
-              <Statistic title="Refused" value={count(data.denied ?? 0)} />
+              <Statistic title={t('Refused')} value={count(data.denied ?? 0)} />
             </Card>
             <Card size="small" style={{ minWidth: 170 }}>
-              <Statistic title="Failed sign-ins" value={count(data.failed ?? 0)} />
+              <Statistic title={t('Failed sign-ins')} value={count(data.failed ?? 0)} />
             </Card>
             <Card size="small" style={{ minWidth: 170 }}>
               <Statistic
-                title="Users and API keys"
+                title={t('Users and API keys')}
                 value={(data.principals ?? []).length >= 50 ? '50+' : String((data.principals ?? []).length)}
               />
             </Card>
@@ -136,47 +137,47 @@ export function WhoTab({ onPrincipal }: { onPrincipal: (key: string) => void }) 
           <Flex gap={16} wrap>
             <div style={{ flex: '2 1 520px', minWidth: 0 }}>
               <ChartCard
-                title="Requests"
+                title={t('Requests')}
                 data={chart}
                 fetching={summary.isFetching}
-                lines={[{ field: 'requests', name: 'Requests' }]}
+                lines={[{ field: 'requests', name: t('Requests') }]}
                 format={count}
                 area
               />
             </div>
-            <Card size="small" title="What kind" style={{ flex: '1 1 280px' }}>
+            <Card size="small" title={t('What kind')} style={{ flex: '1 1 280px' }}>
               {data.categories?.length ? (
                 <CategoryBars rows={data.categories} total={data.requests ?? 0} />
               ) : (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No requests in this time" />
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No requests in this time')} />
               )}
             </Card>
           </Flex>
           <ChartCard
-            title="Refused or failed"
+            title={t('Refused or failed')}
             data={chart}
             fetching={summary.isFetching}
-            lines={[{ field: 'refused', name: 'Refused or failed' }]}
+            lines={[{ field: 'refused', name: t('Refused or failed') }]}
             format={count}
           />
-          <Card size="small" title="Users and API keys">
+          <Card size="small" title={t('Users and API keys')}>
             <Table<AuditPrincipalRow>
               size="small"
               rowKey="key"
               dataSource={data.principals ?? []}
               pagination={{ pageSize: 15, size: 'small' }}
               scroll={{ x: 1000 }}
-              locale={{ emptyText: 'Nobody in this time.' }}
+              locale={{ emptyText: t('Nobody in this time.') }}
               columns={[
                 {
-                  title: 'Who',
+                  title: t('Who'),
                   key: 'who',
                   render: (_, row) => (
                     <PrincipalLabel name={row.name} type={row.type} owner={row.owner} onOpen={() => onPrincipal(row.key)} />
                   ),
                 },
                 {
-                  title: 'Project',
+                  title: t('Project'),
                   key: 'project',
                   render: (_, row) =>
                     row.project ? (
@@ -187,52 +188,49 @@ export function WhoTab({ onPrincipal }: { onPrincipal: (key: string) => void }) 
                       <Typography.Text type="secondary">–</Typography.Text>
                     ),
                 },
-                { title: 'Requests', dataIndex: 'requests', align: 'right', sorter: (a, b) => a.requests - b.requests, render: (v: number) => count(v) },
-                { title: 'Reads', key: 'read', align: 'right', render: (_, row) => count(row.categories.read ?? 0) },
-                { title: 'Writes', key: 'write', align: 'right', render: (_, row) => count(row.categories.write ?? 0) },
+                { title: t('Requests'), dataIndex: 'requests', align: 'right', sorter: (a, b) => a.requests - b.requests, render: (v: number) => count(v) },
+                { title: t('Reads'), key: 'read', align: 'right', render: (_, row) => count(row.categories.read ?? 0) },
+                { title: t('Writes'), key: 'write', align: 'right', render: (_, row) => count(row.categories.write ?? 0) },
                 {
-                  title: 'Changes',
+                  title: t('Changes'),
                   key: 'changes',
                   align: 'right',
                   render: (_, row) => count((row.categories.admin ?? 0) + (row.categories.security ?? 0)),
                 },
-                { title: 'Refused', dataIndex: 'denied', align: 'right', sorter: (a, b) => a.denied - b.denied, render: (v: number) => <RefusedCount value={v} /> },
-                { title: 'Failed sign-ins', dataIndex: 'failed', align: 'right', render: (v: number) => <RefusedCount value={v} failed /> },
-                { title: 'Last seen', dataIndex: 'last_seen', render: (v: string | null) => ago(v) },
-                { title: 'Clusters', dataIndex: 'clusters', render: (v: string[]) => v.join(', ') },
-                { title: 'From', dataIndex: 'ips', render: (v: string[]) => v.join(', ') || '–' },
+                { title: t('Refused'), dataIndex: 'denied', align: 'right', sorter: (a, b) => a.denied - b.denied, render: (v: number) => <RefusedCount value={v} /> },
+                { title: t('Failed sign-ins'), dataIndex: 'failed', align: 'right', render: (v: number) => <RefusedCount value={v} failed /> },
+                { title: t('Last seen'), dataIndex: 'last_seen', render: (v: string | null) => ago(v) },
+                { title: t('Clusters'), dataIndex: 'clusters', render: (v: string[]) => v.join(', ') },
+                { title: t('From'), dataIndex: 'ips', render: (v: string[]) => v.join(', ') || '–' },
               ]}
             />
           </Card>
-          <Card size="small" title="Data used">
+          <Card size="small" title={t('Data used')}>
             <Table<AuditTargetRow>
               size="small"
               rowKey={(row) => `${row.cluster_id}:${row.family_key}`}
               dataSource={data.targets ?? []}
               pagination={{ pageSize: 10, size: 'small' }}
-              locale={{ emptyText: 'No index patterns in this time.' }}
+              locale={{ emptyText: t('No index patterns in this time.') }}
               columns={[
                 {
-                  title: 'Index pattern',
+                  title: t('Index pattern'),
                   key: 'name',
                   render: (_, row) => (row.family_id ? <Link to={`/catalog/families/${row.family_id}`}>{row.name}</Link> : row.name),
                 },
-                { title: 'Cluster', dataIndex: 'cluster' },
+                { title: t('Cluster'), dataIndex: 'cluster' },
                 {
-                  title: 'Project',
+                  title: t('Project'),
                   dataIndex: 'project',
                   render: (v: string | null) => (v ? <Tag color="blue">{v}</Tag> : <Typography.Text type="secondary">–</Typography.Text>),
                 },
-                { title: 'Requests', dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
-                { title: 'Users and keys', dataIndex: 'principals', align: 'right' },
-                { title: 'Refused', dataIndex: 'refused', align: 'right', render: (v: number) => <RefusedCount value={v} /> },
+                { title: t('Requests'), dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
+                { title: t('Users and keys'), dataIndex: 'principals', align: 'right' },
+                { title: t('Refused'), dataIndex: 'refused', align: 'right', render: (v: number) => <RefusedCount value={v} /> },
               ]}
             />
             {(data.patterns ?? []).length > 0 && (
-              <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}>
-                Also used, but not one index pattern ES Manager knows (a wildcard, or an index gone before it was
-                collected):{' '}
-                {(data.patterns ?? []).map((p) => `${p.name} (${count(p.requests)})`).join(', ')}
+              <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}>{t('Also used, but not one index pattern ES Manager knows (a wildcard, or an index gone before it was collected): {value}', { value: (data.patterns ?? []).map((p) => `${p.name} (${count(p.requests)})`).join(', ') })}
               </Typography.Paragraph>
             )}
           </Card>

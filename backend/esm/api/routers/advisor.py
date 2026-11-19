@@ -9,11 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from esm import i18n
 from esm.advisor.engine import ACTIVE, RESOLVED, SETTING, last_run, rule_configs, run_advisor, set_status
 from esm.advisor.rule import CATEGORIES, RULES
 from esm.api.access import can_view_family, can_view_project
 from esm.api.deps import AdminUser, AnyUser, DbSession, ViewerUser, client_ip
 from esm.db.models import AdvisorFinding, Cluster, EsFamily, Project
+from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.config import load_setting, save_setting
 
@@ -104,11 +106,12 @@ async def _out(db: AsyncSession, rows: list[AdvisorFinding]) -> list[FindingOut]
     for r in rows:
         cluster = clusters.get(r.cluster_id) if r.cluster_id else None
         spec = RULES.get(r.rule)
+        texts = r.texts or {}
         out.append(
             FindingOut(
                 id=r.id,
                 rule=r.rule,
-                rule_title=spec.title if spec else r.rule,
+                rule_title=t(spec.title) if spec else r.rule,
                 category=r.category,
                 cluster_id=r.cluster_id,
                 cluster=cluster.name if cluster else None,
@@ -122,11 +125,12 @@ async def _out(db: AsyncSession, rows: list[AdvisorFinding]) -> list[FindingOut]
                 project_id=r.project_id,
                 project=projects.get(r.project_id) if r.project_id else None,
                 severity=r.severity,
-                title=r.title,
-                detail=r.detail,
+                # In the reader's language; findings from before 1.1 keep their English until the next check.
+                title=i18n.render(texts.get("title"), fallback=r.title) or r.title,
+                detail=i18n.render(texts.get("detail"), fallback=r.detail) or r.detail,
                 evidence=r.evidence or {},
-                fix=r.fix,
-                fix_note=r.fix_note,
+                fix=i18n.render(texts.get("fix"), fallback=r.fix, isolate=False),
+                fix_note=i18n.render(texts.get("fix_note"), fallback=r.fix_note),
                 status=r.status,
                 first_seen_at=r.first_seen_at,
                 last_seen_at=r.last_seen_at,
@@ -197,7 +201,7 @@ async def findings(
 async def project_findings(project_id: int, db: DbSession, user: AnyUser) -> list[FindingOut]:
     """A project's findings, for its members too."""
     if await db.get(Project, project_id) is None or not await can_view_project(db, user, project_id):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Project not found"))
     rows = list(
         await db.scalars(
             select(AdvisorFinding).where(
@@ -212,7 +216,7 @@ async def project_findings(project_id: int, db: DbSession, user: AnyUser) -> lis
 async def family_findings(family_id: int, db: DbSession, user: AnyUser) -> list[FindingOut]:
     family = await db.get(EsFamily, family_id)
     if family is None or not await can_view_family(db, user, family):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Index pattern not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Index pattern not found"))
     rows = list(
         await db.scalars(
             select(AdvisorFinding).where(
@@ -231,9 +235,11 @@ async def change_status(
 ) -> FindingOut:
     row = await db.get(AdvisorFinding, finding_id)
     if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Finding not found"))
     if row.status == RESOLVED:
-        raise HTTPException(status.HTTP_409_CONFLICT, "This finding is resolved: the rule no longer sees it")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, t("This finding is resolved: the rule no longer sees it")
+        )
     await set_status(db, row, body.action, by=admin.username, note=body.note, until=body.until)
     record(
         db,
@@ -258,9 +264,9 @@ async def rules(db: DbSession, _: ViewerUser) -> list[AdvisorRuleOut]:
         AdvisorRuleOut(
             key=key,
             category=spec.category,
-            category_title=CATEGORIES.get(spec.category, spec.category),
-            title=spec.title,
-            description=spec.description,
+            category_title=t(CATEGORIES.get(spec.category, spec.category)),
+            title=t(spec.title),
+            description=t(spec.description),
             defaults=spec.defaults,
             enabled=settings[key].enabled,
             off_in=settings[key].off_in,
@@ -277,14 +283,20 @@ def _checked(key: str, given: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for name, value in given.items():
         if name not in defaults:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{key} has no setting {name}")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, t("{key} has no setting {name}", key=key, name=name)
+            )
         default = defaults[name]
         if isinstance(default, list):
             if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{name} must be a list of names")
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST, t("{name} must be a list of names", name=name)
+                )
         elif isinstance(default, int | float):
             if not isinstance(value, int | float) or isinstance(value, bool) or value < 0:
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{name} must be a number of 0 or more")
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST, t("{name} must be a number of 0 or more", name=name)
+                )
         out[name] = value
     return out
 
@@ -294,7 +306,7 @@ async def update_rule(
     key: str, body: AdvisorRuleIn, request: Request, db: DbSession, admin: AdminUser
 ) -> AdvisorRuleOut:
     if key not in RULES:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Rule not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Rule not found"))
     stored = await load_setting(db, SETTING) or {}
     rules_config = dict(stored.get("rules") or {})
     rules_config[key] = {"enabled": body.enabled, "off_in": body.off_in, "values": _checked(key, body.values)}

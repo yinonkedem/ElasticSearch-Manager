@@ -6,6 +6,7 @@ import { api, type DiskUsageReport, type FamilyDetail, unwrap } from '../../api/
 import { useAuth } from '../../auth/AuthContext'
 import { SERIES } from '../../theme/viz'
 import { bytes, dateTime } from '../../utils/format'
+import { t } from '../../i18n'
 
 interface Sizes {
   total: number
@@ -45,7 +46,7 @@ function Share({ value }: { value: number }) {
       <div style={{ flex: 1, minWidth: 60, height: 6, borderRadius: 3, background: `${SERIES[0]}33` }}>
         <div style={{ width: `${Math.max(value, 0.5)}%`, height: '100%', borderRadius: 3, background: SERIES[0] }} />
       </div>
-      <span style={{ width: 44, textAlign: 'right' }}>{value < 1 ? '<1' : Math.round(value)}%</span>
+      <span style={{ width: 44, textAlign: 'end' }}>{value < 1 ? '<1' : Math.round(value)}%</span>
     </Flex>
   )
 }
@@ -64,7 +65,7 @@ function ResultTable({ result }: { result: Result }) {
       scroll={{ x: 900 }}
       columns={[
         {
-          title: 'Field',
+          title: t('Field'),
           dataIndex: 'path',
           render: (p: string) =>
             META_HELP[p] ? (
@@ -75,18 +76,18 @@ function ResultTable({ result }: { result: Result }) {
               <Typography.Text code>{p}</Typography.Text>
             ),
         },
-        { title: 'Size', dataIndex: 'total', align: 'right', render: (v: number) => bytes(v), sorter: (a, b) => a.total - b.total },
-        { title: 'Share of all fields', dataIndex: 'share', width: 200, render: (v: number) => <Share value={v} /> },
-        { title: 'Inverted index', dataIndex: 'inverted_index', align: 'right', render: (v: number) => bytes(v) },
-        { title: 'Doc values', dataIndex: 'doc_values', align: 'right', render: (v: number) => bytes(v) },
-        { title: 'Stored', dataIndex: 'stored_fields', align: 'right', render: (v: number) => bytes(v) },
-        { title: 'Points', dataIndex: 'points', align: 'right', render: (v: number) => bytes(v) },
+        { title: t('Size'), dataIndex: 'total', align: 'right', render: (v: number) => bytes(v), sorter: (a, b) => a.total - b.total },
+        { title: t('Share of all fields'), dataIndex: 'share', width: 200, render: (v: number) => <Share value={v} /> },
+        { title: t('Inverted index'), dataIndex: 'inverted_index', align: 'right', render: (v: number) => bytes(v) },
+        { title: t('Doc values'), dataIndex: 'doc_values', align: 'right', render: (v: number) => bytes(v) },
+        { title: t('Stored'), dataIndex: 'stored_fields', align: 'right', render: (v: number) => bytes(v) },
+        { title: t('Points'), dataIndex: 'points', align: 'right', render: (v: number) => bytes(v) },
         {
-          title: 'Other',
+          title: t('Other'),
           key: 'other',
           align: 'right',
           render: (_, r) => (
-            <Tooltip title="Norms, term vectors and vectors">{bytes(r.norms + r.term_vectors + r.knn_vectors)}</Tooltip>
+            <Tooltip title={t('Norms, term vectors and vectors')}>{bytes(r.norms + r.term_vectors + r.knn_vectors)}</Tooltip>
           ),
         },
       ]}
@@ -101,13 +102,13 @@ function ReportView({ report }: { report: DiskUsageReport }) {
         type="info"
         showIcon
         icon={<Spin size="small" />}
-        title={`Analyzing ${report.index_name}…`}
-        description={`Started ${dateTime(report.requested_at)} by ${report.requested_by ?? 'an admin'}. Large indices take minutes.`}
+        title={t('Analyzing {index_name}…', { index_name: report.index_name })}
+        description={t('Started {when} by {user}. Large indices take minutes.', { when: dateTime(report.requested_at), user: report.requested_by ?? t('an admin') })}
       />
     )
   }
   if (report.status === 'failed') {
-    return <Alert type="error" showIcon title={`The analysis of ${report.index_name} failed`} description={report.error} />
+    return <Alert type="error" showIcon title={t('The analysis of {index_name} failed', { index_name: report.index_name })} description={report.error} />
   }
   const result = report.result as unknown as Result
   return (
@@ -117,9 +118,9 @@ function ReportView({ report }: { report: DiskUsageReport }) {
         bordered
         column={{ xs: 1, md: 3 }}
         items={[
-          { key: 'index', label: 'Index', children: report.index_name },
-          { key: 'size', label: 'Primary store size', children: bytes(result.store_bytes) },
-          { key: 'when', label: 'Analyzed', children: `${dateTime(report.finished_at)} by ${report.requested_by ?? '–'}` },
+          { key: 'index', label: t('Index'), children: report.index_name },
+          { key: 'size', label: t('Primary store size'), children: bytes(result.store_bytes) },
+          { key: 'when', label: t('Analyzed'), children: t('{finished_at} by {value}', { finished_at: dateTime(report.finished_at), value: report.requested_by ?? '–' }) },
         ]}
       />
       <ResultTable result={result} />
@@ -157,26 +158,20 @@ export function DiskUsageTab({ family }: { family: FamilyDetail }) {
 
   return (
     <Flex vertical gap={16}>
-      <Typography.Text type="secondary">
-        How much disk each field takes in one index, split by data structure (inverted index for search, doc values for
-        aggregations and sorting, stored fields, points). Elasticsearch reads the whole index to measure it, so it runs
-        only when an admin asks, one index at a time.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('How much disk each field takes in one index, split by data structure (inverted index for search, doc values for aggregations and sorting, stored fields, points). Elasticsearch reads the whole index to measure it, so it runs only when an admin asks, one index at a time.')}</Typography.Text>
       {notAllowed && (
         <Alert
           type="info"
           showIcon
-          title="Not enabled on this cluster"
-          description="The account ES Manager uses here may not run this analysis. To enable it, create the role in es-setup/esm_disk_usage-role.json and add it to the esm-monitor user. It allows only this analysis: it cannot read or change data."
+          title={t('Not enabled on this cluster')}
+          description={t('The account ES Manager uses here may not run this analysis. To enable it, create the role in es-setup/esm_disk_usage-role.json and add it to the esm-monitor user. It allows only this analysis: it cannot read or change data.')}
         />
       )}
       {hasRole('admin') && !notAllowed && (
         <Flex gap={8} wrap align="center">
           <Select<string> style={{ minWidth: 280 }} value={index} onChange={setIndex}
-            options={open.map((i) => ({ value: i.name, label: `${i.name} (${bytes(i.pri_store_bytes)} primary)` }))} />
-          <Button type="primary" onClick={() => start.mutate()} loading={start.isPending} disabled={!index || running}>
-            Analyze disk usage
-          </Button>
+            options={open.map((i) => ({ value: i.name, label: t('{name} ({pri_store_bytes} primary)', { name: i.name, pri_store_bytes: bytes(i.pri_store_bytes) }) }))} />
+          <Button type="primary" onClick={() => start.mutate()} loading={start.isPending} disabled={!index || running}>{t('Analyze disk usage')}</Button>
         </Flex>
       )}
       {reports.isError && <Alert type="error" showIcon title={reports.error.message} />}
@@ -185,7 +180,7 @@ export function DiskUsageTab({ family }: { family: FamilyDetail }) {
       ) : latest ? (
         <ReportView report={latest} />
       ) : (
-        <Typography.Text type="secondary">No analysis yet for this pattern.</Typography.Text>
+        <Typography.Text type="secondary">{t('No analysis yet for this pattern.')}</Typography.Text>
       )}
     </Flex>
   )

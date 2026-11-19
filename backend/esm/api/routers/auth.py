@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
@@ -21,6 +22,7 @@ from esm.clusters import secret_box
 from esm.config import Settings
 from esm.crypto import MasterKeyMissing
 from esm.db.models import Project, ProjectMember, User
+from esm.i18n import t
 from esm.portal_audit import record
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -44,7 +46,10 @@ async def login(
         await db.commit()
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            f"Too many failed sign-in attempts. Try again in {settings.login_lockout_minutes} minutes.",
+            t(
+                "Too many failed sign-in attempts. Try again in {login_lockout_minutes} minutes.",
+                login_lockout_minutes=settings.login_lockout_minutes,
+            ),
         )
 
     found = await db.scalar(select(User).where(User.username == username))
@@ -62,7 +67,7 @@ async def login(
     if user is None:
         record(db, "auth.login_failed", username=username, ip=ip, details={"reason": reason})
         await db.commit()
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong username or password")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, t("Wrong username or password"))
 
     user.last_login_at = datetime.now(UTC)
     token, session = await create_session(
@@ -110,7 +115,10 @@ async def _directory_sign_in(
         await db.commit()
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            "The directory (AD) cannot be used right now. Try again later, or sign in with a local account.",
+            t(
+                "The directory (AD) cannot be used right now. Try again later, or sign in with a local "
+                "account."
+            ),
         ) from exc
     if account is None:
         return None, "invalid_credentials"
@@ -139,7 +147,7 @@ async def _directory_sign_in(
         await db.commit()
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
-            "Your account is not in an AD group that may use ES Manager. Ask your DBA team for access.",
+            t("Your account is not in an AD group that may use ES Manager. Ask your DBA team for access."),
         )
     if user is None:
         user = User(username=account.username, source="ldap", password_hash=None)
@@ -164,6 +172,20 @@ async def _directory_sign_in(
 @router.get("/me")
 async def me(session: CurrentSession) -> SessionOut:
     return SessionOut(user=UserOut.model_validate(session.user), csrf_token=session.csrf_token)
+
+
+class PreferencesIn(BaseModel):
+    language: Literal["en", "he"] | None = None  # None: follow the browser
+    theme: Literal["light", "dark"] | None = None  # None: follow the computer
+
+
+@router.put("/me/preferences")
+async def save_preferences(body: PreferencesIn, session: CurrentSession, db: DbSession) -> UserOut:
+    """The signed-in person's language and light or dark mode, remembered in their account."""
+    user = session.user
+    user.language, user.theme = body.language, body.theme
+    await db.commit()
+    return UserOut.model_validate(user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

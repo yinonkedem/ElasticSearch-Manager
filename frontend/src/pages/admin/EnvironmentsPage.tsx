@@ -4,6 +4,7 @@ import { Alert, App, Button, Flex, Form, Input, InputNumber, Modal, Popconfirm, 
 import { useState } from 'react'
 
 import { api, type Environment, unwrap } from '../../api/client'
+import { t } from '../../i18n'
 
 interface EnvValues {
   slug: string
@@ -57,32 +58,28 @@ export function EnvironmentsPage() {
   return (
     <>
       <Flex justify="space-between" align="baseline">
-        <Typography.Title level={2}>Environments</Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>
-          Add environment
-        </Button>
+        <Typography.Title level={2}>{t('Environments')}</Typography.Title>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>{t('Add environment')}</Button>
       </Flex>
-      <Typography.Paragraph type="secondary">
-        Stages your clusters belong to. The fleet overview shows them in this order.
-      </Typography.Paragraph>
+      <Typography.Paragraph type="secondary">{t('Stages your clusters belong to. The fleet overview shows them in this order.')}</Typography.Paragraph>
       <Table<Environment>
         rowKey="id"
         loading={environments.isPending}
         dataSource={environments.data}
         pagination={false}
         columns={[
-          { title: 'Name', dataIndex: 'name' },
-          { title: 'Short name', dataIndex: 'slug', render: (s: string) => <Typography.Text code>{s}</Typography.Text> },
-          { title: 'Production', dataIndex: 'is_production', render: (p: boolean) => (p ? <Tag color="red">production</Tag> : 'no') },
-          { title: 'Order', dataIndex: 'sort_order' },
+          { title: t('Name'), dataIndex: 'name' },
+          { title: t('Short name'), dataIndex: 'slug', render: (s: string) => <Typography.Text code>{s}</Typography.Text> },
+          { title: t('Production'), dataIndex: 'is_production', render: (p: boolean) => (p ? <Tag color="red">{t('production')}</Tag> : 'no') },
+          { title: t('Order'), dataIndex: 'sort_order' },
           {
             title: '',
             key: 'actions',
             render: (_, env) => (
               <Space>
-                <Button size="small" onClick={() => open(env)}>Edit</Button>
-                <Popconfirm title={`Delete ${env.name}?`} okButtonProps={{ danger: true }} onConfirm={() => remove.mutate(env.id)}>
-                  <Button size="small" danger>Delete</Button>
+                <Button size="small" onClick={() => open(env)}>{t('Edit')}</Button>
+                <Popconfirm title={t('Delete {name}?', { name: env.name })} okButtonProps={{ danger: true }} onConfirm={() => remove.mutate(env.id)}>
+                  <Button size="small" danger>{t('Delete')}</Button>
                 </Popconfirm>
               </Space>
             ),
@@ -91,7 +88,7 @@ export function EnvironmentsPage() {
       />
       <Modal
         open={editing !== null}
-        title={editing === 'new' ? 'Add environment' : 'Edit environment'}
+        title={editing === 'new' ? t('Add environment') : t('Edit environment')}
         onCancel={() => setEditing(null)}
         onOk={() => form.submit()}
         confirmLoading={save.isPending}
@@ -99,17 +96,17 @@ export function EnvironmentsPage() {
       >
         {save.isError && <Alert type="error" showIcon title={save.error.message} style={{ marginBottom: 12 }} />}
         <Form<EnvValues> form={form} layout="vertical" onFinish={(values) => save.mutate(values)}>
-          <Form.Item label="Name" name="name" rules={[{ required: true }]}>
-            <Input placeholder="Staging" />
+          <Form.Item label={t('Name')} name="name" rules={[{ required: true }]}>
+            <Input placeholder={t('Staging')} />
           </Form.Item>
-          <Form.Item label="Short name" name="slug" rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9-]{0,31}$/, message: 'Lowercase letters, digits and dashes' }]}>
-            <Input disabled={editing !== 'new'} placeholder="staging" />
+          <Form.Item label={t('Short name')} name="slug" rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9-]{0,31}$/, message: t('Lowercase letters, digits and dashes') }]}>
+            <Input disabled={editing !== 'new'} placeholder={t('staging')} />
           </Form.Item>
           <Flex gap={24}>
-            <Form.Item label="Production" name="is_production" valuePropName="checked">
+            <Form.Item label={t('Production')} name="is_production" valuePropName="checked">
               <Switch />
             </Form.Item>
-            <Form.Item label="Order" name="sort_order">
+            <Form.Item label={t('Order')} name="sort_order">
               <InputNumber min={0} max={1000} />
             </Form.Item>
           </Flex>

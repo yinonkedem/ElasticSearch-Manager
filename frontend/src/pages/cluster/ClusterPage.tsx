@@ -11,16 +11,17 @@ import { DiskMeter, HeapMeter } from '../../components/Meter'
 import { CollectionTag, HealthTag } from '../../components/StatusTags'
 import { ChartCard, type RangeName, RangeSelect, type SeriesResponse } from '../../components/TimeSeriesChart'
 import { STATUS } from '../../theme/viz'
-import { ago, bytes, count, dateTime, daysUntil, pct, rate } from '../../utils/format'
+import { ago, bytes, count, dateTime, daysUntil, ms, pct, rate } from '../../utils/format'
 import { DataStreamsTab, IndicesTab, NodesTab } from './InventoryTabs'
 import { LifecycleTab, SecurityTab, SettingsTab, SnapshotsTab, TemplatesTab } from './ObjectTabs'
+import { t } from '../../i18n'
 
 function Tile({ label, value, note, alert }: { label: string; value: string; note?: string; alert?: boolean }) {
   return (
     <Card size="small">
       <Typography.Text type="secondary">{label}</Typography.Text>
       <div style={{ fontSize: 22, fontWeight: 600 }}>
-        {alert && <WarningFilled style={{ color: STATUS.critical, marginRight: 6, fontSize: 16 }} aria-label="needs attention" />}
+        {alert && <WarningFilled style={{ color: STATUS.critical, marginInlineEnd: 6, fontSize: 16 }} aria-label={t('needs attention')} />}
         {value}
       </div>
       {note && (
@@ -56,38 +57,38 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
         <Alert
           type="warning"
           showIcon
-          title="Some features are not available with this cluster's account"
+          title={t("Some features are not available with this cluster's account")}
           description={missing
             .map(([, c]) => {
               const cap = c as { label: string; needs: string }
-              return `${cap.label} (needs ${cap.needs})`
+              return t('{feature} (needs {privilege})', { feature: cap.label, privilege: cap.needs })
             })
             .join(' · ')}
         />
       )}
       <Row gutter={[12, 12]}>
         <Col xs={12} lg={6}>
-          <Tile label="Nodes" value={`${cluster.nodes ?? '–'}`} note={`${cluster.data_nodes ?? '–'} hold data`} />
+          <Tile label={t('Nodes')} value={`${cluster.nodes ?? '–'}`} note={t('{value} hold data', { value: cluster.data_nodes ?? '–' })} />
         </Col>
         <Col xs={12} lg={6}>
-          <Tile label="Indices" value={count(cluster.indices)} note={`${count(cluster.docs)} documents`} />
+          <Tile label={t('Indices')} value={count(cluster.indices)} note={t('{docs} documents', { docs: count(cluster.docs) })} />
         </Col>
         <Col xs={12} lg={6}>
-          <Tile label="Size on disk" value={bytes(cluster.store_bytes)} note="all copies" />
+          <Tile label={t('Size on disk')} value={bytes(cluster.store_bytes)} note={t('all copies')} />
         </Col>
         <Col xs={12} lg={6}>
           <Tile
-            label="Shards"
+            label={t('Shards')}
             value={count(cluster.active_shards)}
-            note={unassigned ? `${unassigned} unassigned` : 'all assigned'}
+            note={unassigned ? t('{count} unassigned', { count: unassigned }) : t('all assigned')}
             alert={unassigned > 0}
           />
         </Col>
         <Col xs={12} lg={6}>
-          <Tile label="Indexing" value={rate(cluster.indexing_rate)} note="documents per second" />
+          <Tile label={t('Indexing')} value={rate(cluster.indexing_rate)} note={t('documents per second')} />
         </Col>
         <Col xs={12} lg={6}>
-          <Tile label="Search" value={rate(cluster.search_rate)} note="queries per second" />
+          <Tile label={t('Search')} value={rate(cluster.search_rate)} note={t('queries per second')} />
         </Col>
         <Col xs={24} lg={12}>
           <Card size="small">
@@ -100,7 +101,7 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
               </Col>
             </Row>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Pending cluster tasks: {health.pending_tasks ?? '–'} · CPU (busiest node): {pct(cluster.cpu_pct_max)}
+              {t('Pending cluster tasks: {tasks} · CPU (busiest node): {cpu}', { tasks: String(health.pending_tasks ?? '–'), cpu: pct(cluster.cpu_pct_max) })}
             </Typography.Text>
           </Card>
         </Col>
@@ -110,17 +111,18 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
         <Alert
           type="warning"
           showIcon
-          title={`${unassigned} shard(s) are not assigned to any node`}
+          title={t('{unassigned} shard(s) are not assigned to any node', { unassigned })}
           description={
             <>
               {(shards.unassigned ?? []).slice(0, 5).map((s, i) => (
                 <div key={i}>
-                  {s.index} shard {s.shard} ({s.prirep === 'p' ? 'primary' : 'replica'}): {s['unassigned.reason'] ?? s.state}
+                  {s.prirep === 'p'
+                    ? t('{index} shard {shard} (primary): {reason}', { index: s.index, shard: s.shard, reason: s['unassigned.reason'] ?? s.state })
+                    : t('{index} shard {shard} (replica): {reason}', { index: s.index, shard: s.shard, reason: s['unassigned.reason'] ?? s.state })}
                 </div>
               ))}
               {typeof shards.explain?.allocate_explanation === 'string' && (
-                <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
-                  Why: {shards.explain.allocate_explanation}
+                <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('Why: {allocate_explanation}', { allocate_explanation: shards.explain.allocate_explanation })}
                 </Typography.Paragraph>
               )}
             </>
@@ -129,45 +131,43 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
       )}
 
       <Flex justify="space-between" align="center" wrap gap={8}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          History
-        </Typography.Title>
+        <Typography.Title level={4} style={{ margin: 0 }}>{t('History')}</Typography.Title>
         <RangeSelect value={range} onChange={setRange} />
       </Flex>
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
-          <ChartCard title="Size on disk" data={metrics.data} fetching={metrics.isFetching} area format={bytes}
-            lines={[{ field: 'store.bytes', name: 'Size' }]} />
+          <ChartCard title={t('Size on disk')} data={metrics.data} fetching={metrics.isFetching} area format={bytes}
+            lines={[{ field: 'store.bytes', name: t('Size') }]} />
         </Col>
         <Col xs={24} xl={12}>
-          <ChartCard title="Documents" data={metrics.data} fetching={metrics.isFetching} format={count}
-            lines={[{ field: 'docs.count', name: 'Documents' }]} />
+          <ChartCard title={t('Documents')} data={metrics.data} fetching={metrics.isFetching} format={count}
+            lines={[{ field: 'docs.count', name: t('Documents') }]} />
         </Col>
         <Col xs={24} xl={12}>
-          <ChartCard title="Indexing rate (documents/s)" data={metrics.data} fetching={metrics.isFetching} format={rate}
-            lines={[{ field: 'indexing.rate', name: 'Indexing' }]} />
+          <ChartCard title={t('Indexing rate (documents/s)')} data={metrics.data} fetching={metrics.isFetching} format={rate}
+            lines={[{ field: 'indexing.rate', name: t('Indexing') }]} />
         </Col>
         <Col xs={24} xl={12}>
-          <ChartCard title="Search rate (queries/s)" data={metrics.data} fetching={metrics.isFetching} format={rate}
-            lines={[{ field: 'search.rate', name: 'Search' }]} />
+          <ChartCard title={t('Search rate (queries/s)')} data={metrics.data} fetching={metrics.isFetching} format={rate}
+            lines={[{ field: 'search.rate', name: t('Search') }]} />
         </Col>
         <Col xs={24}>
           <ChartCard
-            title="Resource use of the busiest node (%)"
+            title={t('Resource use of the busiest node (%)')}
             data={metrics.data}
             fetching={metrics.isFetching}
             format={pct}
             yMax={100}
             lines={[
-              { field: 'disk.used_pct_max', name: 'Disk' },
-              { field: 'jvm.heap_pct_max', name: 'Heap' },
+              { field: 'disk.used_pct_max', name: t('Disk') },
+              { field: 'jvm.heap_pct_max', name: t('Heap') },
               { field: 'cpu.pct_max', name: 'CPU' },
             ]}
           />
         </Col>
       </Row>
 
-      <Card size="small" title="Collection">
+      <Card size="small" title={t('Collection')}>
         <Descriptions
           size="small"
           column={{ xs: 1, md: 2, xl: 4 }}
@@ -179,11 +179,10 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
               children: state.ok ? (
                 <span>
                   {ago(state.at)}
-                  {state.ms != null ? ` · ${state.ms} ms` : ''}
+                  {state.ms != null ? ` · ${ms(state.ms)}` : ''}
                 </span>
               ) : (
-                <Typography.Text type="danger" title={state.error}>
-                  failed {ago(state.at)}
+                <Typography.Text type="danger" title={state.error}>{t('failed {at}', { at: ago(state.at) })}
                 </Typography.Text>
               ),
             }
@@ -205,14 +204,14 @@ export function ClusterPage() {
     refetchInterval: 30_000,
   })
 
-  if (detail.isError) return <Result status="warning" title="Cluster not found" subTitle={detail.error.message} />
+  if (detail.isError) return <Result status="warning" title={t('Cluster not found')} subTitle={detail.error.message} />
   if (detail.isPending) return <Skeleton active />
   const cluster = detail.data
   const days = daysUntil(cluster.license_expires_at)
 
   return (
     <>
-      <Breadcrumb items={[{ title: <Link to="/">Fleet</Link> }, { title: cluster.name }]} style={{ marginBottom: 8 }} />
+      <Breadcrumb items={[{ title: <Link to="/">{t('Fleet')}</Link> }, { title: cluster.name }]} style={{ marginBottom: 8 }} />
       <Flex align="center" gap={10} wrap style={{ marginBottom: 4 }}>
         <Typography.Title level={2} style={{ margin: 0 }}>
           {cluster.name}
@@ -222,10 +221,16 @@ export function ClusterPage() {
         <Tag>{cluster.environment}</Tag>
       </Flex>
       <Typography.Paragraph type="secondary">
-        Elasticsearch {cluster.version ?? '?'} · cluster "{cluster.es_cluster_name ?? '?'}" ·{' '}
-        {cluster.license_type ? `${cluster.license_type} license` : 'license unknown'}
-        {days != null && cluster.license_type !== 'basic' ? ` (expires ${dateTime(cluster.license_expires_at)})` : ''} ·
-        nodes: {cluster.hosts.join(', ')}
+        {[
+          t('Elasticsearch {version}', { version: cluster.version ?? '?' }),
+          t('cluster "{name}"', { name: cluster.es_cluster_name ?? '?' }),
+          cluster.license_type
+            ? days != null && cluster.license_type !== 'basic'
+              ? t('{license} license (expires {date})', { license: cluster.license_type, date: dateTime(cluster.license_expires_at) })
+              : t('{license} license', { license: cluster.license_type })
+            : t('license unknown'),
+          t('nodes: {hosts}', { hosts: cluster.hosts.join(', ') }),
+        ].join(' · ')}
         {cluster.kibana_url && (
           <>
             {' · '}
@@ -240,23 +245,23 @@ export function ClusterPage() {
         onChange={(key) => setSearch({ tab: key }, { replace: true })}
         destroyOnHidden
         items={[
-          { key: 'overview', label: 'Overview', children: <Overview cluster={cluster} /> },
+          { key: 'overview', label: t('Overview'), children: <Overview cluster={cluster} /> },
           {
             key: 'findings',
-            label: 'Advisor',
+            label: t('Advisor'),
             children: <FindingsTable filters={{ status: 'active', cluster_id: clusterId }} showCluster={false} />,
           },
-          { key: 'nodes', label: 'Nodes', children: <NodesTab clusterId={clusterId} /> },
-          { key: 'indices', label: 'Indices', children: <IndicesTab clusterId={clusterId} /> },
-          { key: 'streams', label: 'Data streams', children: <DataStreamsTab clusterId={clusterId} /> },
-          { key: 'templates', label: 'Templates', children: <TemplatesTab clusterId={clusterId} /> },
-          { key: 'lifecycle', label: 'Lifecycle', children: <LifecycleTab clusterId={clusterId} /> },
-          { key: 'snapshots', label: 'Snapshots', children: <SnapshotsTab clusterId={clusterId} /> },
-          { key: 'security', label: 'Security', children: <SecurityTab clusterId={clusterId} /> },
-          { key: 'settings', label: 'Settings', children: <SettingsTab clusterId={clusterId} /> },
+          { key: 'nodes', label: t('Nodes'), children: <NodesTab clusterId={clusterId} /> },
+          { key: 'indices', label: t('Indices'), children: <IndicesTab clusterId={clusterId} /> },
+          { key: 'streams', label: t('Data streams'), children: <DataStreamsTab clusterId={clusterId} /> },
+          { key: 'templates', label: t('Templates'), children: <TemplatesTab clusterId={clusterId} /> },
+          { key: 'lifecycle', label: t('Lifecycle'), children: <LifecycleTab clusterId={clusterId} /> },
+          { key: 'snapshots', label: t('Snapshots'), children: <SnapshotsTab clusterId={clusterId} /> },
+          { key: 'security', label: t('Security'), children: <SecurityTab clusterId={clusterId} /> },
+          { key: 'settings', label: t('Settings'), children: <SettingsTab clusterId={clusterId} /> },
           {
             key: 'activity',
-            label: 'Activity',
+            label: t('Activity'),
             children: <ActivityTable filters={{ cluster_id: clusterId }} showCluster={false} />,
           },
         ]}

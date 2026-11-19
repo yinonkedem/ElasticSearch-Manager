@@ -6,6 +6,7 @@ import { api, type Project, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { ClassificationTag, CriticalityTag } from '../../components/ProjectTags'
 import { bytes, count, rate } from '../../utils/format'
+import { t } from '../../i18n'
 
 /** A developer's start page: the projects they belong to. */
 export function MyProjects() {
@@ -16,10 +17,8 @@ export function MyProjects() {
   })
   return (
     <>
-      <Typography.Title level={2}>My projects</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        The index patterns your team owns: their fields, history, size and the changes made to them.
-      </Typography.Paragraph>
+      <Typography.Title level={2}>{t('My projects')}</Typography.Title>
+      <Typography.Paragraph type="secondary">{t('The index patterns your team owns: their fields, history, size and the changes made to them.')}</Typography.Paragraph>
       {projects.isError && <Alert type="error" showIcon title={projects.error.message} />}
       {projects.isPending ? (
         <Skeleton active />
@@ -27,7 +26,7 @@ export function MyProjects() {
         <Card>
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={`${user?.display_name || user?.username}, you are not in any project yet. Ask your DBA team to add you to your team's project.`}
+            description={t("{value}, you are not in any project yet. Ask your DBA team to add you to your team's project.", { value: user?.display_name || user?.username })}
           />
         </Card>
       ) : (
@@ -42,10 +41,9 @@ export function MyProjects() {
                       <ClassificationTag value={p.classification} />
                     </Flex>
                     <Typography.Text>
-                      {count(p.patterns)} index pattern(s) · {count(p.indices)} indices · {count(p.docs)} documents ·{' '}
-                      {bytes(p.store_bytes)}
+                      {t('{patterns} index pattern(s) · {indices} indices · {docs} documents · {store_bytes}', { patterns: count(p.patterns), indices: count(p.indices), docs: count(p.docs), store_bytes: bytes(p.store_bytes) })}
                     </Typography.Text>
-                    <Typography.Text type="secondary">indexing {rate(p.indexing_rate)} · search {rate(p.search_rate)}</Typography.Text>
+                    <Typography.Text type="secondary">{t('indexing {indexing_rate} · search {search_rate}', { indexing_rate: rate(p.indexing_rate), search_rate: rate(p.search_rate) })}</Typography.Text>
                   </Flex>
                 </Card>
               </Link>

@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { type AdvisorRule, api, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { t } from '../../i18n'
 
 /** Words for the rules' settings; anything else shows its own name. */
 const VALUE_LABEL: Record<string, string> = {
@@ -46,7 +47,7 @@ function RuleEditor({ rule, environments }: { rule: AdvisorRule; environments: s
     mutationFn: async (body: { enabled: boolean; off_in: string[]; values: Record<string, unknown> }) =>
       unwrap(await api.PUT('/api/advisor/rules/{key}', { params: { path: { key: rule.key } }, body })),
     onSuccess: () => {
-      void message.success('Saved and checked again')
+      void message.success(t('Saved and checked again'))
       void queryClient.invalidateQueries({ queryKey: ['advisor-rules'] })
       void queryClient.invalidateQueries({ queryKey: ['findings'] })
       void queryClient.invalidateQueries({ queryKey: ['advisor-summary'] })
@@ -81,22 +82,18 @@ function RuleEditor({ rule, environments }: { rule: AdvisorRule; environments: s
           </Flex>
         ))}
         <Flex vertical gap={2}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Not in these environments
-          </Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('Not in these environments')}</Typography.Text>
           <Select
             mode="multiple"
             allowClear
             style={{ minWidth: 220 }}
-            aria-label="Not in these environments"
+            aria-label={t('Not in these environments')}
             value={offIn}
             options={environments.map((e) => ({ value: e, label: e }))}
             onChange={setOffIn}
           />
         </Flex>
-        <Button type="primary" loading={save.isPending} onClick={() => save.mutate({ enabled: rule.enabled, off_in: offIn, values })}>
-          Save
-        </Button>
+        <Button type="primary" loading={save.isPending} onClick={() => save.mutate({ enabled: rule.enabled, off_in: offIn, values })}>{t('Save')}</Button>
       </Flex>
     </Flex>
   )
@@ -140,9 +137,9 @@ export function RulesTab() {
             admin ? <RuleEditor rule={rule} environments={slugs} /> : <Typography.Text>{rule.description}</Typography.Text>,
         }}
         columns={[
-          { title: 'Kind', dataIndex: 'category_title', width: 190 },
+          { title: t('Kind'), dataIndex: 'category_title', width: 190 },
           {
-            title: 'Rule',
+            title: t('Rule'),
             key: 'title',
             render: (_, rule) => (
               <Flex vertical gap={2}>
@@ -154,14 +151,14 @@ export function RulesTab() {
             ),
           },
           {
-            title: 'Off in',
+            title: t('Off in'),
             dataIndex: 'off_in',
             width: 160,
             render: (v: string[]) => (v.length ? v.map((e) => <Tag key={e}>{e}</Tag>) : <Typography.Text type="secondary">–</Typography.Text>),
           },
-          { title: 'Findings', dataIndex: 'active', width: 100, align: 'right' },
+          { title: t('Findings'), dataIndex: 'active', width: 100, align: 'right' },
           {
-            title: 'On',
+            title: t('On'),
             key: 'enabled',
             width: 80,
             render: (_, rule) => (
@@ -169,7 +166,7 @@ export function RulesTab() {
                 checked={rule.enabled}
                 disabled={!admin}
                 loading={toggle.isPending && toggle.variables?.key === rule.key}
-                aria-label={`${rule.title}: on`}
+                aria-label={t('{title}: on', { title: rule.title })}
                 onChange={() => toggle.mutate(rule)}
               />
             ),

@@ -30,6 +30,7 @@ from esm.db.models import (
 )
 from esm.es.api import parse_version
 from esm.es.client import ESClient, ESError, ESUnavailable
+from esm.i18n import N_, t
 from esm.onboarding import provision
 from esm.onboarding.form import RequestForm, missing
 from esm.onboarding.infer import sample_size
@@ -50,7 +51,7 @@ EDITABLE = frozenset({"draft", "changes_requested"})
 UNDER_REVIEW = frozenset({"submitted", "in_review"})
 CLOSED = frozenset({"active", "rejected", "cancelled"})
 # A preview for teams when the portal knows no cluster yet.
-GENERIC = ClusterFacts(0, "a typical cluster", (9, 0, 0), None, 3, False, 0.0, 0)
+GENERIC = ClusterFacts(0, N_("a typical cluster"), (9, 0, 0), None, 3, False, 0.0, 0)
 FIT_ORDER = {"good": 0, "tight": 1, "full": 2}
 
 
@@ -83,8 +84,11 @@ async def problems(
             member = await db.get(ProjectMember, (project.id, user.id))
             if member is None:
                 out.append(
-                    f"A project named {slug} exists and you are not in it: ask its team to add you, "
-                    "or choose another short name."
+                    t(
+                        "A project named {slug} exists and you are not in it: ask its team to add you, or "
+                        "choose another short name.",
+                        slug=slug,
+                    )
                 )
         other = await db.scalar(
             select(OnboardingRequest.number).where(
@@ -95,7 +99,9 @@ async def problems(
             )
         )
         if other:
-            out.append(f"Request {other} is already asking for a project named {slug}.")
+            out.append(
+                t("Request {other} is already asking for a project named {slug}.", other=other, slug=slug),
+            )
     return out
 
 
@@ -192,7 +198,7 @@ async def recommendation(
     wanted = cluster_id or req.target_cluster_id or (fits[0].cluster_id if fits else None)
     chosen = next((f for f in facts if f.id == wanted), None)
     if chosen is None:
-        generic = replace(GENERIC, environment=settings.portal_environment or "default")
+        generic = replace(GENERIC, name=t(GENERIC.name), environment=settings.portal_environment or "default")
         return Recommendation(generic, setups_for(form, generic, req.number, overrides), fits)
     return Recommendation(chosen, per_cluster[chosen.id], fits)
 
@@ -213,7 +219,11 @@ async def group_dns(db: AsyncSession, settings: Settings, groups: list[str]) -> 
     config, encrypted = await directory_config.load(db)
     if not (config.urls and encrypted):
         return dns, [
-            f"AD group {n}: no directory is set up to find its DN; enter the DN instead." for n in names
+            t(
+                "AD group {n}: no directory is set up to find its DN; enter the DN instead.",
+                n=n,
+            )
+            for n in names
         ]
     try:
         password = str(secret_box(settings).decrypt(encrypted).get("password", ""))
@@ -224,13 +234,13 @@ async def group_dns(db: AsyncSession, settings: Settings, groups: list[str]) -> 
         try:
             found = await asyncio.to_thread(directory.search_groups, config, password, name, connect)
         except directory.DirectoryError as exc:
-            warnings.append(f"AD group {name}: {exc}")
+            warnings.append(t("AD group {name}: {exc}", name=name, exc=exc))
             continue
         match = next((dn for dn, cn in found if cn.lower() == name.lower()), None)
         if match:
             dns.append(match)
         else:
-            warnings.append(f"AD group {name} was not found in the directory.")
+            warnings.append(t("AD group {name} was not found in the directory.", name=name))
     return list(dict.fromkeys(dns)), warnings
 
 
@@ -293,7 +303,7 @@ def record_verification(
         row.status = "verified"
         row.verified_at = datetime.now(UTC)
         if req.status in ("approved", "provisioning"):
-            move(db, req, None, "active", "ES Manager found everything on the cluster.")
+            move(db, req, None, "active", t("ES Manager found everything on the cluster."))
 
 
 async def verify_pending(sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> int:

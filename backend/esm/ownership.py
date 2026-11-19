@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.db.models import EsFamily, EsIndex, EsObject, FamilyAssignment, OwnershipRule, Project
+from esm.i18n import N_, t
 
 # _meta keys that name a project, in order. ES Manager's own provisioning writes "project".
 META_KEYS = ("project", "team")
@@ -92,13 +93,27 @@ def resolve(
     rules: list[RuleRef],
 ) -> Owner | None:
     if assigned is not None:
-        return Owner(assigned, "assigned", "assigned by an admin")
+        return Owner(assigned, "assigned", N_("assigned by an admin"))
     if meta_value and meta_value.lower() in projects:
         return Owner(projects[meta_value.lower()].id, "meta", f"_meta of its {meta_source or 'template'}")
     for rule in rules:
         if rule.matches(cluster_id, names):
             return Owner(rule.project_id, "rule", f"rule {rule.pattern}")
     return None
+
+
+META_SOURCES = (N_("index mapping"), N_("data stream"), N_("index template"), N_("template"))
+
+
+def detail_out(source: str | None, detail: str | None) -> str | None:
+    """Why a family belongs to its project, as stored by assign_owners (English), in the reader's language."""
+    if not detail:
+        return detail
+    if source == "rule" and detail.startswith("rule "):
+        return t("rule {pattern}", pattern=detail.removeprefix("rule "))
+    if source == "meta" and detail.startswith("_meta of its "):
+        return t("_meta of its {source}", source=t(detail.removeprefix("_meta of its ")))
+    return t(detail) if source == "assigned" else detail
 
 
 async def assign_owners(db: AsyncSession, cluster_id: int | None = None) -> int:
@@ -206,7 +221,11 @@ def suggest(
             add(
                 None,
                 meta_value,
-                f'its {meta_source or "template"} _meta names project "{meta_value}", not created yet',
+                t(
+                    'its {value} _meta names project "{meta_value}", not created yet',
+                    value=meta_source or "template",
+                    meta_value=meta_value,
+                ),
                 0.9,
             )
     for role in roles:
@@ -215,10 +234,10 @@ def suggest(
         named = meta_project(role.body.get("metadata"))
         project = projects.get(named.lower()) if named else name_project(role.name, projects)
         if project:
-            add(project, project.slug, f"role {role.name} may write to it", 0.8)
+            add(project, project.slug, t("role {name} may write to it", name=role.name), 0.8)
     tokens = {token for name in names[:3] for token in TOKENS.split(name.lower()) if token}
     for token in sorted(tokens & projects.keys()):
-        add(projects[token], token, f'its name contains "{token}"', 0.5)
+        add(projects[token], token, t('its name contains "{token}"', token=token), 0.5)
     return sorted(found.values(), key=lambda s: (-s.score, s.project))[:limit]
 
 
@@ -257,7 +276,7 @@ def credentials(
         mine = (named or "").lower() in project.names or name_project(row.name, projects) is not None
         if access or mine:
             granted[(row.cluster_id, row.name)] = access
-            via = "its metadata names the project" if named and mine else "may use the project's indices"
+            via = t("its metadata names the project") if named and mine else "may use the project's indices"
             out.append(Credential(row.cluster_id, "role", row.name, access, via))
     holders: dict[tuple[int, str], str | None] = {}  # (cluster, user) -> that user's access
     for row in objects:
@@ -271,16 +290,20 @@ def credentials(
                 else ("read" if any(granted[(row.cluster_id, r)] for r in roles) else None)
             )
             holders[(row.cluster_id, row.name)] = access
-            out.append(Credential(row.cluster_id, "user", row.name, access, f"role {', '.join(roles)}"))
+            out.append(
+                Credential(
+                    row.cluster_id, "user", row.name, access, t("role {roles}", roles=", ".join(roles))
+                )
+            )
     for row in objects:
         if row.kind != "api_key":
             continue
         named = meta_project(row.body.get("metadata"))
         owner = row.body.get("username")
         if (named or "").lower() in project.names:
-            via = "its metadata names the project"
+            via = t("its metadata names the project")
         elif (row.cluster_id, owner) in holders:
-            via = f"created by {owner}"
+            via = t("created by {owner}", owner=owner)
         else:
             continue
         # A key without role descriptors has its creator's access; otherwise what its descriptors grant.

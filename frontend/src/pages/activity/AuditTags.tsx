@@ -18,16 +18,17 @@ import { Link } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { ago, dateTime } from '../../utils/format'
+import { msg, t, tx } from '../../i18n'
 
 /** What kind of request, in words people use. */
 export const CATEGORY: Record<string, string> = {
-  read: 'Searches and reads',
-  write: 'Writes',
-  admin: 'Admin changes',
-  security: 'Security changes',
-  monitor: 'Monitoring',
-  auth: 'Sign-ins',
-  other: 'Other',
+  read: msg('Searches and reads'),
+  write: msg('Writes'),
+  admin: msg('Admin changes'),
+  security: msg('Security changes'),
+  monitor: msg('Monitoring'),
+  auth: msg('Sign-ins'),
+  other: msg('Other'),
 }
 export const CATEGORY_ORDER = ['read', 'write', 'admin', 'security', 'monitor', 'auth', 'other']
 
@@ -39,11 +40,11 @@ const TYPE_ICON: Record<string, ReactNode> = {
   unknown: <QuestionCircleOutlined />,
 }
 const TYPE_LABEL: Record<string, string> = {
-  user: 'user',
-  api_key: 'API key',
-  service: 'service account',
-  anonymous: 'anonymous',
-  unknown: 'unknown',
+  user: msg('user'),
+  api_key: msg('API key'),
+  service: msg('service account'),
+  anonymous: msg('anonymous'),
+  unknown: msg('unknown'),
 }
 
 /** A user or API key: icon by kind, its name, and an API key's owner. */
@@ -60,7 +61,7 @@ export function PrincipalLabel({
 }) {
   const label = (
     <Space size={6}>
-      <span aria-label={TYPE_LABEL[type ?? 'unknown'] ?? type ?? 'unknown'}>{TYPE_ICON[type ?? 'unknown'] ?? TYPE_ICON.unknown}</span>
+      <span aria-label={t(TYPE_LABEL[type ?? 'unknown'] ?? type ?? 'unknown')}>{TYPE_ICON[type ?? 'unknown'] ?? TYPE_ICON.unknown}</span>
       <span>{name}</span>
     </Space>
   )
@@ -74,8 +75,7 @@ export function PrincipalLabel({
         label
       )}
       {type === 'api_key' && owner && (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          key of {owner}
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('key of {owner}', { owner })}
         </Typography.Text>
       )}
     </Space>
@@ -83,11 +83,11 @@ export function PrincipalLabel({
 }
 
 const KIND: Record<string, { label: string; color?: string; icon: ReactNode }> = {
-  security: { label: 'security change', color: 'purple', icon: <SafetyOutlined /> },
-  admin: { label: 'admin change', color: 'blue', icon: <ToolOutlined /> },
-  denied: { label: 'refused', color: 'error', icon: <StopOutlined /> },
-  failed: { label: 'failed sign-in', color: 'warning', icon: <WarningFilled /> },
-  run_as: { label: 'run as', color: 'gold', icon: <UserSwitchOutlined /> },
+  security: { label: msg('security change'), color: 'purple', icon: <SafetyOutlined /> },
+  admin: { label: msg('admin change'), color: 'blue', icon: <ToolOutlined /> },
+  denied: { label: msg('refused'), color: 'error', icon: <StopOutlined /> },
+  failed: { label: msg('failed sign-in'), color: 'warning', icon: <WarningFilled /> },
+  run_as: { label: msg('run as'), color: 'gold', icon: <UserSwitchOutlined /> },
 }
 
 /** Why an audit event was kept. Never color alone: an icon and words. */
@@ -95,7 +95,7 @@ export function KindTag({ kind }: { kind: string }) {
   const k = KIND[kind] ?? { label: kind, icon: null }
   return (
     <Tag color={k.color} icon={k.icon}>
-      {k.label}
+      {t(k.label)}
     </Tag>
   )
 }
@@ -133,14 +133,14 @@ export function ActorCell({ actor, onOpen }: { actor?: Record<string, unknown> |
   if (a.status === 'found' && a.user) {
     const how =
       a.match === 'time'
-        ? 'Matched by time: the audit log does not name what changed, and only this account did that then.'
-        : 'Matched by name in the audit log.'
+        ? t('Matched by time: the audit log does not name what changed, and only this account did that then.')
+        : t('Matched by name in the audit log.')
     return (
       <Space direction="vertical" size={0}>
         <Space size={4} wrap>
           {a.automatic && (
-            <Tooltip title="Elasticsearch did this itself (a lifecycle policy, a snapshot policy...), with this account's permissions.">
-              <RobotOutlined aria-label="automatic" />
+            <Tooltip title={t("Elasticsearch did this itself (a lifecycle policy, a snapshot policy...), with this account's permissions.")}>
+              <RobotOutlined aria-label={t('automatic')} />
             </Tooltip>
           )}
           <PrincipalLabel
@@ -149,12 +149,12 @@ export function ActorCell({ actor, onOpen }: { actor?: Record<string, unknown> |
             owner={a.owner}
             onOpen={onOpen && a.key ? () => onOpen(a.key as string) : undefined}
           />
-          {a.via && <Tag>via {a.via}</Tag>}
+          {a.via && <Tag>{t('via {via}', { via: a.via })}</Tag>}
         </Space>
         <Tooltip title={`${a.summary ?? a.action ?? ''} · ${dateTime(a.at)}. ${how}`}>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {a.automatic ? 'automatic' : a.ip ? `from ${a.ip}` : ''}
-            {a.match === 'time' ? ' · by time' : ''}
+            {a.automatic ? t('automatic') : a.ip ? t('from {ip}', { ip: a.ip }) : ''}
+            {a.match === 'time' ? ` · ${t('by time')}` : ''}
           </Typography.Text>
         </Tooltip>
       </Space>
@@ -162,8 +162,8 @@ export function ActorCell({ actor, onOpen }: { actor?: Record<string, unknown> |
   }
   if (a.status === 'ambiguous') {
     return (
-      <Tooltip title="Several accounts did this in that time; the audit log does not say which change was whose.">
-        <Typography.Text>one of {(a.candidates ?? []).join(', ')}</Typography.Text>
+      <Tooltip title={t('Several accounts did this in that time; the audit log does not say which change was whose.')}>
+        <Typography.Text>{t('one of {value}', { value: (a.candidates ?? []).join(', ') })}</Typography.Text>
       </Tooltip>
     )
   }
@@ -171,13 +171,13 @@ export function ActorCell({ actor, onOpen }: { actor?: Record<string, unknown> |
     return (
       <Space size={4}>
         <RobotOutlined aria-hidden />
-        <Typography.Text type="secondary">Elasticsearch ({a.reason ?? 'automatic'})</Typography.Text>
+        <Typography.Text type="secondary">{t('Elasticsearch ({reason})', { reason: a.reason ?? t('automatic') })}</Typography.Text>
       </Space>
     )
   }
   return (
-    <Tooltip title="The audit log was read past this change and holds no matching event (audit settings may leave such events out).">
-      <Typography.Text type="secondary">not in the audit log</Typography.Text>
+    <Tooltip title={t('The audit log was read past this change and holds no matching event (audit settings may leave such events out).')}>
+      <Typography.Text type="secondary">{t('not in the audit log')}</Typography.Text>
     </Tooltip>
   )
 }
@@ -201,14 +201,12 @@ export function AuditNotice() {
       <Alert
         type="info"
         showIcon
-        title="Who did what needs the clusters' security audit logs."
+        title={t("Who did what needs the clusters' security audit logs.")}
         description={
           admin ? (
-            <>
-              Connect them in <Link to="/admin/audit">Admin → Audit logs</Link>.
-            </>
+            tx('Connect them in {link}.', { link: <Link to="/admin/audit">{t('Admin → Audit logs')}</Link> })
           ) : (
-            'An admin connects them in Admin → Audit logs.'
+            t('An admin connects them in Admin → Audit logs.')
           )
         }
       />
@@ -219,18 +217,16 @@ export function AuditNotice() {
       <Alert
         type="warning"
         showIcon
-        title="An audit log cannot be read right now."
+        title={t('An audit log cannot be read right now.')}
         description={
           <>
-            {status.data.problems[0]} {admin && <Link to="/admin/audit">Audit logs</Link>}
+            {status.data.problems[0]} {admin && <Link to="/admin/audit">{t('Audit logs')}</Link>}
           </>
         }
       />
     )
   }
   return (
-    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-      Newest audit event read {ago(status.data.newest_event_at)}.
-    </Typography.Text>
+    <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('Newest audit event read {newest_event_at}.', { newest_event_at: ago(status.data.newest_event_at) })}</Typography.Text>
   )
 }

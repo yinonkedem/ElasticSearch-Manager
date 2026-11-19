@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from esm import i18n
 from esm.api.access import member_projects, sees_everything
 from esm.api.deps import AdminUser, AnyUser, AppSettings, DbSession, RequesterUser, client_ip
 from esm.auth.rbac import ADMIN
@@ -24,6 +25,7 @@ from esm.config import Settings
 from esm.crypto import MasterKeyMissing
 from esm.db.models import Cluster, OnboardingRequest, ProvisioningPlan, RequestActivity, User
 from esm.es.client import ESClient, ESError, ESUnavailable
+from esm.i18n import N_, t
 from esm.onboarding import guide, plan, provision, service
 from esm.onboarding.form import FieldSpec, RequestForm, UseCase
 from esm.onboarding.infer import infer, sample_size
@@ -31,6 +33,18 @@ from esm.onboarding.recommend import Overrides
 from esm.portal_audit import record
 
 router = APIRouter(prefix="/api", tags=["requests"])
+# A request's status in a sentence: "This request is in review: it cannot do that now".
+STATUS_WORDS = {
+    "draft": N_("a draft"),
+    "submitted": N_("waiting for review"),
+    "in_review": N_("in review"),
+    "changes_requested": N_("sent back for changes"),
+    "approved": N_("approved"),
+    "provisioning": N_("being set up"),
+    "active": N_("set up"),
+    "rejected": N_("rejected"),
+    "cancelled": N_("cancelled"),
+}
 
 Status = Literal[
     "draft",
@@ -276,7 +290,7 @@ async def _visible(db: AsyncSession, user: User, req: OnboardingRequest) -> bool
 async def _load(db: AsyncSession, user: User, request_id: int) -> OnboardingRequest:
     req = await db.get(OnboardingRequest, request_id)
     if req is None or not await _visible(db, user, req):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such request")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("No such request"))
     return req
 
 
@@ -338,17 +352,17 @@ def _plan_out(row: ProvisioningPlan, cluster_name: str) -> PlanOut:
                 name=step.name,
                 method=step.method,
                 path=step.path,
-                title=step.title,
+                title=i18n.render(step.title_msg, fallback=step.title) or step.title,
                 body=check.get("body") if check.get("body") is not None else step.body,
                 action=check.get("action"),
-                reason=check.get("reason"),
+                reason=i18n.render(check.get("reason")),
                 warning=bool(check.get("warning")),
                 changed=check.get("changed") or [],
                 current=check.get("current"),
                 result=result.get("status"),
-                result_detail=result.get("detail"),
+                result_detail=i18n.render(result.get("detail")),
                 verified=check_ok.get("ok") if check_ok else None,
-                verify_detail=check_ok.get("detail") if check_ok else None,
+                verify_detail=i18n.render(check_ok.get("detail")) if check_ok else None,
             )
         )
     return PlanOut(
@@ -395,7 +409,8 @@ async def _request_out(db: AsyncSession, req: OnboardingRequest, user: User) -> 
                 id=a.id,
                 kind=a.kind,
                 username=a.username,
-                body=a.body,
+                # ES Manager's own notes are shown in the reader's language; people's comments as written.
+                body=i18n.render(a.body) if a.username is None else a.body,
                 from_status=a.from_status,
                 to_status=a.to_status,
                 created_at=a.created_at,
@@ -410,17 +425,22 @@ async def _request_out(db: AsyncSession, req: OnboardingRequest, user: User) -> 
 def _es_failure(exc: Exception, who: str) -> HTTPException:
     if isinstance(exc, ESError):
         if exc.status == 401:
-            return HTTPException(status.HTTP_400_BAD_REQUEST, f"Elasticsearch rejected {who}.")
+            return HTTPException(status.HTTP_400_BAD_REQUEST, t("Elasticsearch rejected {who}.", who=who))
         if exc.status == 403:
-            return HTTPException(status.HTTP_409_CONFLICT, f"{who} may not do this: {exc.reason}")
-        return HTTPException(status.HTTP_502_BAD_GATEWAY, f"{exc.error_type}: {exc.reason}")
-    return HTTPException(status.HTTP_502_BAD_GATEWAY, f"The cluster did not answer: {exc}")
+            return HTTPException(
+                status.HTTP_409_CONFLICT, t("{who} may not do this: {reason}", who=who, reason=exc.reason)
+            )
+        return HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"{exc.error_type}: {exc.reason}",
+        )
+    return HTTPException(status.HTTP_502_BAD_GATEWAY, t("The cluster did not answer: {exc}", exc=exc))
 
 
 async def _portal_client(db: AsyncSession, settings: Settings, cluster_id: int) -> tuple[Cluster, ESClient]:
     cluster = await db.get(Cluster, cluster_id)
     if cluster is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "The plan's cluster no longer exists")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("The plan's cluster no longer exists"))
     try:
         conn = cluster_connection(cluster, secret_box(settings))
     except MasterKeyMissing as exc:
@@ -431,7 +451,7 @@ async def _portal_client(db: AsyncSession, settings: Settings, cluster_id: int) 
 async def _plan_or_404(db: AsyncSession, req: OnboardingRequest) -> ProvisioningPlan:
     row = await _latest_plan(db, req)
     if row is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "The request has no plan yet: approve it first")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("The request has no plan yet: approve it first"))
     return row
 
 
@@ -501,10 +521,10 @@ async def update_request(request_id: int, body: RequestIn, db: DbSession, user: 
     req = await _load(db, user, request_id)
     if req.status not in service.EDITABLE:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Only drafts and requests sent back for changes can be edited"
+            status.HTTP_409_CONFLICT, t("Only drafts and requests sent back for changes can be edited")
         )
     if req.requested_by != user.id and not _is_admin(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the person who asked can change the request")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, t("Only the person who asked can change the request"))
     req.title = body.title
     req.form = body.form.model_dump(mode="json")
     req.updated_at = datetime.now(UTC)
@@ -520,15 +540,19 @@ async def transition(
     starts, admin_only, needs_comment, to = TRANSITIONS[body.action]
     admin = _is_admin(user)
     if admin_only and not admin:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the DBA team can do this")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, t("Only the DBA team can do this"))
     if not admin_only and not admin and req.requested_by != user.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the person who asked can do this")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, t("Only the person who asked can do this"))
     if req.status not in starts:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, f"A request that is {req.status.replace('_', ' ')} cannot"
+            status.HTTP_409_CONFLICT,
+            t(
+                "This request is {status}: it cannot do that now",
+                status=t(STATUS_WORDS.get(req.status, req.status)),
+            ),
         )
     if needs_comment and not (body.comment or "").strip():
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Say why, so the team knows what to do")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("Say why, so the team knows what to do"))
     if body.action == "submit":
         form = service.form_of(req)
         found = await service.problems(db, req, form, user, admin)
@@ -557,7 +581,7 @@ async def transition(
 async def add_comment(request_id: int, body: CommentIn, db: DbSession, user: AnyUser) -> RequestOut:
     req = await _load(db, user, request_id)  # the team (the requester and project members) and admins
     if sees_everything(user) and not _is_admin(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Viewers can read requests but not comment")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, t("Viewers can read requests but not comment"))
     service.activity(db, req, user, kind="comment", body=body.body.strip())
     req.updated_at = datetime.now(UTC)
     await db.commit()
@@ -604,11 +628,15 @@ async def approve(
     req = await _load(db, admin, request_id)
     if req.status not in APPROVABLE:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, f"A request that is {req.status.replace('_', ' ')} cannot"
+            status.HTTP_409_CONFLICT,
+            t(
+                "This request is {status}: it cannot do that now",
+                status=t(STATUS_WORDS.get(req.status, req.status)),
+            ),
         )
     cluster = await db.get(Cluster, body.target_cluster_id)
     if cluster is None or not cluster.enabled:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such cluster")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("No such cluster"))
     form = service.form_of(req)
     found = service.missing_for_approval(form)
     if found:
@@ -617,7 +645,7 @@ async def approve(
     req.overrides = body.overrides.model_dump(mode="json")
     rec = await service.recommendation(db, req, settings, cluster.id)
     if rec.facts.id != cluster.id:
-        raise HTTPException(status.HTTP_409_CONFLICT, "The portal has not collected this cluster yet")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("The portal has not collected this cluster yet"))
     requester = await db.get(User, req.requested_by) if req.requested_by else None
     project = await service.ensure_project(db, req, form, requester)
     dns, warnings = await service.group_dns(db, settings, service.wanted_groups(form))
@@ -658,7 +686,7 @@ async def dry_run(request_id: int, db: DbSession, admin: AdminUser, settings: Ap
                 es, _steps(row), service.form_of(req).project.slug, req.number, overrides.template_priority
             )
     except (ESError, ESUnavailable) as exc:
-        raise _es_failure(exc, "The portal's account") from exc
+        raise _es_failure(exc, t("The portal's account")) from exc
     await db.commit()
     return _plan_out(row, cluster.name)
 
@@ -671,7 +699,7 @@ async def apply_plan(
     used for this call only; new API keys are returned once and never stored."""
     req = await _load(db, admin, request_id)
     if req.status not in ("approved", "provisioning"):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Only an approved request can be set up")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("Only an approved request can be set up"))
     row = await _plan_or_404(db, req)
     steps = _steps(row)
     project = service.form_of(req).project.slug
@@ -681,14 +709,18 @@ async def apply_plan(
         async with es:
             row.dry_run = await provision.dry_run(es, steps, project, req.number, priority)
     except (ESError, ESUnavailable) as exc:
-        raise _es_failure(exc, "The portal's account") from exc
+        raise _es_failure(exc, t("The portal's account")) from exc
     checks = row.dry_run["steps"]
     if row.dry_run["conflicts"]:
         await db.commit()
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "The dry run found conflicts: "
-            + "; ".join(c["reason"] for c in checks.values() if c["action"] == "conflict"),
+            t(
+                "The dry run found conflicts: {conflicts}",
+                conflicts="; ".join(
+                    i18n.render(c["reason"]) or "" for c in checks.values() if c["action"] == "conflict"
+                ),
+            ),
         )
     elevated = connection(cluster.hosts, cluster.tls_mode, cluster.ca_pem, body.model_dump())
     try:
@@ -701,7 +733,7 @@ async def apply_plan(
                 )
             results, keys = await provision.apply(admin_es, steps, checks)
     except (ESError, ESUnavailable) as exc:
-        raise _es_failure(exc, f"The account {body.username}") from exc
+        raise _es_failure(exc, t("The account {user}", user=body.username)) from exc
     row.results = results
     row.attempts += 1
     row.applied_at, row.applied_by = datetime.now(UTC), admin.username
@@ -742,7 +774,7 @@ async def export_script(
     """The plan as a Kibana Dev Tools or curl script, for a DBA to run; the portal then checks the cluster."""
     req = await _load(db, admin, request_id)
     if req.status not in ("approved", "provisioning", "active"):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Only an approved request has a script")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("Only an approved request has a script"))
     row = await _plan_or_404(db, req)
     cluster = await db.get(Cluster, row.cluster_id)
     header = [
@@ -786,7 +818,7 @@ async def verify_plan(request_id: int, db: DbSession, admin: AdminUser, settings
         async with es:
             service.record_verification(db, req, row, await provision.verify(es, _steps(row), req.number))
     except (ESError, ESUnavailable) as exc:
-        raise _es_failure(exc, "The portal's account") from exc
+        raise _es_failure(exc, t("The portal's account")) from exc
     await db.commit()
     return _plan_out(row, cluster.name)
 
@@ -797,7 +829,7 @@ async def usage_guide(
 ) -> list[GuideSection]:
     req = await _load(db, user, request_id)
     if req.status not in ("approved", "provisioning", "active"):
-        raise HTTPException(status.HTTP_409_CONFLICT, "The guide comes with the approval")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("The guide comes with the approval"))
     row = await _plan_or_404(db, req)
     cluster = await db.get(Cluster, row.cluster_id)
     rec = await service.recommendation(db, req, settings, row.cluster_id)
@@ -830,7 +862,9 @@ async def infer_fields(body: InferIn, _: RequesterUser) -> InferOut:
     try:
         sample = json.loads(body.sample)
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Not valid JSON: {exc}") from exc
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, t("Not valid JSON: {exc}", exc=exc)
+        ) from exc
     if not isinstance(sample, dict):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Paste one document: a JSON object")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("Paste one document: a JSON object"))
     return InferOut(fields=infer(sample, body.use_case), avg_doc_bytes=sample_size(sample))

@@ -11,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.advisor.facts import user_family
 from esm.db.models import Cluster, EsFamily, OnboardingRequest, Project, RequestActivity
+from esm.i18n import N_, t
 from esm.telemetry.store import TelemetryStore
 
-UNOWNED = "(no project)"
+UNOWNED = N_("(no project)")
 OPEN_STATUSES = ("submitted", "in_review", "changes_requested", "approved", "provisioning")
 
 
@@ -54,8 +55,8 @@ async def showback(
         out.append(
             ProjectUsage(
                 project_id=project_id,
-                project=project.slug if project else UNOWNED,
-                name=project.name if project else "Index patterns no project owns",
+                project=project.slug if project else t(UNOWNED),
+                name=project.name if project else t("Index patterns no project owns"),
                 patterns=len(members),
                 indices=sum(f.index_count for f in members),
                 shards=sum(f.shards for f in members),

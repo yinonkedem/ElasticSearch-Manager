@@ -5,6 +5,7 @@ import { Navigate, useLocation } from 'react-router'
 
 import { api, setCsrfToken, setUnauthorizedHandler, unwrap, type Role, type User } from '../api/client'
 import { ForbiddenPage } from '../pages/NotFoundPage'
+import { t } from '../i18n'
 
 interface AuthState {
   user: User | null
@@ -81,7 +82,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) {
-    return <Spin fullscreen tip="Loading…" />
+    return <Spin fullscreen tip={t('Loading…')} />
   }
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />

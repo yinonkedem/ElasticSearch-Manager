@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Preferences
+         * @description The signed-in person's language and light or dark mode, remembered in their account.
+         */
+        put: operations["save_preferences_api_auth_me_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/logout": {
         parameters: {
             query?: never;
@@ -3217,6 +3237,12 @@ export interface components {
             min_severity: "info" | "warning" | "critical";
             /** Portal Url */
             portal_url?: string | null;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "he";
             webhook?: components["schemas"]["WebhookIn"];
             email?: components["schemas"]["EmailIn"];
         };
@@ -3338,6 +3364,13 @@ export interface components {
              * @default false
              */
             directory_sign_in: boolean;
+        };
+        /** PreferencesIn */
+        PreferencesIn: {
+            /** Language */
+            language?: ("en" | "he") | null;
+            /** Theme */
+            theme?: ("light" | "dark") | null;
         };
         /** PrincipalDetail */
         PrincipalDetail: {
@@ -4439,6 +4472,10 @@ export interface components {
             source: string;
             /** Roles */
             roles: string[];
+            /** Language */
+            language?: string | null;
+            /** Theme */
+            theme?: string | null;
             /** Disabled */
             disabled: boolean;
             /**
@@ -4476,6 +4513,10 @@ export interface components {
             source: string;
             /** Roles */
             roles: string[];
+            /** Language */
+            language?: string | null;
+            /** Theme */
+            theme?: string | null;
         };
         /** UserUpdate */
         UserUpdate: {
@@ -4602,6 +4643,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+        };
+    };
+    save_preferences_api_auth_me_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

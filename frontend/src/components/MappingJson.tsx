@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, App, Button, Modal, Skeleton, Typography } from 'antd'
 
 import { api, type MappingBody, unwrap } from '../api/client'
+import { t } from '../i18n'
 
 /** The full JSON of a stored mapping, read-only, with a copy button. */
 export function MappingJson({ hash, title, onClose }: { hash: string | null; title: string; onClose: () => void }) {
@@ -18,8 +19,8 @@ export function MappingJson({ hash, title, onClose }: { hash: string | null; tit
   const copy = () => {
     // The clipboard API needs HTTPS (or localhost); without it, select the text by hand.
     navigator.clipboard?.writeText(text).then(
-      () => void message.success('Mapping copied'),
-      () => void message.info('Select the text and copy it'),
+      () => void message.success(t('Mapping copied')),
+      () => void message.info(t('Select the text and copy it')),
     )
   }
 
@@ -30,12 +31,8 @@ export function MappingJson({ hash, title, onClose }: { hash: string | null; tit
       title={title}
       width={760}
       footer={[
-        <Button key="copy" onClick={copy} disabled={!text}>
-          Copy
-        </Button>,
-        <Button key="close" type="primary" onClick={onClose}>
-          Close
-        </Button>,
+        <Button key="copy" onClick={copy} disabled={!text}>{t('Copy')}</Button>,
+        <Button key="close" type="primary" onClick={onClose}>{t('Close')}</Button>,
       ]}
     >
       {mapping.isError && <Alert type="error" showIcon title={mapping.error.message} />}
@@ -43,7 +40,7 @@ export function MappingJson({ hash, title, onClose }: { hash: string | null; tit
         <Skeleton active />
       ) : (
         <>
-          <Typography.Text type="secondary">{mapping.data?.field_count} fields</Typography.Text>
+          <Typography.Text type="secondary">{t('{field_count} fields', { field_count: mapping.data?.field_count })}</Typography.Text>
           <pre style={{ maxHeight: '60vh', overflow: 'auto', fontSize: 12, margin: '8px 0 0' }}>{text}</pre>
         </>
       )}

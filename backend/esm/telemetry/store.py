@@ -13,6 +13,7 @@ from typing import Any
 
 from esm.es import api
 from esm.es.client import ClusterConnection, ESClient, ESError
+from esm.i18n import t
 
 GAUGE = "gauge"
 BULK_DOCS = 2000
@@ -245,7 +246,10 @@ class TelemetryStore:
         version = info.get("version", {}).get("number", "")
         if api.parse_version(version) < MIN_VERSION:
             raise ValueError(
-                f"The telemetry store needs Elasticsearch 8.7 or newer (this cluster runs {version})."
+                t(
+                    "The telemetry store needs Elasticsearch 8.7 or newer (this cluster runs {version}).",
+                    version=version,
+                )
             )
         await self._es.put(f"/_ilm/policy/{self.config.prefix}-metrics", lifecycle_policy(self.config))
         for stream in STREAMS:

@@ -1,12 +1,14 @@
 """Advisor rules on hand-made cluster facts: each one finds its problem, says how to fix it, and stays quiet
 otherwise. Plus rule settings, and the capacity forecast and CSV helpers of the reports."""
 
+import dataclasses
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
 import esm.advisor.rules  # noqa: F401 - registers the rules
+from esm.advisor.engine import english
 from esm.advisor.facts import ClusterFacts, Commitment, FleetFacts
 from esm.advisor.rule import RULES, Finding, configs, run_cluster_rules
 from esm.api.routers.reports import _cell
@@ -136,8 +138,19 @@ def facts(**fields: Any) -> ClusterFacts:
 
 
 def found(key: str, the_facts: Any, **values: Any) -> list[Finding]:
+    """What a rule finds, its texts as the English the portal stores (rules return messages)."""
     spec = RULES[key]
-    return list(spec.check(the_facts, {**spec.defaults, **values}))
+    return [english_texts(f) for f in spec.check(the_facts, {**spec.defaults, **values})]
+
+
+def english_texts(finding: Finding) -> Finding:
+    return dataclasses.replace(
+        finding,
+        title=english(finding.title),
+        detail=english(finding.detail),
+        fix=english(finding.fix, code=True) if finding.fix else None,
+        fix_note=english(finding.fix_note) if finding.fix_note else None,
+    )
 
 
 # ---------------------------------------------------------------- shards

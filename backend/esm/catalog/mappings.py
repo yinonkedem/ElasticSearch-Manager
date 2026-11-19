@@ -5,6 +5,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from esm.i18n import Join, Msg, T, items
+
 # Field parameters worth showing and comparing (the rest is noise for a catalog).
 NOTABLE_PARAMS = (
     "index",
@@ -104,24 +106,36 @@ class MappingDiff:
     def empty(self) -> bool:
         return not (self.added or self.removed or self.retyped or self.changed)
 
-    def summary(self, limit: int = 5) -> str:
-        def names(fields: list[Field]) -> str:
-            shown = ", ".join(f.path for f in fields[:limit])
-            return shown + (f" and {len(fields) - limit} more" if len(fields) > limit else "")
+    def summary_msg(self, limit: int = 5) -> Msg | Join:
+        """What changed, in the reader's language (kept with change events)."""
 
-        parts = []
+        def names(fields: list[Field]) -> Msg | str:
+            return items([f.path for f in fields], limit)
+
+        parts: list[Msg | Join | str] = []
         if self.added:
-            parts.append(f"{len(self.added)} field(s) added: {names(self.added)}")
+            parts.append(
+                T("{count} field(s) added: {fields}", count=len(self.added), fields=names(self.added))
+            )
         if self.removed:
-            parts.append(f"{len(self.removed)} field(s) removed: {names(self.removed)}")
+            parts.append(
+                T("{count} field(s) removed: {fields}", count=len(self.removed), fields=names(self.removed))
+            )
         if self.retyped:
             changes = ", ".join(f"{old.path} {old.type}→{new.type}" for old, new in self.retyped[:limit])
-            parts.append(f"{len(self.retyped)} type change(s): {changes}")
+            parts.append(T("{count} type change(s): {changes}", count=len(self.retyped), changes=changes))
         if self.changed:
             parts.append(
-                f"{len(self.changed)} field(s) with other settings: {names([n for _, n in self.changed])}"
+                T(
+                    "{count} field(s) with other settings: {fields}",
+                    count=len(self.changed),
+                    fields=names([n for _, n in self.changed]),
+                )
             )
-        return "; ".join(parts) or "no field changes"
+        return Join("; ", parts) if parts else T("no field changes")
+
+    def summary(self, limit: int = 5) -> str:
+        return self.summary_msg(limit).render()
 
     def as_dict(self) -> dict[str, Any]:
         return {

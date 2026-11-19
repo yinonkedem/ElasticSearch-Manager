@@ -6,6 +6,7 @@ from typing import Any
 from esm.advisor.facts import ClusterFacts
 from esm.advisor.rule import INFO, WARNING, Finding, rule
 from esm.advisor.rules.common import age_days, days, listing, request
+from esm.i18n import N_, Join, Msg, T
 
 AUDIT_LICENSES = ("platinum", "enterprise", "trial")
 
@@ -13,9 +14,12 @@ AUDIT_LICENSES = ("platinum", "enterprise", "trial")
 @rule(
     "security.key_no_expiry",
     "security",
-    "API keys that never expire",
-    "A key without an expiry works forever, also after the application, or the person who made it, is gone. "
-    "Give every key an expiration and rotate it.",
+    N_("API keys that never expire"),
+    N_(
+        "A key without an expiry works forever, also after the application, or the person who made it, is "
+        "gone. "
+        "Give every key an expiration and rotate it."
+    ),
 )
 def key_no_expiry(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     for key in facts.objects.get("api_key", []):
@@ -29,23 +33,38 @@ def key_no_expiry(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Findi
             object_kind="api_key",
             object_key=key.name,
             severity=WARNING,
-            title=f"API key {name} never expires",
-            detail=f"Created by {body.get('username') or '?'}"
-            + (f" for {body.get('metadata')}" if body.get("metadata") else "")
-            + ". Create a new key with an expiration, move the application to it, then invalidate this one.",
+            title=T("API key {name} never expires", name=name),
+            detail=Join(
+                " ",
+                [
+                    T(
+                        "Created by {user} for {metadata}.",
+                        user=body.get("username") or "?",
+                        metadata=str(body["metadata"]),
+                    )
+                    if body.get("metadata")
+                    else T("Created by {user}.", user=body.get("username") or "?"),
+                    T(
+                        "Create a new key with an expiration, move the application to it, then invalidate "
+                        "this one."
+                    ),
+                ],
+            ),
             evidence={"id": key.name, "owner": body.get("username"), "metadata": body.get("metadata")},
             fix=request("DELETE", "_security/api_key", {"ids": [key.name]}),
-            fix_note="Only once the application uses its new key.",
+            fix_note=T("Only once the application uses its new key."),
         )
 
 
 @rule(
     "security.superuser",
     "security",
-    "Superusers",
-    "The superuser role may do anything, including reading every index and changing security. Give people "
-    "and "
-    "applications roles with only what they need.",
+    N_("Superusers"),
+    N_(
+        "The superuser role may do anything, including reading every index and changing security. Give "
+        "people and "
+        "applications roles with only what they need."
+    ),
     allowed=["elastic"],
 )
 def superusers(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -62,11 +81,20 @@ def superusers(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]
             object_kind="user",
             object_key=user.name,
             severity=WARNING,
-            title=f"User {user.name} is a superuser",
+            title=T("User {user} is a superuser", user=user.name),
             detail=(
-                f"{user.body.get('full_name') or user.name} has the superuser role"
-                + (f"; last seen in the audit log {last.last_seen_at:%Y-%m-%d}" if last else "")
-                + ". Give them a role for their own data instead."
+                T(
+                    "{name} has the superuser role; last seen in the audit log {date}. Give them a role for "
+                    "their own "
+                    "data instead.",
+                    name=user.body.get("full_name") or user.name,
+                    date=f"{last.last_seen_at:%Y-%m-%d}",
+                )
+                if last
+                else T(
+                    "{name} has the superuser role. Give them a role for their own data instead.",
+                    name=user.body.get("full_name") or user.name,
+                )
             ),
             evidence={"roles": user.body.get("roles")},
             fix=request("GET", f"_security/user/{user.name}"),
@@ -79,8 +107,8 @@ def superusers(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]
                 object_kind="role_mapping",
                 object_key=mapping.name,
                 severity=WARNING,
-                title=f"Role mapping {mapping.name} makes people superusers",
-                detail="Everyone its rules match (for example an AD group) gets the superuser role.",
+                title=T("Role mapping {name} makes people superusers", name=mapping.name),
+                detail=T("Everyone its rules match (for example an AD group) gets the superuser role."),
                 evidence={"rules": mapping.body.get("rules")},
                 fix=request("GET", f"_security/role_mapping/{mapping.name}"),
             )
@@ -89,10 +117,12 @@ def superusers(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]
 @rule(
     "security.audit",
     "security",
-    "Who did what not known",
-    "With Platinum, Enterprise or a trial license, Elasticsearch can log every request. ES Manager reads "
-    "that "
-    "audit log to show who did what; without it, changes have no author.",
+    N_("Who did what not known"),
+    N_(
+        "With Platinum, Enterprise or a trial license, Elasticsearch can log every request. ES Manager "
+        "reads that "
+        "audit log to show who did what; without it, changes have no author."
+    ),
     stale_hours=2,
 )
 def audit(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -105,9 +135,11 @@ def audit(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
             object_kind="cluster",
             object_key=facts.cluster.slug,
             severity=INFO,
-            title=f"{facts.cluster.name}: no audit log read",
-            detail="Turn on audit logging, ship it with Filebeat, and connect it in Admin → Audit logs "
-            "(deploy/es-setup/README.md, section 7).",
+            title=T("{cluster}: no audit log read", cluster=facts.cluster.name),
+            detail=T(
+                "Turn on audit logging, ship it with Filebeat, and connect it in Admin → Audit logs "
+                "(deploy/es-setup/README.md, section 7)."
+            ),
         )
         return
     hours = ((facts.now - facts.audit_seen_at).total_seconds() / 3600) if facts.audit_seen_at else None
@@ -118,10 +150,14 @@ def audit(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
             object_kind="cluster",
             object_key=facts.cluster.slug,
             severity=WARNING,
-            title=f"{facts.cluster.name}: no audit events for {hours:.0f} hours",
-            detail="ES Manager reads the audit stream, but it has no new events of this cluster: check "
-            "Filebeat on "
-            "its nodes, and the audit settings.",
+            title=T(
+                "{cluster}: no audit events for {hours:.0f} hours", cluster=facts.cluster.name, hours=hours
+            ),
+            detail=T(
+                "ES Manager reads the audit stream, but it has no new events of this cluster: check "
+                "Filebeat on "
+                "its nodes, and the audit settings."
+            ),
             evidence={"last_seen": facts.audit_seen_at.isoformat() if facts.audit_seen_at else None},
         )
 
@@ -129,24 +165,29 @@ def audit(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
 @rule(
     "security.unused",
     "security",
-    "Accounts and keys not used",
-    "Users and API keys nobody uses are risk without benefit: remove them, or ask their owners. ES Manager "
-    "can tell only for the time its audit log covers.",
+    N_("Accounts and keys not used"),
+    N_(
+        "Users and API keys nobody uses are risk without benefit: remove them, or ask their owners. ES "
+        "Manager "
+        "can tell only for the time its audit log covers."
+    ),
     days=90,
 )
 def unused(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     covered = age_days(facts.audit_since, facts.now)
     if covered is None or covered < values["days"]:
         return  # the audit log does not go back far enough to say
-    idle = []
+    idle: list[tuple[str, Msg]] = []  # (English, for the order and the evidence), message
     for user in facts.objects.get("user", []):
         if user.builtin or (user.body.get("metadata") or {}).get("_reserved"):
             continue
         if f"user:{user.name}" not in facts.principals:
-            idle.append(f"user {user.name}")
+            idle.append((f"user {user.name}", T("user {name}", name=user.name)))
     for key in facts.objects.get("api_key", []):
         if f"apikey:{key.name}" not in facts.principals:
-            idle.append(f"API key {(key.body or {}).get('name') or key.name}")
+            name = (key.body or {}).get("name") or key.name
+            idle.append((f"API key {name}", T("API key {name}", name=name)))
+    idle.sort(key=lambda item: item[0])
     if not idle:
         return
     yield Finding(
@@ -155,7 +196,15 @@ def unused(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=INFO,
-        title=f"{facts.cluster.name}: {len(idle)} account(s) and key(s) unused for {days(covered)}",
-        detail=f"Not in the audit log since it starts: {listing(sorted(idle), 8)}.",
-        evidence={"unused": sorted(idle)},
+        title=T(
+            "{cluster}: {count} account(s) and key(s) unused for {time}",
+            cluster=facts.cluster.name,
+            count=len(idle),
+            time=days(covered),
+        ),
+        detail=T(
+            "Not in the audit log since it starts: {names}.",
+            names=listing([message for _, message in idle], 8),
+        ),
+        evidence={"unused": [english for english, _ in idle]},
     )

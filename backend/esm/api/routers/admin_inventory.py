@@ -9,11 +9,13 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 
+from esm import i18n
 from esm.api.deps import AdminUser, AppSettings, DbSession, client_ip
 from esm.api.schemas import EnvironmentOut
 from esm.clusters import check_connection, connection, credentials_payload, secret_box
 from esm.crypto import MasterKeyMissing, SecretBox
 from esm.db.models import Cluster, Collector, Environment
+from esm.i18n import t
 from esm.portal_audit import record
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -38,7 +40,9 @@ async def create_environment(
     body: EnvironmentIn, request: Request, db: DbSession, admin: AdminUser
 ) -> EnvironmentOut:
     if await db.scalar(select(Environment.id).where(Environment.slug == body.slug)):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Environment '{body.slug}' already exists")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, t("Environment '{slug}' already exists", slug=body.slug)
+        )
     env = Environment(**body.model_dump())
     db.add(env)
     await db.flush()
@@ -61,7 +65,7 @@ async def update_environment(
 ) -> EnvironmentOut:
     env = await db.get(Environment, env_id)
     if env is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Environment not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Environment not found"))
     changes = body.model_dump(exclude_none=True)
     for key, value in changes.items():
         setattr(env, key, value)
@@ -82,9 +86,9 @@ async def update_environment(
 async def delete_environment(env_id: int, request: Request, db: DbSession, admin: AdminUser) -> Response:
     env = await db.get(Environment, env_id)
     if env is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Environment not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Environment not found"))
     if await db.scalar(select(func.count()).select_from(Cluster).where(Cluster.environment_id == env_id)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Move or delete this environment's clusters first")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("Move or delete this environment's clusters first"))
     await db.delete(env)
     record(
         db,
@@ -106,11 +110,11 @@ def _hosts(value: list[str]) -> list[str]:
         host = raw.strip().rstrip("/")
         parsed = urlparse(host)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise ValueError(f"'{raw}' is not a node URL like https://es-node-01:9200")
+            raise ValueError(t("'{raw}' is not a node URL like https://es-node-01:9200", raw=raw))
         if host not in out:
             out.append(host)
     if not out:
-        raise ValueError("Add at least one node URL")
+        raise ValueError(t("Add at least one node URL"))
     return out
 
 
@@ -121,10 +125,10 @@ def _ca(value: str | None) -> str | None:
         certificates = x509.load_pem_x509_certificates(value.encode())
     except ValueError as exc:
         raise ValueError(
-            "The CA certificate must be PEM text starting with -----BEGIN CERTIFICATE-----"
+            t("The CA certificate must be PEM text starting with -----BEGIN CERTIFICATE-----")
         ) from exc
     if not certificates:
-        raise ValueError("No certificate found in the CA text")
+        raise ValueError(t("No certificate found in the CA text"))
     return value.strip() + "\n"
 
 
@@ -230,7 +234,7 @@ def _out(cluster: Cluster, box: SecretBox | None) -> ClusterAdminOut:
         tls_mode=cluster.tls_mode,
         enabled=cluster.enabled,
         status=cluster.status,
-        status_message=cluster.status_message,
+        status_message=i18n.render(cluster.status_message),
         version=cluster.version,
         es_cluster_name=cluster.es_cluster_name,
         cluster_uuid=cluster.cluster_uuid,
@@ -242,7 +246,7 @@ def _out(cluster: Cluster, box: SecretBox | None) -> ClusterAdminOut:
 async def _get_cluster(db: DbSession, cluster_id: int) -> Cluster:
     cluster = await db.get(Cluster, cluster_id)
     if cluster is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cluster not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Cluster not found"))
     return cluster
 
 
@@ -262,10 +266,10 @@ async def create_cluster(
 ) -> ClusterAdminOut:
     box = _box(settings)
     if not await db.get(Environment, body.environment_id):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown environment")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("Unknown environment"))
     if await db.scalar(select(Cluster.id).where(Cluster.slug == body.slug)):
         raise HTTPException(
-            status.HTTP_409_CONFLICT, f"A cluster with short name '{body.slug}' already exists"
+            status.HTTP_409_CONFLICT, t("A cluster with short name '{slug}' already exists", slug=body.slug)
         )
     central = await db.scalar(select(Collector).where(Collector.kind == "central"))
     assert central is not None
@@ -319,7 +323,7 @@ async def update_cluster(
     changed: list[str] = []
     if body.environment_id is not None and body.environment_id != cluster.environment_id:
         if not await db.get(Environment, body.environment_id):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown environment")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, t("Unknown environment"))
         cluster.environment_id = body.environment_id
         changed.append("environment")
     for key in ("name", "hosts", "tls_mode", "kibana_url", "enabled"):
@@ -402,7 +406,9 @@ async def test_connection(
             select(Cluster).where(Cluster.cluster_uuid == uuid, Cluster.id != (body.cluster_id or 0))
         )
         if duplicate:
-            result["warnings"].append(f"This cluster is already registered as '{duplicate.name}'.")
+            result["warnings"].append(
+                t("This cluster is already registered as '{name}'.", name=duplicate.name),
+            )
     record(
         db,
         "cluster.test",

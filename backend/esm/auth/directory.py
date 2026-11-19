@@ -22,6 +22,7 @@ from ldap3.utils.dn import parse_dn
 from pydantic import BaseModel, Field, field_validator
 
 from esm.es.client import build_ssl_context
+from esm.i18n import t
 
 GroupMode = Literal["nested", "member_of", "filter"]
 # AD's LDAP_MATCHING_RULE_IN_CHAIN: groups the user is in directly or through other groups.
@@ -62,14 +63,16 @@ class DirectorySettings(BaseModel):
         for url in cleaned:
             parsed = urlparse(url)
             if parsed.scheme != "ldaps" or not parsed.hostname:
-                raise ValueError(f"{url}: use ldaps://host:636 (credentials must travel encrypted)")
+                raise ValueError(
+                    t("{url}: use ldaps://host:636 (credentials must travel encrypted)", url=url)
+                )
         return cleaned
 
     @field_validator("user_filter")
     @classmethod
     def _has_username(cls, value: str) -> str:
         if "{username}" not in value:
-            raise ValueError("The user filter must contain {username}")
+            raise ValueError(t("The user filter must contain {username}"))
         return value
 
 
@@ -93,18 +96,21 @@ def describe(exc: Exception) -> str:
         match = re.search(r"certificate verify failed: (.+?)\s*\(_ssl", text)
         reason = match[1].replace("\\", "").strip(" .") if match else "not trusted"
         if "match" in reason.lower():
-            return (
-                f"The domain controller's certificate is not for this address ({reason}): use the name in it"
+            return t(
+                "The domain controller's certificate is not for this address ({reason}): use the name in it",
+                reason=reason,
             )
         hint = (
-            "if your internal CA is an older one, try certificate checking 'Relaxed'"
+            t("if your internal CA is an older one, try certificate checking 'Relaxed'")
             if "Authority Key Identifier" in reason or "Basic Constraints" in reason
-            else "load the CA certificate that signed the domain controllers' certificates"
+            else t("load the CA certificate that signed the domain controllers' certificates")
         )
-        return f"The domain controller's certificate is not trusted ({reason}): {hint}"
+        return t(
+            "The domain controller's certificate is not trusted ({reason}): {hint}", reason=reason, hint=hint
+        )
     if "no active server available" in text:
-        return "No domain controller answered: check the ldaps:// addresses, port 636 and the firewall"
-    return f"The directory could not be used: {text[:300]}"
+        return t("No domain controller answered: check the ldaps:// addresses, port 636 and the firewall")
+    return t("The directory could not be used: {text}", text=text[:300])
 
 
 class _Tls(Tls):  # type: ignore[misc]
@@ -192,7 +198,10 @@ def _service(connect: Connect, settings: DirectorySettings, password: str) -> Co
     if not conn.bind():
         description = conn.result.get("description") if conn.result else None
         raise DirectoryError(
-            f"The service account could not sign in to the directory ({description or 'no answer'})"
+            t(
+                "The service account could not sign in to the directory ({value})",
+                value=description or t("no answer"),
+            )
         )
     return conn
 

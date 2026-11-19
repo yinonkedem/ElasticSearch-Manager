@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type PortalInfo } from './api/client'
+import { t } from './i18n'
 
 /** Which environment this portal serves. Each isolated network has its own portal. */
 export function usePortal() {
@@ -30,7 +31,7 @@ export function EnvironmentTag({ portal, size = 'normal' }: { portal: PortalInfo
   if (!portal?.name) return null
   return (
     <span
-      title={`This portal shows the ${portal.name} environment`}
+      title={t('This portal shows the {name} environment', { name: portal.name })}
       style={{
         background: portal.color,
         color: readableText(portal.color),

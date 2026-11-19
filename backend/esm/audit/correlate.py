@@ -20,7 +20,8 @@ import structlog
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from esm.audit.describe import object_name
+from esm import i18n
+from esm.audit.describe import describe_doc, object_name
 from esm.db.models import ChangeEvent
 from esm.telemetry.store import TelemetryStore
 
@@ -148,8 +149,18 @@ def actor_of(event: dict[str, Any], match: str) -> dict[str, Any]:
         "via": "ES Manager" if event.get("opaque_id") == OPAQUE_ID else None,
         "at": event.get("@timestamp"),
         "action": event.get("action"),
-        "summary": event.get("summary"),
+        "summary": event.get("summary"),  # English; the message below renders in each reader's language
+        "summary_msg": describe_doc(event).as_json(),
     }
+
+
+def actor_out(actor: dict[str, Any] | None) -> dict[str, Any] | None:
+    """A change's author as the API shows it: its sentence in the reader's language."""
+    if not actor or "summary_msg" not in actor:
+        return actor
+    shown = {k: v for k, v in actor.items() if k != "summary_msg"}
+    shown["summary"] = i18n.render(actor["summary_msg"], fallback=actor.get("summary"))
+    return shown
 
 
 def _by_time(events: list[dict[str, Any]]) -> dict[str, Any] | None:

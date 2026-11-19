@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from esm import i18n
 from esm.api.deps import DbSession, ViewerUser
 from esm.api.routers.fleet import RangeName
 from esm.reports.capacity import WATERMARK, capacity, family_growth
@@ -55,8 +56,10 @@ def _cell(value: Any) -> Any:
         return value.isoformat()
     if isinstance(value, list):
         value = ", ".join(str(v) for v in value)
-    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
-        return "'" + value
+    if isinstance(value, str):
+        value = i18n.plain(value)  # no invisible direction marks in a file other programs read
+        if value[:1] in ("=", "+", "-", "@"):
+            return "'" + value
     return value
 
 

@@ -8,7 +8,8 @@ import { useAuth } from '../auth/AuthContext'
 import { DiskMeter, HeapMeter } from '../components/Meter'
 import { CollectionTag, HealthTag } from '../components/StatusTags'
 import { STATUS } from '../theme/viz'
-import { ago, bytes, count, daysUntil, rate } from '../utils/format'
+import { ago, bytes, count, dateTime, daysUntil, rate } from '../utils/format'
+import { isRtl, t } from '../i18n'
 
 function Figure({ label, value, alert }: { label: string; value: string; alert?: boolean }) {
   return (
@@ -17,7 +18,7 @@ function Figure({ label, value, alert }: { label: string; value: string; alert?:
         {label}
       </Typography.Text>
       <div style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.3 }}>
-        {alert && <WarningFilled style={{ color: STATUS.critical, marginRight: 4, fontSize: 14 }} aria-label="needs attention" />}
+        {alert && <WarningFilled style={{ color: STATUS.critical, marginInlineEnd: 4, fontSize: 14 }} aria-label={t('needs attention')} />}
         {value}
       </div>
     </div>
@@ -29,10 +30,10 @@ function LicenseNote({ cluster }: { cluster: ClusterCard }) {
   const days = daysUntil(cluster.license_expires_at)
   const expiring = days != null && days < 30 && cluster.license_type !== 'basic'
   return (
-    <Tooltip title={cluster.license_expires_at ? `Expires ${new Date(cluster.license_expires_at).toLocaleDateString()}` : undefined}>
+    <Tooltip title={cluster.license_expires_at ? t('Expires {date}', { date: dateTime(cluster.license_expires_at) }) : undefined}>
       <Tag color={expiring ? 'warning' : undefined} icon={expiring ? <WarningFilled /> : undefined}>
         {cluster.license_type}
-        {expiring ? ` · expires in ${days} d` : ''}
+        {expiring ? ` · ${t('expires in {days} d', { days })}` : ''}
       </Tag>
     </Tooltip>
   )
@@ -57,22 +58,22 @@ function ClusterTile({ cluster }: { cluster: ClusterCard }) {
         {cluster.status !== 'ok' && <CollectionTag status={cluster.status} message={cluster.status_message} />}
         <Row gutter={[12, 12]}>
           <Col xs={12} sm={8}>
-            <Figure label="Nodes" value={cluster.nodes == null ? '–' : `${cluster.nodes}`} />
+            <Figure label={t('Nodes')} value={cluster.nodes == null ? '–' : `${cluster.nodes}`} />
           </Col>
           <Col xs={12} sm={8}>
-            <Figure label="Indices" value={count(cluster.indices)} />
+            <Figure label={t('Indices')} value={count(cluster.indices)} />
           </Col>
           <Col xs={12} sm={8}>
-            <Figure label="Size" value={bytes(cluster.store_bytes)} />
+            <Figure label={t('Size')} value={bytes(cluster.store_bytes)} />
           </Col>
           <Col xs={12} sm={8}>
-            <Figure label="Documents" value={count(cluster.docs)} />
+            <Figure label={t('Documents')} value={count(cluster.docs)} />
           </Col>
           <Col xs={12} sm={8}>
-            <Figure label="Unassigned shards" value={count(unassigned)} alert={unassigned > 0} />
+            <Figure label={t('Unassigned shards')} value={count(unassigned)} alert={unassigned > 0} />
           </Col>
           <Col xs={12} sm={8}>
-            <Figure label="Indexing" value={rate(cluster.indexing_rate)} />
+            <Figure label={t('Indexing')} value={rate(cluster.indexing_rate)} />
           </Col>
         </Row>
         <Row gutter={12}>
@@ -85,8 +86,7 @@ function ClusterTile({ cluster }: { cluster: ClusterCard }) {
         </Row>
         <Flex justify="space-between" align="center" wrap gap={8}>
           <LicenseNote cluster={cluster} />
-          <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-            updated {ago(cluster.last_seen_at)}
+          <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{t('updated {last_seen_at}', { last_seen_at: ago(cluster.last_seen_at) })}
           </Typography.Text>
         </Flex>
       </Flex>
@@ -112,25 +112,25 @@ export function FleetPage() {
 
   return (
     <>
-      <Typography.Title level={2}>Fleet overview</Typography.Title>
+      <Typography.Title level={2}>{t('Fleet overview')}</Typography.Title>
       <Typography.Paragraph type="secondary">
         {clusters.length === 0
-          ? 'Health, capacity and versions of every cluster this portal manages.'
-          : `${clusters.length} cluster${clusters.length === 1 ? '' : 's'} · ${
-              troubled ? `${troubled} need attention` : 'all healthy'
-            } · refreshes every 30 seconds`}
+          ? t('Health, capacity and versions of every cluster this portal manages.')
+          : [
+              clusters.length === 1 ? t('1 cluster') : t('{count} clusters', { count: clusters.length }),
+              troubled ? t('{count} need attention', { count: troubled }) : t('all healthy'),
+              t('refreshes every 30 seconds'),
+            ].join(' · ')}
       </Typography.Paragraph>
       {fleet.isError && <Alert type="error" showIcon title={fleet.error.message} />}
       {fleet.isPending ? (
         <Skeleton active />
       ) : clusters.length === 0 ? (
         <Card>
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No clusters registered yet">
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No clusters registered yet')}>
             {hasRole('admin') && (
               <Link to="/admin/clusters">
-                <Button type="primary" icon={<PlusOutlined />}>
-                  Add the first cluster
-                </Button>
+                <Button type="primary" icon={<PlusOutlined />}>{t('Add the first cluster')}</Button>
               </Link>
             )}
           </Empty>
@@ -143,9 +143,9 @@ export function FleetPage() {
                 <Typography.Title level={4} style={{ margin: 0 }}>
                   {env.name}
                 </Typography.Title>
-                {env.is_production && <Tag color="red">production</Tag>}
+                {env.is_production && <Tag color="red">{t('production')}</Tag>}
                 <Typography.Text type="secondary">
-                  {env.clusters.length} cluster{env.clusters.length === 1 ? '' : 's'}
+                  {env.clusters.length === 1 ? t('1 cluster') : t('{count} clusters', { count: env.clusters.length })}
                 </Typography.Text>
               </Flex>
               <Row gutter={[16, 16]}>
@@ -159,7 +159,7 @@ export function FleetPage() {
           ))}
           {clusters.length > 0 && (
             <Link to="/catalog">
-              Browse every index pattern in the data catalog <ArrowRightOutlined />
+              {t('Browse every index pattern in the data catalog')} <ArrowRightOutlined rotate={isRtl() ? 180 : 0} />
             </Link>
           )}
         </Flex>

@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 from esm.es.client import ESClient, ESError, quote_names
+from esm.i18n import N_, t
 
 Version = tuple[int, int, int]
 
@@ -453,13 +454,13 @@ class Capability:
 CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         "health",
-        "Cluster health, nodes and disk",
+        N_("Cluster health, nodes and disk"),
         "cluster: monitor",
         (("/_cluster/health", {}), ("/_nodes/stats/jvm", {"filter_path": "nodes.*.name"})),
     ),
     Capability(
         "indices",
-        "Indices, mappings, settings and data streams",
+        N_("Indices, mappings, settings and data streams"),
         "cluster: monitor; indices '*': monitor, view_index_metadata",
         (
             ("/_cat/indices", {"format": "json", "h": "index", "expand_wildcards": "all"}),
@@ -469,31 +470,31 @@ CAPABILITIES: tuple[Capability, ...] = (
     ),
     Capability(
         "templates",
-        "Index and component templates",
+        N_("Index and component templates"),
         "cluster: monitor",
         (("/_index_template", {"filter_path": "index_templates.name"}),),
     ),
     Capability(
         "ilm",
-        "Lifecycle policies (ILM)",
+        N_("Lifecycle policies (ILM)"),
         "cluster: read_ilm",
         (("/_ilm/policy", {"filter_path": "*.version"}),),
     ),
     Capability(
         "snapshots",
-        "Snapshot repositories and SLM policies",
+        N_("Snapshot repositories and SLM policies"),
         "cluster: monitor_snapshot, read_slm",
         (("/_snapshot", {"filter_path": "*.type"}), ("/_slm/policy", {"filter_path": "*.version"})),
     ),
     Capability(
         "pipelines",
-        "Ingest pipelines",
+        N_("Ingest pipelines"),
         "cluster: read_pipeline",
         (("/_ingest/pipeline", {"filter_path": "*.description"}),),
     ),
     Capability(
         "security",
-        "Users, roles and API keys",
+        N_("Users, roles and API keys"),
         "cluster: read_security",
         (("/_security/user", {"filter_path": "*.username"}),),
     ),
@@ -505,7 +506,7 @@ CAPABILITIES: tuple[Capability, ...] = (
 OPTIONAL_PRIVILEGES: tuple[tuple[str, str, str, str], ...] = (
     (
         "disk_usage",
-        "Disk usage per field (on demand)",
+        N_("Disk usage per field (on demand)"),
         "indices:admin/analyze_disk_usage",
         "indices '*': indices:admin/analyze_disk_usage (role esm_disk_usage)",
     ),
@@ -514,7 +515,7 @@ OPTIONAL_PRIVILEGES: tuple[tuple[str, str, str, str], ...] = (
     # audit log stays free of refused requests).
     (
         "documents",
-        "Exact document counts of indices with nested fields",
+        N_("Exact document counts of indices with nested fields"),
         "read",
         "indices '*': read (not granted by esm_monitor: counts then include nested documents)",
     ),
@@ -532,7 +533,7 @@ async def _has_index_privilege(es: ESClient, privilege: str) -> tuple[bool, str 
             return True, None  # no security: everything is allowed
         return False, f"{exc.error_type}: {exc.reason}"[:300]
     granted = bool((data or {}).get("has_all_requested"))
-    return granted, None if granted else "not granted"
+    return granted, None if granted else N_("not granted")
 
 
 async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
@@ -553,3 +554,23 @@ async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
         ok, reason = await _has_index_privilege(es, privilege)
         result[key] = {"label": label, "ok": ok, "needs": needs, "reason": reason, "optional": True}
     return result
+
+
+LABELS = {cap.key: cap.label for cap in CAPABILITIES} | {
+    key: label for key, label, _, _ in OPTIONAL_PRIVILEGES
+}
+
+
+def capabilities_out(capabilities: dict[str, Any] | None) -> dict[str, Any]:
+    """What an account may do, as stored by collection (English), in the reader's language."""
+    out: dict[str, Any] = {}
+    for key, cap in (capabilities or {}).items():
+        if not isinstance(cap, dict):
+            continue
+        reason = cap.get("reason")
+        out[key] = {
+            **cap,
+            "label": t(LABELS.get(key, cap.get("label") or key)),
+            "reason": t(reason) if reason == "not granted" else reason,
+        }
+    return out

@@ -14,6 +14,7 @@ from esm.audit.tail import DEFAULT_PATTERN, SETTLE_MS
 from esm.clusters import cluster_connection
 from esm.db.models import AuditSource, Cluster
 from esm.es.client import ESClient, ESError, ESUnavailable
+from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.config import SETTING as TELEMETRY_SETTING
 from esm.telemetry.config import load_setting, save_setting
@@ -117,14 +118,14 @@ def _out(source: AuditSource, clusters: dict[int, Cluster]) -> SourceOut:
 async def _cluster(db: DbSession, cluster_id: int) -> Cluster:
     cluster = await db.get(Cluster, cluster_id)
     if cluster is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cluster not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Cluster not found"))
     return cluster
 
 
 async def _source(db: DbSession, source_id: int) -> AuditSource:
     source = await db.get(AuditSource, source_id)
     if source is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Audit source not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Audit source not found"))
     return source
 
 
@@ -168,7 +169,7 @@ async def create_source(
     result = await _check(db, settings, body)
     if not result["ok"]:
         raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, result.get("error") or "The audit stream cannot be read"
+            status.HTTP_400_BAD_REQUEST, result.get("error") or t("The audit stream cannot be read")
         )
     now = datetime.now(UTC)
     start = int((now - timedelta(days=body.history_days)).timestamp() * 1000) - SETTLE_MS

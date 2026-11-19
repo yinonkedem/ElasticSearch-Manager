@@ -26,6 +26,7 @@ from esm.db.models import (
     ProjectMember,
     User,
 )
+from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.reader import FAMILY_SERIES
 
@@ -62,7 +63,7 @@ class ProjectFields(BaseModel):
             return None
         cleaned = sorted({g.strip() for g in value if g.strip()}, key=str.lower)
         if any(len(g) > 512 for g in cleaned):
-            raise ValueError("A group name or DN is too long")
+            raise ValueError(t("A group name or DN is too long"))
         return cleaned
 
     @field_validator("aliases")
@@ -73,7 +74,9 @@ class ProjectFields(BaseModel):
         cleaned = sorted({a.strip().lower() for a in value if a.strip()})
         for alias in cleaned:
             if not re.fullmatch(ALIAS, alias):
-                raise ValueError(f"'{alias}' is not a short name (lowercase letters, digits, - _ .)")
+                raise ValueError(
+                    t("'{alias}' is not a short name (lowercase letters, digits, - _ .)", alias=alias)
+                )
         return cleaned
 
 
@@ -152,14 +155,14 @@ def _out(project: Project, totals: tuple[Any, ...] | None, members: int) -> Proj
 async def _project_or_404(db: AsyncSession, project_id: int) -> Project:
     project = await db.get(Project, project_id)
     if project is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Project not found"))
     return project
 
 
 async def _visible_project(db: AsyncSession, user: User, project_id: int) -> Project:
     project = await _project_or_404(db, project_id)
     if not await can_view_project(db, user, project_id):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not a member of this project")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, t("You are not a member of this project"))
     return project
 
 
@@ -185,7 +188,7 @@ async def my_projects(db: DbSession, user: AnyUser) -> list[ProjectOut]:
 @router.post("/projects", status_code=status.HTTP_201_CREATED)
 async def create_project(body: ProjectIn, request: Request, db: DbSession, admin: AdminUser) -> ProjectOut:
     if await db.scalar(select(Project.id).where(Project.slug == body.slug)):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"A project '{body.slug}' already exists")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("A project '{slug}' already exists", slug=body.slug))
     values = body.model_dump(exclude_none=True)
     values["contacts"] = [c.model_dump(exclude_none=True) for c in body.contacts or []]
     project = Project(**values)
@@ -434,7 +437,7 @@ async def put_member(
 ) -> Response:
     await _project_or_404(db, project_id)
     if await db.get(User, user_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("User not found"))
     member = await db.get(ProjectMember, (project_id, user_id))
     if member is None:
         db.add(ProjectMember(project_id=project_id, user_id=user_id, role=body.role))
@@ -484,7 +487,7 @@ class RuleIn(BaseModel):
     def _not_everything(cls, value: str) -> str:
         if not value.strip("*"):
             raise ValueError(
-                "A rule for every index would hide the unowned ones; name the pattern, e.g. orders-*"
+                t("A rule for every index would hide the unowned ones; name the pattern, e.g. orders-*")
             )
         return value
 
@@ -495,7 +498,7 @@ async def add_rule(
 ) -> RuleOut:
     await _project_or_404(db, project_id)
     if body.cluster_id is not None and await db.get(Cluster, body.cluster_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cluster not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Cluster not found"))
     rule = OwnershipRule(project_id=project_id, created_by=admin.username, **body.model_dump())
     db.add(rule)
     await db.flush()
@@ -538,7 +541,7 @@ async def delete_rule(
 ) -> Response:
     rule = await db.get(OwnershipRule, rule_id)
     if rule is None or rule.project_id != project_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Rule not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Rule not found"))
     await db.delete(rule)
     await db.flush()
     await ownership.assign_owners(db)
@@ -632,7 +635,7 @@ async def set_owner(
     """Assign an index pattern to a project (this wins over _meta and rules), or let it be decided again."""
     fam = await db.get(EsFamily, family_id)
     if fam is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Index pattern not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Index pattern not found"))
     current = await db.get(FamilyAssignment, (fam.cluster_id, fam.key))
     if body.project_id is None:
         if current:
@@ -668,5 +671,5 @@ async def set_owner(
         project_id=fam.project_id,
         project=slugs.get(fam.project_id) if fam.project_id else None,
         owner_source=fam.owner_source,
-        owner_detail=fam.owner_detail,
+        owner_detail=ownership.detail_out(fam.owner_source, fam.owner_detail),
     )

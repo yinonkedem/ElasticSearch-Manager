@@ -12,7 +12,7 @@ from esm.audit import events as ev
 from esm.audit import explorer
 from esm.audit.aggregate import Digester, Target
 from esm.audit.correlate import RULES, decide, window_start
-from esm.audit.describe import describe, fill
+from esm.audit.describe import describe
 from esm.audit.tail import Resolver, noise_filter, own_principals, seen_clusters, window_query
 from esm.crypto import SecretBox, generate_key
 from esm.db.models import ChangeEvent, Cluster
@@ -223,9 +223,13 @@ def test_lifecycle_rollover_checks_are_not_kept() -> None:
 
 # ---------------------------------------------------------------- sentences
 def test_sentences() -> None:
-    assert fill("changed the mapping of {on}", "") == "changed the mapping"
-    assert fill("added fields to {on} (dynamic mapping)", "") == "added fields (dynamic mapping)"
     kw: dict[str, Any] = {"actor": "a", "event_action": "access_granted", "targets": []}
+    # Without targets, the words that lead to them go too.
+    assert describe(kind="admin", action="indices:admin/mapping/put", **kw) == "a changed the mapping"
+    assert (
+        describe(kind="admin", action="indices:admin/mapping/auto_put", **kw)
+        == "a added fields (dynamic mapping)"
+    )
     assert describe(
         kind="admin", action="indices:admin/index_template/put", url_path="/_index_template/web", **kw
     ) == ("a saved index template web")

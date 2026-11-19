@@ -47,6 +47,8 @@ import { ChartCard, type RangeName, RangeSelect, type SeriesResponse } from '../
 import { STATUS } from '../../theme/viz'
 import { ago, bytes, count, dateTime, rate } from '../../utils/format'
 import { ProjectForm } from './ProjectForm'
+import { msg, t } from '../../i18n'
+import { roleLabel } from '../../i18n/Switches'
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
@@ -70,12 +72,12 @@ function Growth({ projectId }: { projectId: number }) {
   return (
     <Flex vertical gap={12}>
       <RangeSelect value={range} onChange={setRange} />
-      <ChartCard title="Size on disk (all index patterns)" area data={metrics.data} fetching={metrics.isFetching} format={bytes}
-        lines={[{ field: 'store.bytes', name: 'Size' }]} />
-      <ChartCard title="Documents" data={metrics.data} fetching={metrics.isFetching} format={count}
-        lines={[{ field: 'docs.count', name: 'Documents' }]} />
-      <ChartCard title="Indexing rate (documents/s)" data={metrics.data} fetching={metrics.isFetching} format={rate}
-        lines={[{ field: 'indexing.rate', name: 'Indexing' }]} />
+      <ChartCard title={t('Size on disk (all index patterns)')} area data={metrics.data} fetching={metrics.isFetching} format={bytes}
+        lines={[{ field: 'store.bytes', name: t('Size') }]} />
+      <ChartCard title={t('Documents')} data={metrics.data} fetching={metrics.isFetching} format={count}
+        lines={[{ field: 'docs.count', name: t('Documents') }]} />
+      <ChartCard title={t('Indexing rate (documents/s)')} data={metrics.data} fetching={metrics.isFetching} format={rate}
+        lines={[{ field: 'indexing.rate', name: t('Indexing') }]} />
     </Flex>
   )
 }
@@ -89,10 +91,10 @@ function Patterns({ families }: { families: Family[] }) {
       dataSource={families}
       pagination={{ pageSize: 25, hideOnSinglePage: true }}
       scroll={{ x: 900 }}
-      locale={{ emptyText: 'This project owns no index pattern yet: add a rule, or assign patterns from Projects → Unowned.' }}
+      locale={{ emptyText: t('This project owns no index pattern yet: add a rule, or assign patterns from Projects → Unowned.') }}
       columns={[
         {
-          title: 'Index pattern',
+          title: t('Index pattern'),
           key: 'name',
           render: (_, f) => (
             <Flex vertical gap={2}>
@@ -105,17 +107,17 @@ function Patterns({ families }: { families: Family[] }) {
           ),
         },
         {
-          title: 'Cluster',
+          title: t('Cluster'),
           key: 'cluster',
           render: (_, f) =>
             hasRole('viewer') ? <Link to={`/clusters/${f.cluster_id}`}>{f.cluster}</Link> : f.cluster,
         },
-        { title: 'Indices', dataIndex: 'index_count', align: 'right' },
-        { title: 'Documents', dataIndex: 'docs_count', align: 'right', render: (v: number) => count(v) },
-        { title: 'Size', dataIndex: 'store_bytes', align: 'right', render: (v: number) => bytes(v) },
-        { title: 'Indexing', dataIndex: 'indexing_rate', align: 'right', render: (v: number) => rate(v) },
+        { title: t('Indices'), dataIndex: 'index_count', align: 'right' },
+        { title: t('Documents'), dataIndex: 'docs_count', align: 'right', render: (v: number) => count(v) },
+        { title: t('Size'), dataIndex: 'store_bytes', align: 'right', render: (v: number) => bytes(v) },
+        { title: t('Indexing'), dataIndex: 'indexing_rate', align: 'right', render: (v: number) => rate(v) },
         {
-          title: 'Owned because',
+          title: t('Owned because'),
           key: 'why',
           render: (_, f) => <Typography.Text type="secondary">{f.owner_detail}</Typography.Text>,
         },
@@ -127,38 +129,33 @@ function Patterns({ families }: { families: Family[] }) {
 function Credentials({ credentials }: { credentials: Credential[] }) {
   return (
     <Flex vertical gap={8}>
-      <Typography.Text type="secondary">
-        Roles, users and API keys of the clusters that belong to this project or may use its index patterns, from their
-        definitions (ES Manager never sees passwords or key values).
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('Roles, users and API keys of the clusters that belong to this project or may use its index patterns, from their definitions (ES Manager never sees passwords or key values).')}</Typography.Text>
       <Table<Credential>
         rowKey={(c) => `${c.cluster_id}:${c.kind}:${c.name}`}
         size="small"
         dataSource={credentials}
         pagination={{ pageSize: 25, hideOnSinglePage: true }}
-        locale={{ emptyText: 'No role, user or API key is linked to this project.' }}
+        locale={{ emptyText: t('No role, user or API key is linked to this project.') }}
         columns={[
-          { title: 'Kind', dataIndex: 'kind', render: (k: string) => <Tag>{k.replace('_', ' ')}</Tag> },
-          { title: 'Name', dataIndex: 'name', render: (n: string) => <Typography.Text code>{n}</Typography.Text> },
-          { title: 'Cluster', dataIndex: 'cluster' },
+          { title: t('Kind'), dataIndex: 'kind', render: (k: string) => <Tag>{k.replace('_', ' ')}</Tag> },
+          { title: t('Name'), dataIndex: 'name', render: (n: string) => <Typography.Text code>{n}</Typography.Text> },
+          { title: t('Cluster'), dataIndex: 'cluster' },
           {
-            title: 'Access',
+            title: t('Access'),
             dataIndex: 'access',
             render: (a: string | null) => (a ? <Tag color={a === 'write' ? 'blue' : undefined}>{a}</Tag> : '–'),
           },
-          { title: 'Why it is listed', dataIndex: 'via', render: (v: string) => <Typography.Text type="secondary">{v}</Typography.Text> },
+          { title: t('Why it is listed'), dataIndex: 'via', render: (v: string) => <Typography.Text type="secondary">{v}</Typography.Text> },
           {
-            title: 'Expires',
+            title: t('Expires'),
             key: 'expires',
             render: (_, c) =>
               c.kind !== 'api_key' ? (
                 '–'
               ) : c.never_expires ? (
-                <Tooltip title="API keys without expiry stay valid until someone invalidates them">
+                <Tooltip title={t('API keys without expiry stay valid until someone invalidates them')}>
                   <span>
-                    <WarningFilled style={{ color: STATUS.warning, marginRight: 4 }} aria-label="warning" />
-                    never
-                  </span>
+                    <WarningFilled style={{ color: STATUS.warning, marginInlineEnd: 4 }} aria-label={t('warning')} />{t('never')}</span>
                 </Tooltip>
               ) : (
                 dateTime(c.expires_at)
@@ -196,18 +193,13 @@ function People({ project }: { project: ProjectDetail }) {
   const current = new Set(project.people.map((m) => m.user_id))
   return (
     <Flex vertical gap={12}>
-      <Typography.Text type="secondary">
-        Portal users of this project. Developers see the projects they belong to (their index patterns, fields,
-        history and activity) and nothing else.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('Portal users of this project. Developers see the projects they belong to (their index patterns, fields, history and activity) and nothing else.')}</Typography.Text>
       {admin && (
         <Flex gap={8}>
-          <Select<number> showSearch optionFilterProp="label" placeholder="Add a user…" style={{ width: 280 }} value={pick}
+          <Select<number> showSearch optionFilterProp="label" placeholder={t('Add a user…')} style={{ width: 280 }} value={pick}
             onChange={setPick}
             options={users.data?.filter((u) => !current.has(u.id)).map((u) => ({ value: u.id, label: `${u.username} (${u.roles.join(', ')})` }))} />
-          <Button disabled={!pick} loading={put.isPending} onClick={() => pick && put.mutate({ userId: pick, role: 'member' })}>
-            Add
-          </Button>
+          <Button disabled={!pick} loading={put.isPending} onClick={() => pick && put.mutate({ userId: pick, role: 'member' })}>{t('Add')}</Button>
         </Flex>
       )}
       <Table<ProjectMember>
@@ -215,30 +207,30 @@ function People({ project }: { project: ProjectDetail }) {
         size="small"
         dataSource={project.people}
         pagination={false}
-        locale={{ emptyText: 'Nobody yet.' }}
+        locale={{ emptyText: t('Nobody yet.') }}
         columns={[
-          { title: 'User', key: 'user', render: (_, m) => <span>{m.display_name || m.username} <Typography.Text type="secondary">{m.username}</Typography.Text></span> },
-          { title: 'Portal roles', dataIndex: 'roles', render: (r: string[]) => r.map((x) => <Tag key={x}>{x}</Tag>) },
+          { title: t('User'), key: 'user', render: (_, m) => <span>{m.display_name || m.username} <Typography.Text type="secondary">{m.username}</Typography.Text></span> },
+          { title: t('Portal roles'), dataIndex: 'roles', render: (r: string[]) => r.map((x) => <Tag key={x}>{roleLabel(x)}</Tag>) },
           {
-            title: 'Added',
+            title: t('Added'),
             dataIndex: 'source',
             render: (s: string) =>
               s === 'directory' ? (
-                <Tooltip title="From the project's AD groups: kept in step at each sign-in">
-                  <Tag color="blue">from AD</Tag>
+                <Tooltip title={t("From the project's AD groups: kept in step at each sign-in")}>
+                  <Tag color="blue">{t('from AD')}</Tag>
                 </Tooltip>
               ) : (
-                <Tag>by an admin</Tag>
+                <Tag>{t('by an admin')}</Tag>
               ),
           },
           {
-            title: 'In this project',
+            title: t('In this project'),
             dataIndex: 'role',
             render: (role: string, m) =>
               admin ? (
                 <Select size="small" value={role} style={{ width: 110 }}
                   onChange={(value) => put.mutate({ userId: m.user_id, role: value as 'owner' | 'member' })}
-                  options={[{ value: 'owner', label: 'owner' }, { value: 'member', label: 'member' }]} />
+                  options={[{ value: 'owner', label: t('owner') }, { value: 'member', label: t('member') }]} />
               ) : (
                 role
               ),
@@ -249,12 +241,12 @@ function People({ project }: { project: ProjectDetail }) {
                 key: 'remove',
                 render: (_: unknown, m: ProjectMember) =>
                   m.source === 'directory' ? (
-                    <Tooltip title="Comes from the project's AD groups: remove the user from the group in AD">
-                      <Button size="small" disabled>Remove</Button>
+                    <Tooltip title={t("Comes from the project's AD groups: remove the user from the group in AD")}>
+                      <Button size="small" disabled>{t('Remove')}</Button>
                     </Tooltip>
                   ) : (
-                    <Popconfirm title={`Remove ${m.username} from the project?`} onConfirm={() => remove.mutate(m.user_id)}>
-                      <Button size="small" danger>Remove</Button>
+                    <Popconfirm title={t('Remove {username} from the project?', { username: m.username })} onConfirm={() => remove.mutate(m.user_id)}>
+                      <Button size="small" danger>{t('Remove')}</Button>
                     </Popconfirm>
                   ),
               }]
@@ -279,7 +271,7 @@ function Rules({ project }: { project: ProjectDetail }) {
     mutationFn: async (values: { pattern: string; priority: number; note?: string }) =>
       unwrap(await api.POST('/api/projects/{project_id}/rules', { params: { path: { project_id: project.id } }, body: { ...values, note: values.note || null } })),
     onSuccess: (rule) => {
-      void message.success(`Rule ${rule.pattern} owns ${rule.owns} index pattern(s)`)
+      void message.success(t('Rule {pattern} owns {count} index pattern(s)', { pattern: rule.pattern, count: rule.owns }))
       form.resetFields()
       refresh()
     },
@@ -292,22 +284,19 @@ function Rules({ project }: { project: ProjectDetail }) {
   })
   return (
     <Flex vertical gap={12}>
-      <Typography.Text type="secondary">
-        Index name patterns this project owns, on every cluster of this portal. A pattern's _meta and an admin's
-        assignment come first; among rules, the higher priority wins, then the more specific pattern.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t("Index name patterns this project owns, on every cluster of this portal. A pattern's _meta and an admin's assignment come first; among rules, the higher priority wins, then the more specific pattern.")}</Typography.Text>
       {admin && (
         <Form form={form} layout="inline" initialValues={{ priority: 100 }} onFinish={(values) => add.mutate(values)}>
-          <Form.Item name="pattern" rules={[{ required: true, message: 'Enter a pattern' }]}>
-            <Input placeholder="orders-*" style={{ width: 220 }} />
+          <Form.Item name="pattern" rules={[{ required: true, message: t('Enter a pattern') }]}>
+            <Input placeholder={t('orders-*')} style={{ width: 220 }} />
           </Form.Item>
-          <Form.Item name="priority" tooltip="Higher wins">
+          <Form.Item name="priority" tooltip={t('Higher wins')}>
             <InputNumber min={0} max={1000} style={{ width: 90 }} />
           </Form.Item>
           <Form.Item name="note">
-            <Input placeholder="Note (optional)" style={{ width: 220 }} />
+            <Input placeholder={t('Note (optional)')} style={{ width: 220 }} />
           </Form.Item>
-          <Button htmlType="submit" loading={add.isPending}>Add rule</Button>
+          <Button htmlType="submit" loading={add.isPending}>{t('Add rule')}</Button>
         </Form>
       )}
       <Table<OwnershipRule>
@@ -315,21 +304,21 @@ function Rules({ project }: { project: ProjectDetail }) {
         size="small"
         dataSource={project.rules}
         pagination={false}
-        locale={{ emptyText: 'No rules.' }}
+        locale={{ emptyText: t('No rules.') }}
         columns={[
-          { title: 'Pattern', dataIndex: 'pattern', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
-          { title: 'Cluster', dataIndex: 'cluster', render: (c: string | null) => c ?? 'every cluster' },
-          { title: 'Priority', dataIndex: 'priority', align: 'right' },
-          { title: 'Owns now', dataIndex: 'owns', align: 'right' },
-          { title: 'Note', dataIndex: 'note', render: (n: string | null) => n ?? '' },
-          { title: 'Added', key: 'added', render: (_, r) => `${ago(r.created_at)}${r.created_by ? ` by ${r.created_by}` : ''}` },
+          { title: t('Pattern'), dataIndex: 'pattern', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
+          { title: t('Cluster'), dataIndex: 'cluster', render: (c: string | null) => c ?? t('every cluster') },
+          { title: t('Priority'), dataIndex: 'priority', align: 'right' },
+          { title: t('Owns now'), dataIndex: 'owns', align: 'right' },
+          { title: t('Note'), dataIndex: 'note', render: (n: string | null) => n ?? '' },
+          { title: t('Added'), key: 'added', render: (_, r) => (r.created_by ? t('{when} by {user}', { when: ago(r.created_at), user: r.created_by }) : ago(r.created_at)) },
           ...(admin
             ? [{
                 title: '',
                 key: 'remove',
                 render: (_: unknown, r: OwnershipRule) => (
-                  <Popconfirm title={`Delete the rule ${r.pattern}?`} onConfirm={() => remove.mutate(r.id)}>
-                    <Button size="small" danger>Delete</Button>
+                  <Popconfirm title={t('Delete the rule {pattern}?', { pattern: r.pattern })} onConfirm={() => remove.mutate(r.id)}>
+                    <Button size="small" danger>{t('Delete')}</Button>
                   </Popconfirm>
                 ),
               }]
@@ -347,19 +336,26 @@ function Activity({ events }: { events: ChangeEvent[] }) {
       size="small"
       dataSource={events}
       pagination={{ pageSize: 25, hideOnSinglePage: true }}
-      locale={{ emptyText: 'No changes to these index patterns yet.' }}
+      locale={{ emptyText: t('No changes to these index patterns yet.') }}
       expandable={{
         rowExpandable: (row) => Object.keys(row.details ?? {}).length > 0,
         expandedRowRender: (row) => <pre style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap' }}>{JSON.stringify(row.details, null, 2)}</pre>,
       }}
       columns={[
-        { title: 'When', dataIndex: 'ts', width: 110, render: (ts: string) => <Tooltip title={dateTime(ts)}>{ago(ts)}</Tooltip> },
-        { title: 'Severity', dataIndex: 'severity', width: 110, render: (s: string) => <SeverityTag severity={s} /> },
-        { title: 'Cluster', dataIndex: 'cluster', width: 140 },
-        { title: 'Change', dataIndex: 'summary' },
+        { title: t('When'), dataIndex: 'ts', width: 110, render: (ts: string) => <Tooltip title={dateTime(ts)}>{ago(ts)}</Tooltip> },
+        { title: t('Severity'), dataIndex: 'severity', width: 110, render: (s: string) => <SeverityTag severity={s} /> },
+        { title: t('Cluster'), dataIndex: 'cluster', width: 140 },
+        { title: t('Change'), dataIndex: 'summary' },
       ]}
     />
   )
+}
+
+const CONTACT_ROLE_LABELS: Record<string, string> = {
+  lead: msg('Team lead'),
+  technical: msg('Technical contact'),
+  on_call: msg('On call'),
+  other: msg('Other'),
 }
 
 export function ProjectPage() {
@@ -385,7 +381,7 @@ export function ProjectPage() {
   const remove = useMutation({
     mutationFn: async () => unwrap(await api.DELETE('/api/projects/{project_id}', { params: { path: { project_id: id } } })),
     onSuccess: () => {
-      void message.success('Project deleted; its index patterns are unowned again')
+      void message.success(t('Project deleted; its index patterns are unowned again'))
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       void navigate('/projects')
     },
@@ -396,9 +392,9 @@ export function ProjectPage() {
     return (
       <Result
         status={status === 403 ? '403' : status === 404 ? '404' : 'error'}
-        title={status === 403 ? 'Not your project' : status === 404 ? 'Project not found' : 'Could not load this project'}
+        title={status === 403 ? t('Not your project') : status === 404 ? t('Project not found') : t('Could not load this project')}
         subTitle={detail.error.message}
-        extra={<Link to="/">Back</Link>}
+        extra={<Link to="/">{t('Back')}</Link>}
       />
     )
   }
@@ -409,7 +405,7 @@ export function ProjectPage() {
 
   return (
     <Flex vertical gap={16}>
-      <Breadcrumb items={[{ title: hasRole('viewer') ? <Link to="/projects">Projects</Link> : <Link to="/">My projects</Link> }, { title: p.name }]} />
+      <Breadcrumb items={[{ title: hasRole('viewer') ? <Link to="/projects">{t('Projects')}</Link> : <Link to="/">{t('My projects')}</Link> }, { title: p.name }]} />
       <Flex justify="space-between" align="start" wrap gap={12}>
         <Flex vertical gap={4}>
           <Typography.Title level={2} style={{ margin: 0 }}>{p.name}</Typography.Title>
@@ -417,48 +413,48 @@ export function ProjectPage() {
             <Typography.Text code>{p.slug}</Typography.Text>
             <CriticalityTag value={p.criticality} />
             <ClassificationTag value={p.classification} />
-            {p.team && <Typography.Text type="secondary">team {p.team}</Typography.Text>}
+            {p.team && <Typography.Text type="secondary">{t('team {team}', { team: p.team })}</Typography.Text>}
           </Flex>
         </Flex>
         {admin && (
           <Flex gap={8}>
-            <Button onClick={() => setEditing(true)}>Edit</Button>
-            <Popconfirm title={`Delete ${p.name}?`} description="Its rules and memberships are deleted; its index patterns become unowned."
+            <Button onClick={() => setEditing(true)}>{t('Edit')}</Button>
+            <Popconfirm title={t('Delete {name}?', { name: p.name })} description={t('Its rules and memberships are deleted; its index patterns become unowned.')}
               onConfirm={() => remove.mutate()}>
-              <Button danger loading={remove.isPending}>Delete</Button>
+              <Button danger loading={remove.isPending}>{t('Delete')}</Button>
             </Popconfirm>
           </Flex>
         )}
       </Flex>
-      {p.patterns === 0 && <Alert type="info" showIcon title="This project owns no index pattern yet" description="Add an ownership rule (Rules tab), or assign index patterns from Projects → Unowned index patterns." />}
+      {p.patterns === 0 && <Alert type="info" showIcon title={t('This project owns no index pattern yet')} description={t('Add an ownership rule (Rules tab), or assign index patterns from Projects → Unowned index patterns.')} />}
       {findings.data && findings.data.length > 0 && (
-        <Card size="small" title={`Advisor: ${findings.data.length} finding(s) about this project's data`}>
+        <Card size="small" title={t("Advisor: {length} finding(s) about this project's data", { length: findings.data.length })}>
           <FindingList findings={findings.data} />
         </Card>
       )}
       <Row gutter={[12, 12]}>
-        <Col xs={12} lg={4}><Tile label="Index patterns" value={count(p.patterns)} /></Col>
-        <Col xs={12} lg={4}><Tile label="Indices" value={count(p.indices)} /></Col>
-        <Col xs={12} lg={4}><Tile label="Documents" value={count(p.docs)} /></Col>
-        <Col xs={12} lg={4}><Tile label="Size on disk" value={bytes(p.store_bytes)} /></Col>
-        <Col xs={12} lg={4}><Tile label="Indexing" value={rate(p.indexing_rate)} /></Col>
-        <Col xs={12} lg={4}><Tile label="Search" value={rate(p.search_rate)} /></Col>
+        <Col xs={12} lg={4}><Tile label={t('Index patterns')} value={count(p.patterns)} /></Col>
+        <Col xs={12} lg={4}><Tile label={t('Indices')} value={count(p.indices)} /></Col>
+        <Col xs={12} lg={4}><Tile label={t('Documents')} value={count(p.docs)} /></Col>
+        <Col xs={12} lg={4}><Tile label={t('Size on disk')} value={bytes(p.store_bytes)} /></Col>
+        <Col xs={12} lg={4}><Tile label={t('Indexing')} value={rate(p.indexing_rate)} /></Col>
+        <Col xs={12} lg={4}><Tile label={t('Search')} value={rate(p.search_rate)} /></Col>
       </Row>
       <Descriptions
         size="small"
         bordered
         column={{ xs: 1, md: 2 }}
         items={[
-          { key: 'desc', label: 'What it is for', span: 2, children: p.description ?? '–' },
+          { key: 'desc', label: t('What it is for'), span: 2, children: p.description ?? '–' },
           {
             key: 'contacts',
-            label: 'Contacts',
+            label: t('Contacts'),
             span: 2,
             children: contacts.length ? (
               <Flex vertical gap={2}>
                 {contacts.map((c, i) => (
                   <span key={i}>
-                    <Tag>{(c.role ?? 'contact').replace('_', ' ')}</Tag>
+                    <Tag>{c.role ? t(CONTACT_ROLE_LABELS[c.role] ?? c.role.replace('_', ' ')) : t('contact')}</Tag>
                     {c.name}
                     {c.email && <> · <Typography.Link href={`mailto:${c.email}`}>{c.email}</Typography.Link></>}
                     {c.phone && ` · ${c.phone}`}
@@ -469,21 +465,21 @@ export function ProjectPage() {
               '–'
             ),
           },
-          { key: 'aliases', label: 'Other names', children: p.aliases.length ? p.aliases.join(', ') : '–' },
-          { key: 'groups', label: 'AD groups', children: p.directory_groups.length ? p.directory_groups.map((g) => <Tag key={g}>{g}</Tag>) : '–' },
-          { key: 'members', label: 'Members', children: p.members },
+          { key: 'aliases', label: t('Other names'), children: p.aliases.length ? p.aliases.join(', ') : '–' },
+          { key: 'groups', label: t('AD groups'), children: p.directory_groups.length ? p.directory_groups.map((g) => <Tag key={g}>{g}</Tag>) : '–' },
+          { key: 'members', label: t('Members'), children: p.members },
         ]}
       />
       <Tabs
         activeKey={params.get('tab') ?? 'patterns'}
         onChange={(key) => setParams({ tab: key }, { replace: true })}
         items={[
-          { key: 'patterns', label: `Index patterns (${p.families.length})`, children: <Patterns families={p.families} /> },
-          { key: 'growth', label: 'Growth', children: <Growth projectId={p.id} /> },
-          { key: 'credentials', label: `Credentials (${p.credentials.length})`, children: <Credentials credentials={p.credentials} /> },
-          { key: 'people', label: `People (${p.people.length})`, children: <People project={p} /> },
-          { key: 'rules', label: `Rules (${p.rules.length})`, children: <Rules project={p} /> },
-          { key: 'activity', label: 'Activity', children: <Activity events={p.events} /> },
+          { key: 'patterns', label: t('Index patterns ({length})', { length: p.families.length }), children: <Patterns families={p.families} /> },
+          { key: 'growth', label: t('Growth'), children: <Growth projectId={p.id} /> },
+          { key: 'credentials', label: t('Credentials ({length})', { length: p.credentials.length }), children: <Credentials credentials={p.credentials} /> },
+          { key: 'people', label: t('People ({length})', { length: p.people.length }), children: <People project={p} /> },
+          { key: 'rules', label: t('Rules ({length})', { length: p.rules.length }), children: <Rules project={p} /> },
+          { key: 'activity', label: t('Activity'), children: <Activity events={p.events} /> },
         ]}
       />
       <ProjectForm open={editing} project={p} onClose={() => setEditing(false)} />

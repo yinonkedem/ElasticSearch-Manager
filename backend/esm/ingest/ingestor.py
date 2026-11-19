@@ -14,6 +14,7 @@ from esm.collect.jobs import Item, JobContext
 from esm.db.models import ChangeEvent, Cluster, ClusterState, EsFamily, EsIndex
 from esm.es import api
 from esm.es.client import ESError, ESUnavailable
+from esm.i18n import T, t
 from esm.ingest import cluster as cluster_items
 from esm.ingest import indices, objects, usage
 from esm.ingest.context import IngestContext
@@ -52,9 +53,9 @@ def last_success(run: dict[str, Any] | None) -> datetime | None:
 
 def describe_error(exc: BaseException) -> str:
     if isinstance(exc, ESError) and exc.status == 401:
-        return "Elasticsearch rejected the credentials (HTTP 401)."
+        return t("Elasticsearch rejected the credentials (HTTP 401).")
     if isinstance(exc, TimeoutError):
-        return "The cluster did not answer in time."
+        return t("The cluster did not answer in time.")
     return str(exc) or type(exc).__name__
 
 
@@ -121,7 +122,16 @@ class Ingestor:
                                 object_kind="cluster",
                                 object_name=cluster.slug,
                                 severity="critical",
-                                summary=f"{cluster.name} cannot be collected: {message}",
+                                summary=T(
+                                    "{cluster} cannot be collected: {message}",
+                                    cluster=cluster.name,
+                                    message=message,
+                                ).render("en"),
+                                summary_msg=T(
+                                    "{cluster} cannot be collected: {message}",
+                                    cluster=cluster.name,
+                                    message=message,
+                                ).as_json(),
                             )
                         )
                     cluster.status = status

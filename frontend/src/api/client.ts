@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 
+import { language, t } from '../i18n'
 import type { components, paths } from './schema'
 
 type Schemas = components['schemas']
@@ -97,6 +98,8 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 
 const sessionMiddleware: Middleware = {
   onRequest({ request }) {
+    // Sentences the server writes (findings, the timeline, errors) come back in the page's language.
+    request.headers.set('Accept-Language', language())
     if (csrfToken && UNSAFE_METHODS.has(request.method)) {
       request.headers.set('X-CSRF-Token', csrfToken)
     }
@@ -138,7 +141,7 @@ export function errorMessage(error: unknown, response: Response): string {
         .join('; ')
     }
   }
-  return response.statusText || `Request failed (${response.status})`
+  return response.statusText || t('Request failed ({status})', { status: response.status })
 }
 
 /** Returns the response data, or throws ApiError carrying the server's message. */

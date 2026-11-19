@@ -7,6 +7,7 @@ import { ActorCell } from '../pages/activity/AuditTags'
 import { PrincipalDrawer } from '../pages/activity/PrincipalDrawer'
 import { ago, dateTime } from '../utils/format'
 import { SeverityTag } from './StatusTags'
+import { t } from '../i18n'
 
 export interface ActivityFilters {
   cluster_id?: number
@@ -53,7 +54,7 @@ export function ActivityTable({
         loading={events.isPending}
         dataSource={rows}
         pagination={false}
-        locale={{ emptyText: 'No changes recorded yet. Changes appear here as the clusters are collected.' }}
+        locale={{ emptyText: t('No changes recorded yet. Changes appear here as the clusters are collected.') }}
         expandable={{
           rowExpandable: (row) => Object.keys(row.details ?? {}).length > 0,
           expandedRowRender: (row) => (
@@ -62,16 +63,16 @@ export function ActivityTable({
         }}
         columns={[
           {
-            title: 'When',
+            title: t('When'),
             dataIndex: 'ts',
             width: 120,
             render: (ts: string) => <Tooltip title={dateTime(ts)}>{ago(ts)}</Tooltip>,
           },
-          { title: 'Severity', dataIndex: 'severity', width: 120, render: (s: string) => <SeverityTag severity={s} /> },
+          { title: t('Severity'), dataIndex: 'severity', width: 120, render: (s: string) => <SeverityTag severity={s} /> },
           ...(showCluster
             ? [
                 {
-                  title: 'Cluster',
+                  title: t('Cluster'),
                   key: 'cluster',
                   width: 170,
                   render: (_: unknown, row: ChangeEvent) => (
@@ -84,7 +85,7 @@ export function ActivityTable({
               ]
             : []),
           {
-            title: 'Change',
+            title: t('Change'),
             key: 'change',
             render: (_: unknown, row: ChangeEvent) => (
               <Flex vertical gap={2}>
@@ -96,7 +97,7 @@ export function ActivityTable({
             ),
           },
           {
-            title: 'By',
+            title: t('By'),
             key: 'actor',
             width: 220,
             render: (_: unknown, row: ChangeEvent) => <ActorCell actor={row.actor} onOpen={open} />,
@@ -104,9 +105,7 @@ export function ActivityTable({
         ]}
       />
       {events.hasNextPage && (
-        <Button onClick={() => void events.fetchNextPage()} loading={events.isFetchingNextPage}>
-          Load older changes
-        </Button>
+        <Button onClick={() => void events.fetchNextPage()} loading={events.isFetchingNextPage}>{t('Load older changes')}</Button>
       )}
       {!onPrincipal && <PrincipalDrawer principalKey={principal} onClose={() => setPrincipal(null)} />}
     </Flex>

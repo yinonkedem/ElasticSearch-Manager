@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 
 import { api, type Project, unwrap } from '../../api/client'
 import { GroupSelect } from '../admin/DirectoryPage'
+import { msg, t, tOptions } from '../../i18n'
 
 interface Values {
   slug: string
@@ -18,13 +19,23 @@ interface Values {
   contacts: { role: string; name: string; email?: string; phone?: string }[]
 }
 
-const CRITICALITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v }))
-const CLASSIFICATION = ['public', 'internal', 'confidential', 'restricted'].map((v) => ({ value: v, label: v }))
+const CRITICALITY = [
+  { value: 'low', label: msg('low') },
+  { value: 'medium', label: msg('medium') },
+  { value: 'high', label: msg('high') },
+  { value: 'critical', label: msg('critical') },
+]
+const CLASSIFICATION = [
+  { value: 'public', label: msg('public') },
+  { value: 'internal', label: msg('internal') },
+  { value: 'confidential', label: msg('confidential') },
+  { value: 'restricted', label: msg('restricted') },
+]
 const CONTACT_ROLES = [
-  { value: 'lead', label: 'Team lead' },
-  { value: 'technical', label: 'Technical contact' },
-  { value: 'on_call', label: 'On call' },
-  { value: 'other', label: 'Other' },
+  { value: 'lead', label: msg('Team lead') },
+  { value: 'technical', label: msg('Technical contact') },
+  { value: 'on_call', label: msg('On call') },
+  { value: 'other', label: msg('Other') },
 ]
 
 /** Create a project (with a suggested slug) or edit one. */
@@ -83,7 +94,7 @@ export function ProjectForm({
         : unwrap(await api.POST('/api/projects', { body: { slug: values.slug, ...fields } }))
     },
     onSuccess: (saved) => {
-      void message.success(project ? 'Project saved' : `Project ${saved.slug} created`)
+      void message.success(project ? t('Project saved') : t('Project {slug} created', { slug: saved.slug }))
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       void queryClient.invalidateQueries({ queryKey: ['project'] })
       void queryClient.invalidateQueries({ queryKey: ['unowned'] })
@@ -94,66 +105,64 @@ export function ProjectForm({
   })
 
   return (
-    <Drawer open={open} onClose={onClose} size="large" title={project ? `Edit ${project.name}` : 'New project'}
-      extra={<Button type="primary" loading={save.isPending} onClick={() => form.submit()}>{project ? 'Save' : 'Create'}</Button>}>
+    <Drawer open={open} onClose={onClose} size="large" title={project ? t('Edit {name}', { name: project.name }) : t('New project')}
+      extra={<Button type="primary" loading={save.isPending} onClick={() => form.submit()}>{project ? t('Save') : t('Create')}</Button>}>
       {save.isError && <Alert type="error" showIcon title={save.error.message} style={{ marginBottom: 16 }} />}
       <Form<Values> form={form} layout="vertical" onFinish={(values) => save.mutate(values)}>
         <Flex gap={12}>
-          <Form.Item label="Short name" name="slug" style={{ flex: 1 }}
-            rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: 'Lowercase letters, digits and dashes' }]}
-            extra="Used in _meta.project, role and index names. Cannot be changed later.">
-            <Input disabled={Boolean(project)} placeholder="payments" />
+          <Form.Item label={t('Short name')} name="slug" style={{ flex: 1 }}
+            rules={[{ required: true, pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: t('Lowercase letters, digits and dashes') }]}
+            extra={t('Used in _meta.project, role and index names. Cannot be changed later.')}>
+            <Input disabled={Boolean(project)} placeholder={t('payments')} />
           </Form.Item>
-          <Form.Item label="Name" name="name" style={{ flex: 1 }} rules={[{ required: true, message: 'Enter a name' }]}>
-            <Input placeholder="Payments API" />
+          <Form.Item label={t('Name')} name="name" style={{ flex: 1 }} rules={[{ required: true, message: t('Enter a name') }]}>
+            <Input placeholder={t('Payments API')} />
           </Form.Item>
         </Flex>
         <Flex gap={12}>
-          <Form.Item label="Team / unit" name="team" style={{ flex: 1 }}>
-            <Input placeholder="Payments" />
+          <Form.Item label={t('Team / unit')} name="team" style={{ flex: 1 }}>
+            <Input placeholder={t('Payments')} />
           </Form.Item>
-          <Form.Item label="Criticality" name="criticality" style={{ width: 160 }}>
-            <Select options={CRITICALITY} />
+          <Form.Item label={t('Criticality')} name="criticality" style={{ width: 160 }}>
+            <Select options={tOptions(CRITICALITY)} />
           </Form.Item>
-          <Form.Item label="Data classification" name="classification" style={{ width: 180 }}>
-            <Select options={CLASSIFICATION} />
+          <Form.Item label={t('Data classification')} name="classification" style={{ width: 180 }}>
+            <Select options={tOptions(CLASSIFICATION)} />
           </Form.Item>
         </Flex>
-        <Form.Item label="What it is for" name="description">
+        <Form.Item label={t('What it is for')} name="description">
           <Input.TextArea rows={2} />
         </Form.Item>
-        <Form.Item label="Other names" name="aliases"
-          extra="Names the team's objects use besides the short name (in _meta, role or index names). Press Enter after each.">
-          <Select mode="tags" open={false} tokenSeparators={[',', ' ']} placeholder="pay, payments-team" />
+        <Form.Item label={t('Other names')} name="aliases"
+          extra={t("Names the team's objects use besides the short name (in _meta, role or index names). Press Enter after each.")}>
+          <Select mode="tags" open={false} tokenSeparators={[',', ' ']} placeholder={t('pay, payments-team')} />
         </Form.Item>
-        <Form.Item label="AD groups" name="directory_groups"
-          extra="Members of these groups belong to the project when they sign in with AD (and become developers if they have no other role).">
-          <GroupSelect mode="tags" placeholder="ES-Payments" />
+        <Form.Item label={t('AD groups')} name="directory_groups"
+          extra={t('Members of these groups belong to the project when they sign in with AD (and become developers if they have no other role).')}>
+          <GroupSelect mode="tags" placeholder={t('ES-Payments')} />
         </Form.Item>
         <Form.List name="contacts">
           {(fields, { add, remove }) => (
-            <Form.Item label="Contacts">
+            <Form.Item label={t('Contacts')}>
               <Flex vertical gap={8}>
                 {fields.map((field) => (
                   <Space key={field.key} align="baseline" wrap>
                     <Form.Item name={[field.name, 'role']} noStyle initialValue="technical">
-                      <Select options={CONTACT_ROLES} style={{ width: 160 }} />
+                      <Select options={tOptions(CONTACT_ROLES)} style={{ width: 160 }} />
                     </Form.Item>
-                    <Form.Item name={[field.name, 'name']} noStyle rules={[{ required: true, message: 'Name' }]}>
-                      <Input placeholder="Name" style={{ width: 170 }} />
+                    <Form.Item name={[field.name, 'name']} noStyle rules={[{ required: true, message: t('Name') }]}>
+                      <Input placeholder={t('Name')} style={{ width: 170 }} />
                     </Form.Item>
                     <Form.Item name={[field.name, 'email']} noStyle>
-                      <Input placeholder="Email" style={{ width: 200 }} />
+                      <Input placeholder={t('Email')} style={{ width: 200 }} />
                     </Form.Item>
                     <Form.Item name={[field.name, 'phone']} noStyle>
-                      <Input placeholder="Phone" style={{ width: 130 }} />
+                      <Input placeholder={t('Phone')} style={{ width: 130 }} />
                     </Form.Item>
-                    <MinusCircleOutlined onClick={() => remove(field.name)} aria-label="Remove contact" />
+                    <MinusCircleOutlined onClick={() => remove(field.name)} aria-label={t('Remove contact')} />
                   </Space>
                 ))}
-                <Button icon={<PlusOutlined />} onClick={() => add({ role: 'technical' })} style={{ alignSelf: 'flex-start' }}>
-                  Add contact
-                </Button>
+                <Button icon={<PlusOutlined />} onClick={() => add({ role: 'technical' })} style={{ alignSelf: 'flex-start' }}>{t('Add contact')}</Button>
               </Flex>
             </Form.Item>
           )}

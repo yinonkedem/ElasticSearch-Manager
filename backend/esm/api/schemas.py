@@ -14,6 +14,8 @@ class UserOut(BaseModel):
     email: str | None
     source: str
     roles: list[str]
+    language: str | None = None  # None: the browser's language
+    theme: str | None = None  # None: the computer's light or dark mode
 
 
 class UserAdminOut(UserOut):

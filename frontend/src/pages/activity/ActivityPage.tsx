@@ -9,21 +9,22 @@ import { AuditEventsTab } from './AuditEventsTab'
 import { AuditNotice } from './AuditTags'
 import { PrincipalDrawer } from './PrincipalDrawer'
 import { WhoTab } from './WhoTab'
+import { msg, t } from '../../i18n'
 
 const KINDS = [
-  { value: 'index.', label: 'Indices (created, deleted, mapping, settings, lifecycle)' },
-  { value: 'index.mapping_changed', label: 'Mapping changes' },
-  { value: 'alias.', label: 'Aliases' },
-  { value: 'data_stream.', label: 'Data streams' },
-  { value: 'index_template.', label: 'Index templates' },
-  { value: 'component_template.', label: 'Component templates' },
-  { value: 'ilm_policy.', label: 'Lifecycle policies' },
-  { value: 'cluster', label: 'Cluster (health, version, settings, reachability)' },
-  { value: 'node.', label: 'Nodes' },
-  { value: 'user.', label: 'Users' },
-  { value: 'role', label: 'Roles and role mappings' },
-  { value: 'api_key.', label: 'API keys' },
-  { value: 'snapshot', label: 'Snapshots' },
+  { value: 'index.', label: msg('Indices (created, deleted, mapping, settings, lifecycle)') },
+  { value: 'index.mapping_changed', label: msg('Mapping changes') },
+  { value: 'alias.', label: msg('Aliases') },
+  { value: 'data_stream.', label: msg('Data streams') },
+  { value: 'index_template.', label: msg('Index templates') },
+  { value: 'component_template.', label: msg('Component templates') },
+  { value: 'ilm_policy.', label: msg('Lifecycle policies') },
+  { value: 'cluster', label: msg('Cluster (health, version, settings, reachability)') },
+  { value: 'node.', label: msg('Nodes') },
+  { value: 'user.', label: msg('Users') },
+  { value: 'role', label: msg('Roles and role mappings') },
+  { value: 'api_key.', label: msg('API keys') },
+  { value: 'snapshot', label: msg('Snapshots') },
 ]
 
 function ChangesTab({ who, onPrincipal }: { who?: string; onPrincipal: (key: string) => void }) {
@@ -36,42 +37,42 @@ function ChangesTab({ who, onPrincipal }: { who?: string; onPrincipal: (key: str
       <Flex gap={8} wrap style={{ marginBottom: 16 }}>
         <Select
           allowClear
-          placeholder="Environment"
+          placeholder={t('Environment')}
           style={{ width: 160 }}
           options={fleet.data?.map((env) => ({ value: env.slug, label: env.name }))}
           onChange={(value?: string) => set({ environment: value })}
         />
         <Select
           allowClear
-          placeholder="Cluster"
+          placeholder={t('Cluster')}
           style={{ width: 180 }}
           options={fleet.data?.flatMap((env) => env.clusters.map((c) => ({ value: c.id, label: c.name })))}
           onChange={(value?: number) => set({ cluster_id: value })}
         />
         <Select
           allowClear
-          placeholder="Severity"
+          placeholder={t('Severity')}
           style={{ width: 140 }}
-          options={['critical', 'warning', 'info'].map((s) => ({ value: s, label: s }))}
+          options={['critical', 'warning', 'info'].map((s) => ({ value: s, label: t(s) }))}
           onChange={(value?: ActivityFilters['severity']) => set({ severity: value })}
         />
         <Select
           allowClear
-          placeholder="What changed"
+          placeholder={t('What changed')}
           style={{ width: 300 }}
-          options={KINDS}
+          options={KINDS.map((k) => ({ ...k, label: t(k.label) }))}
           onChange={(value?: string) => set({ kind: value })}
         />
         <Input.Search
           allowClear
-          placeholder="Who (user or API key)"
+          placeholder={t('Who (user or API key)')}
           defaultValue={who}
           style={{ width: 220 }}
           onSearch={(value) => set({ who: value || undefined })}
         />
         <Input.Search
           allowClear
-          placeholder="Search, e.g. an index name"
+          placeholder={t('Search, e.g. an index name')}
           style={{ width: 260 }}
           onSearch={(value) => set({ q: value || undefined })}
         />
@@ -89,12 +90,9 @@ export function ActivityPage() {
 
   return (
     <>
-      <Typography.Title level={2}>Activity</Typography.Title>
+      <Typography.Title level={2}>{t('Activity')}</Typography.Title>
       <Flex vertical gap={8} style={{ marginBottom: 8 }}>
-        <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-          Every change in every cluster, and who made it; what each user and API key does, and what was refused.
-          Who did what comes from the clusters' security audit logs.
-        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{t("Every change in every cluster, and who made it; what each user and API key does, and what was refused. Who did what comes from the clusters' security audit logs.")}</Typography.Paragraph>
         <AuditNotice />
       </Flex>
       <Tabs
@@ -104,11 +102,11 @@ export function ActivityPage() {
         items={[
           {
             key: 'changes',
-            label: 'Changes',
+            label: t('Changes'),
             children: <ChangesTab key={who ?? ''} who={who} onPrincipal={setPrincipal} />,
           },
-          { key: 'who', label: 'Who did what', children: <WhoTab onPrincipal={setPrincipal} /> },
-          { key: 'events', label: 'Audit events', children: <AuditEventsTab onPrincipal={setPrincipal} /> },
+          { key: 'who', label: t('Who did what'), children: <WhoTab onPrincipal={setPrincipal} /> },
+          { key: 'events', label: t('Audit events'), children: <AuditEventsTab onPrincipal={setPrincipal} /> },
         ]}
       />
       <PrincipalDrawer principalKey={principal} onClose={() => setPrincipal(null)} />

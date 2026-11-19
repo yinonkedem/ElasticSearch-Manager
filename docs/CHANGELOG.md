@@ -1,5 +1,25 @@
 # Changes
 
+## 1.1.0
+
+**Hebrew and English, light and dark.**
+
+- The whole portal in Hebrew (right to left) or English: every page, and everything the server writes (advisor
+  findings and fixes, the change timeline, who did what, the onboarding recommendation, plan and guide, error
+  messages). Elasticsearch terms stay in English inside Hebrew sentences; names, sizes, code and Dev Tools
+  requests keep their left-to-right order.
+- A light and a dark theme, charts included (dark chart colors checked for contrast and color blindness).
+- Each person chooses in their menu (or on the sign-in page); the first time, the portal follows the browser's
+  language and the computer's theme. The choice is kept in the account.
+- Notifications (webhook, email) in the language chosen in Admin → Notifications.
+- Nothing new is loaded from outside: translations and themes are part of the portal, which still runs fully
+  offline.
+
+Upgrading from 1.0.0: as before (OPERATIONS.md, Upgrades). The database migrates by itself (revision 0011: each
+user's language and theme, and stored sentences kept as messages). Changes and findings recorded before the
+upgrade show in English; findings are written again in the reader's language at the next advisor check
+(within 15 minutes).
+
 ## 1.0.0
 
 The first complete release: one portal per environment that shows every cluster, catalogs its data, tracks

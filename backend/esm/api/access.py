@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.auth.rbac import VIEWER, has_any_role
 from esm.db.models import EsFamily, EsIndex, FamilyMappingVersion, ProjectMember, User
+from esm.i18n import t
 
 
 def sees_everything(user: User) -> bool:
@@ -53,5 +54,5 @@ async def can_view_mapping(db: AsyncSession, user: User, digest: str) -> bool:
 async def ensure_family_visible(db: AsyncSession, user: User, family: EsFamily) -> None:
     if not await can_view_family(db, user, family):
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "This index pattern belongs to a project you are not in"
+            status.HTTP_403_FORBIDDEN, t("This index pattern belongs to a project you are not in")
         )

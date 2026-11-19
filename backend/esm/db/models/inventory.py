@@ -109,7 +109,9 @@ class ChangeEvent(Base):
     object_name: Mapped[str] = mapped_column(String(400))
     family_key: Mapped[str | None] = mapped_column(String(400))
     severity: Mapped[str] = mapped_column(String(16), default="info", server_default="info")
-    summary: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text)  # in English
+    # The summary as a message, rendered in the reader's language (esm.i18n); None on events from before 1.1.
+    summary_msg: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     # The previous successful collection of what changed: the change happened after it (and before ts).
     since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

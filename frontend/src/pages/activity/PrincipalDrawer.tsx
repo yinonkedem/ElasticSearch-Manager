@@ -10,6 +10,7 @@ import { ago, count, dateTime } from '../../utils/format'
 import { useProjects } from '../projects/ProjectsPage'
 import { CATEGORY, KindTag, PrincipalLabel, RefusedCount } from './AuditTags'
 import { timelineSeries } from './WhoTab'
+import { t } from '../../i18n'
 
 const SOURCE_TEXT: Record<string, string> = {
   assigned: 'assigned by an admin',
@@ -32,7 +33,7 @@ function ProjectRow({ principal }: { principal: AuditPrincipal }) {
         }),
       ),
     onSuccess: () => {
-      void message.success('Saved')
+      void message.success(t('Saved'))
       void queryClient.invalidateQueries({ queryKey: ['audit-principal', principal.key] })
       void queryClient.invalidateQueries({ queryKey: ['audit-summary'] })
     },
@@ -50,15 +51,15 @@ function ProjectRow({ principal }: { principal: AuditPrincipal }) {
           </Typography.Text>
         </>
       ) : (
-        <Typography.Text type="secondary">No project found from its metadata, roles or AD groups.</Typography.Text>
+        <Typography.Text type="secondary">{t('No project found from its metadata, roles or AD groups.')}</Typography.Text>
       )}
       {hasRole('admin') && (
         <Select
           size="small"
           allowClear
-          placeholder="Assign to a project"
+          placeholder={t('Assign to a project')}
           style={{ width: 220 }}
-          aria-label="Assign to a project"
+          aria-label={t('Assign to a project')}
           loading={assign.isPending}
           value={project?.source === 'assigned' ? project.id : undefined}
           options={projects.data?.map((p) => ({ value: p.id, label: `${p.slug} (${p.name})` }))}
@@ -89,7 +90,7 @@ export function PrincipalDrawer({ principalKey, onClose }: { principalKey: strin
       open={!!principalKey}
       onClose={onClose}
       width={880}
-      title={p ? <PrincipalLabel name={p.name} type={p.type} owner={p.owner} /> : 'Loading…'}
+      title={p ? <PrincipalLabel name={p.name} type={p.type} owner={p.owner} /> : t('Loading…')}
       extra={<RangeSelect value={range} onChange={setRange} />}
       destroyOnHidden
     >
@@ -97,33 +98,33 @@ export function PrincipalDrawer({ principalKey, onClose }: { principalKey: strin
       {detail.isError && <Alert type="error" showIcon title={detail.error.message} />}
       {p && (
         <Flex vertical gap={16}>
-          {!p.configured && <Alert type="info" showIcon title="Set up the telemetry store to see what it did." />}
+          {!p.configured && <Alert type="info" showIcon title={t('Set up the telemetry store to see what it did.')} />}
           {p.error && <Alert type="error" showIcon title={p.error} />}
           <ProjectRow principal={p} />
           <Flex gap={12} wrap>
             <Card size="small" style={{ minWidth: 160 }}>
-              <Statistic title="Requests" value={count(p.requests)} />
+              <Statistic title={t('Requests')} value={count(p.requests)} />
             </Card>
             <Card size="small" style={{ minWidth: 160 }}>
-              <Statistic title="Refused" value={count(p.denied)} />
+              <Statistic title={t('Refused')} value={count(p.denied)} />
             </Card>
             <Card size="small" style={{ minWidth: 160 }}>
-              <Statistic title="Failed sign-ins" value={count(p.failed)} />
+              <Statistic title={t('Failed sign-ins')} value={count(p.failed)} />
             </Card>
           </Flex>
           {p.timeline && (
             <ChartCard
-              title="Requests"
+              title={t('Requests')}
               data={{ configured: true, ...timelineSeries(p.timeline) }}
               lines={[
-                { field: 'requests', name: 'Requests' },
-                { field: 'refused', name: 'Refused or failed' },
+                { field: 'requests', name: t('Requests') },
+                { field: 'refused', name: t('Refused or failed') },
               ]}
               format={count}
             />
           )}
           {p.accounts.length > 0 && (
-            <Card size="small" title={p.type === 'api_key' ? 'The API key' : 'The account'}>
+            <Card size="small" title={p.type === 'api_key' ? t('The API key') : t('The account')}>
               {p.accounts.map((account) => (
                 <Descriptions key={account.cluster_id} size="small" column={2} title={account.cluster}>
                   {Object.entries(account.details).map(([field, value]) => (
@@ -141,31 +142,31 @@ export function PrincipalDrawer({ principalKey, onClose }: { principalKey: strin
               ))}
             </Card>
           )}
-          <Card size="small" title="Where it was seen">
+          <Card size="small" title={t('Where it was seen')}>
             <Table
               size="small"
               rowKey="cluster_id"
               pagination={false}
               dataSource={p.seen}
-              locale={{ emptyText: 'Not seen in the audit logs read so far.' }}
+              locale={{ emptyText: t('Not seen in the audit logs read so far.') }}
               columns={[
-                { title: 'Cluster', dataIndex: 'cluster' },
-                { title: 'Last seen', dataIndex: 'last_seen_at', render: (v: string) => ago(v) },
-                { title: 'From', dataIndex: 'last_ip', render: (v: string | null) => v ?? '–' },
-                { title: 'Roles', dataIndex: 'roles', render: (v: string[]) => v.join(', ') || '–' },
+                { title: t('Cluster'), dataIndex: 'cluster' },
+                { title: t('Last seen'), dataIndex: 'last_seen_at', render: (v: string) => ago(v) },
+                { title: t('From'), dataIndex: 'last_ip', render: (v: string | null) => v ?? '–' },
+                { title: t('Roles'), dataIndex: 'roles', render: (v: string[]) => v.join(', ') || '–' },
                 {
-                  title: 'Last refused / failed',
+                  title: t('Last refused / failed'),
                   key: 'bad',
                   render: (_, row) =>
                     row.last_denied_at || row.last_failed_at
                       ? `${row.last_denied_at ? ago(row.last_denied_at) : '–'} / ${row.last_failed_at ? ago(row.last_failed_at) : '–'}`
                       : '–',
                 },
-                { title: 'First seen', dataIndex: 'first_seen_at', render: (v: string) => dateTime(v) },
+                { title: t('First seen'), dataIndex: 'first_seen_at', render: (v: string) => dateTime(v) },
               ]}
             />
           </Card>
-          <Card size="small" title="What it did">
+          <Card size="small" title={t('What it did')}>
             <Table
               size="small"
               rowKey="action"
@@ -173,57 +174,57 @@ export function PrincipalDrawer({ principalKey, onClose }: { principalKey: strin
               dataSource={p.actions}
               columns={[
                 {
-                  title: 'Action',
+                  title: t('Action'),
                   dataIndex: 'action',
                   render: (v: string) => <Typography.Text code>{v}</Typography.Text>,
                 },
-                { title: 'Kind', dataIndex: 'category', render: (v: string | null) => (v ? CATEGORY[v] ?? v : '–') },
-                { title: 'Requests', dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
-                { title: 'Refused', dataIndex: 'denied', align: 'right', render: (v: number) => <RefusedCount value={v} /> },
+                { title: t('Kind'), dataIndex: 'category', render: (v: string | null) => (v ? t(CATEGORY[v] ?? v) : '–') },
+                { title: t('Requests'), dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
+                { title: t('Refused'), dataIndex: 'denied', align: 'right', render: (v: number) => <RefusedCount value={v} /> },
               ]}
             />
           </Card>
           <Flex gap={16} wrap>
-            <Card size="small" title="Data it used" style={{ flex: '2 1 420px' }}>
+            <Card size="small" title={t('Data it used')} style={{ flex: '2 1 420px' }}>
               <Table
                 size="small"
                 rowKey={(row) => `${row.cluster_id}:${row.family_key}`}
                 pagination={{ pageSize: 6, size: 'small' }}
                 dataSource={p.targets}
-                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No index patterns" /> }}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No index patterns')} /> }}
                 columns={[
                   {
-                    title: 'Index pattern',
+                    title: t('Index pattern'),
                     key: 'name',
                     render: (_, row) =>
                       row.family_id ? <Link to={`/catalog/families/${row.family_id}`}>{row.name}</Link> : row.name,
                   },
-                  { title: 'Cluster', dataIndex: 'cluster' },
-                  { title: 'Requests', dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
+                  { title: t('Cluster'), dataIndex: 'cluster' },
+                  { title: t('Requests'), dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
                 ]}
               />
             </Card>
-            <Card size="small" title="From" style={{ flex: '1 1 260px' }}>
+            <Card size="small" title={t('From')} style={{ flex: '1 1 260px' }}>
               <Table
                 size="small"
                 rowKey="ip"
                 pagination={{ pageSize: 6, size: 'small' }}
                 dataSource={p.ips}
                 columns={[
-                  { title: 'Address', dataIndex: 'ip' },
-                  { title: 'Requests', dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
-                  { title: 'Last', dataIndex: 'last_seen', render: (v: string | null) => ago(v) },
+                  { title: t('Address'), dataIndex: 'ip' },
+                  { title: t('Requests'), dataIndex: 'requests', align: 'right', render: (v: number) => count(v) },
+                  { title: t('Last'), dataIndex: 'last_seen', render: (v: string | null) => ago(v) },
                 ]}
               />
             </Card>
           </Flex>
           <Card
             size="small"
-            title="Recent audit events"
-            extra={<Link to={`/activity?tab=changes&who=${encodeURIComponent(p.name)}`}>Its changes in the timeline</Link>}
+            title={t('Recent audit events')}
+            extra={<Link to={`/activity?tab=changes&who=${encodeURIComponent(p.name)}`}>{t('Its changes in the timeline')}</Link>}
           >
             {(p.events ?? []).length === 0 ? (
-              <Typography.Text type="secondary">No changes, refusals or failed sign-ins in this time.</Typography.Text>
+              <Typography.Text type="secondary">{t('No changes, refusals or failed sign-ins in this time.')}</Typography.Text>
             ) : (
               <Flex vertical gap={6}>
                 {(p.events ?? []).map((event) => (

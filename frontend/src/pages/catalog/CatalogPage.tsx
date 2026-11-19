@@ -10,6 +10,7 @@ import { OwnerTag } from '../../components/ProjectTags'
 import { useProjects } from '../projects/ProjectsPage'
 import { STATUS } from '../../theme/viz'
 import { ago, bytes, count } from '../../utils/format'
+import { t } from '../../i18n'
 
 const FIELD_LIMIT_WARN = 0.8
 
@@ -23,22 +24,22 @@ function MappingCell({ family }: { family: Family }) {
   const dynamic = (family.drift as { dynamic?: number } | null)?.dynamic ?? 0
   return (
     <Flex gap={6} align="center" wrap>
-      <Tooltip title={family.fields_limit ? `Limit: ${count(family.fields_limit)} fields` : undefined}>
+      <Tooltip title={family.fields_limit ? t('Limit: {count} fields', { count: count(family.fields_limit) }) : undefined}>
         <span>
-          {ratio >= FIELD_LIMIT_WARN && <WarningFilled style={{ color: STATUS.warning, marginRight: 4 }} aria-label="near the field limit" />}
-          {family.max_field_count ?? '–'} fields
+          {ratio >= FIELD_LIMIT_WARN && <WarningFilled style={{ color: STATUS.warning, marginInlineEnd: 4 }} aria-label={t('near the field limit')} />}
+          {t('{count} fields', { count: String(family.max_field_count ?? '–') })}
         </span>
       </Tooltip>
       {family.conflicts > 0 && (
-        <Tooltip title="Some fields have different types in different indices">
+        <Tooltip title={t('Some fields have different types in different indices')}>
           <Tag color="warning" icon={<WarningFilled />}>
-            {family.conflicts} conflict{family.conflicts > 1 ? 's' : ''}
+            {family.conflicts > 1 ? t('{count} conflicts', { count: family.conflicts }) : t('1 conflict')}
           </Tag>
         </Tooltip>
       )}
       {dynamic > 0 && (
-        <Tooltip title="Fields of the newest index that the template does not define (added by dynamic mapping)">
-          <Tag>{dynamic} dynamic</Tag>
+        <Tooltip title={t('Fields of the newest index that the template does not define (added by dynamic mapping)')}>
+          <Tag>{t('{dynamic} dynamic', { dynamic })}</Tag>
         </Tooltip>
       )}
     </Flex>
@@ -76,34 +77,32 @@ function Families() {
   return (
     <Flex vertical gap={12}>
       <Flex gap={8} wrap align="center">
-        <Select allowClear placeholder="Environment" style={{ width: 150 }}
+        <Select allowClear placeholder={t('Environment')} style={{ width: 150 }}
           options={fleet.data?.map((e) => ({ value: e.slug, label: e.name }))}
           onChange={(v?: string) => set({ environment: v })} />
-        <Select allowClear placeholder="Cluster" style={{ width: 170 }}
+        <Select allowClear placeholder={t('Cluster')} style={{ width: 170 }}
           options={fleet.data?.flatMap((e) => e.clusters.map((c) => ({ value: c.id, label: c.name })))}
           onChange={(v?: number) => set({ cluster_id: v })} />
-        <Select allowClear placeholder="Structure" style={{ width: 150 }}
+        <Select allowClear placeholder={t('Structure')} style={{ width: 150 }}
           options={['data_stream', 'rollover', 'alias', 'template', 'dated', 'standalone'].map((k) => ({ value: k, label: k.replace('_', ' ') }))}
           onChange={(v?: string) => set({ kind: v })} />
-        <Select allowClear placeholder="Index mode" style={{ width: 140 }}
+        <Select allowClear placeholder={t('Index mode')} style={{ width: 140 }}
           options={['standard', 'logsdb', 'time_series', 'lookup'].map((m) => ({ value: m, label: m }))}
           onChange={(v?: string) => set({ index_mode: v })} />
-        <Select allowClear placeholder="Content" style={{ width: 130 }}
+        <Select allowClear placeholder={t('Content')} style={{ width: 130 }}
           options={['logs', 'metrics', 'traces', 'events', 'search', 'entity', 'vector', 'geo', 'unknown'].map((c) => ({ value: c, label: c }))}
           onChange={(v?: string) => set({ content: v })} />
-        <Select allowClear placeholder="Owner" style={{ width: 170 }}
-          options={[{ value: -1, label: 'No owner' }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
+        <Select allowClear placeholder={t('Owner')} style={{ width: 170 }}
+          options={[{ value: -1, label: t('No owner') }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
           onChange={(v?: number) => set({ project_id: v && v > 0 ? v : undefined, unowned: v === -1 ? true : undefined })} />
-        <Input.Search allowClear placeholder="Name contains…" style={{ width: 220 }} onSearch={(v) => set({ q: v || undefined })} />
+        <Input.Search allowClear placeholder={t('Name contains…')} style={{ width: 220 }} onSearch={(v) => set({ q: v || undefined })} />
         <Flex gap={6} align="center">
-          <Switch size="small" onChange={(v) => set({ include_hidden: v })} /> System
-        </Flex>
+          <Switch size="small" onChange={(v) => set({ include_hidden: v })} />{' '}{t('System')}</Flex>
       </Flex>
       {families.isError && <Alert type="error" showIcon title={families.error.message} />}
       {totals && (
         <Typography.Text type="secondary">
-          {families.data?.length} index patterns · {count(totals.indices)} indices · {count(totals.docs)} documents ·{' '}
-          {bytes(totals.size)}
+          {t('{length} index patterns · {indices} indices · {docs} documents · {size}', { length: families.data?.length, indices: count(totals.indices), docs: count(totals.docs), size: bytes(totals.size) })}
         </Typography.Text>
       )}
       <Table<Family>
@@ -115,10 +114,10 @@ function Families() {
         pagination={{ pageSize: 50, showSizeChanger: false, hideOnSinglePage: true }}
         onRow={(f) => ({ onClick: () => void navigate(familyLink(f.id)), style: { cursor: 'pointer' } })}
         scroll={{ x: 1100 }}
-        locale={{ emptyText: 'No index patterns yet. They appear after the first collection of a cluster.' }}
+        locale={{ emptyText: t('No index patterns yet. They appear after the first collection of a cluster.') }}
         columns={[
           {
-            title: 'Index pattern',
+            title: t('Index pattern'),
             key: 'name',
             render: (_, f) => (
               <Flex vertical gap={2}>
@@ -134,7 +133,7 @@ function Families() {
             ),
           },
           {
-            title: 'Cluster',
+            title: t('Cluster'),
             key: 'cluster',
             render: (_, f) => (
               <Flex gap={6} align="center">
@@ -144,14 +143,14 @@ function Families() {
             ),
           },
           {
-            title: 'Owner',
+            title: t('Owner'),
             key: 'owner',
             render: (_, f) => <OwnerTag projectId={f.project_id} project={f.project} source={f.owner_source} detail={f.owner_detail} />,
           },
-          { title: 'Indices', dataIndex: 'index_count', align: 'right', sorter: (a, b) => a.index_count - b.index_count },
-          { title: 'Documents', dataIndex: 'docs_count', align: 'right', render: (v: number) => count(v), sorter: (a, b) => a.docs_count - b.docs_count },
+          { title: t('Indices'), dataIndex: 'index_count', align: 'right', sorter: (a, b) => a.index_count - b.index_count },
+          { title: t('Documents'), dataIndex: 'docs_count', align: 'right', render: (v: number) => count(v), sorter: (a, b) => a.docs_count - b.docs_count },
           {
-            title: 'Size',
+            title: t('Size'),
             dataIndex: 'store_bytes',
             align: 'right',
             render: (v: number) => bytes(v),
@@ -159,19 +158,18 @@ function Families() {
             defaultSortOrder: 'descend',
           },
           {
-            title: 'Lifecycle',
+            title: t('Lifecycle'),
             key: 'lifecycle',
             render: (_, f) =>
               f.lifecycle_errors ? (
                 <Tag color="error" icon={<WarningFilled />}>
-                  {f.lifecycle_errors} in error
-                </Tag>
+                  {t('{lifecycle_errors} in error', { lifecycle_errors: f.lifecycle_errors })}</Tag>
               ) : (
                 <Typography.Text type="secondary">{f.lifecycle_policy ?? 'none'}</Typography.Text>
               ),
           },
-          { title: 'Mapping', key: 'mapping', render: (_, f) => <MappingCell family={f} /> },
-          { title: 'Newest index', dataIndex: 'newest_created_at', render: (v: string) => ago(v) },
+          { title: t('Mapping'), key: 'mapping', render: (_, f) => <MappingCell family={f} /> },
+          { title: t('Newest index'), dataIndex: 'newest_created_at', render: (v: string) => ago(v) },
         ]}
       />
     </Flex>
@@ -193,43 +191,40 @@ function FieldSearch() {
   return (
     <Flex vertical gap={12}>
       <Flex gap={12} align="center" wrap>
-        <Input.Search allowClear placeholder="Field name, e.g. customer_id or user.id" style={{ width: 340 }}
-          onSearch={(v) => setName(v.trim())} enterButton="Search" />
+        <Input.Search allowClear placeholder={t('Field name, e.g. customer_id or user.id')} style={{ width: 340 }}
+          onSearch={(v) => setName(v.trim())} enterButton={t('Search')} />
         <Flex gap={6} align="center">
-          <Switch size="small" checked={exact} onChange={setExact} /> Exact name
-        </Flex>
+          <Switch size="small" checked={exact} onChange={setExact} />{' '}{t('Exact name')}</Flex>
       </Flex>
-      <Typography.Text type="secondary">
-        Searches the mappings of every index in every cluster (field names and types only, never document contents).
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('Searches the mappings of every index in every cluster (field names and types only, never document contents).')}</Typography.Text>
       <Table<FieldHit>
         rowKey={(h) => `${h.path}|${h.type}|${h.cluster_id}|${h.family_id}`}
         size="middle"
         loading={hits.isFetching}
         dataSource={hits.data}
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
-        locale={{ emptyText: name ? 'No field matches' : 'Type at least two characters and search' }}
+        locale={{ emptyText: name ? t('No field matches') : t('Type at least two characters and search') }}
         columns={[
-          { title: 'Field', dataIndex: 'path', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
+          { title: t('Field'), dataIndex: 'path', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
           {
-            title: 'Type',
+            title: t('Type'),
             dataIndex: 'type',
-            render: (t: string, h) =>
+            render: (type: string, h) =>
               (typesByPath.get(h.path)?.size ?? 0) > 1 ? (
-                <Tooltip title="This field name has different types in different places">
-                  <Tag color="warning" icon={<WarningFilled style={{ color: STATUS.warning }} />}>{t}</Tag>
+                <Tooltip title={t('This field name has different types in different places')}>
+                  <Tag color="warning" icon={<WarningFilled style={{ color: STATUS.warning }} />}>{type}</Tag>
                 </Tooltip>
               ) : (
-                <Tag>{t}</Tag>
+                <Tag>{type}</Tag>
               ),
           },
           {
-            title: 'Index pattern',
+            title: t('Index pattern'),
             key: 'family',
             render: (_, h) => (h.family_id ? <Link to={familyLink(h.family_id, h.path)}>{h.family}</Link> : '–'),
           },
-          { title: 'Cluster', key: 'cluster', render: (_, h) => <Flex gap={6}><Tag>{h.environment}</Tag>{h.cluster}</Flex> },
-          { title: 'Indices', dataIndex: 'indices', align: 'right' },
+          { title: t('Cluster'), key: 'cluster', render: (_, h) => <Flex gap={6}><Tag>{h.environment}</Tag>{h.cluster}</Flex> },
+          { title: t('Indices'), dataIndex: 'indices', align: 'right' },
         ]}
       />
     </Flex>
@@ -240,17 +235,14 @@ export function CatalogPage() {
   const [params, setParams] = useSearchParams()
   return (
     <>
-      <Typography.Title level={2}>Data catalog</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        Every index pattern in every cluster: what kind of data it holds, how it is stored and managed, and how it
-        is mapped. Built from mappings and settings only.
-      </Typography.Paragraph>
+      <Typography.Title level={2}>{t('Data catalog')}</Typography.Title>
+      <Typography.Paragraph type="secondary">{t('Every index pattern in every cluster: what kind of data it holds, how it is stored and managed, and how it is mapped. Built from mappings and settings only.')}</Typography.Paragraph>
       <Tabs
         activeKey={params.get('tab') ?? 'families'}
         onChange={(key) => setParams({ tab: key }, { replace: true })}
         items={[
-          { key: 'families', label: 'Index patterns', children: <Families /> },
-          { key: 'fields', label: 'Field search', children: <FieldSearch /> },
+          { key: 'families', label: t('Index patterns'), children: <Families /> },
+          { key: 'fields', label: t('Field search'), children: <FieldSearch /> },
         ]}
       />
     </>

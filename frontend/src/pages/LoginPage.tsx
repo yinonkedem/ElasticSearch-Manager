@@ -6,6 +6,8 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
+import { t } from '../i18n'
+import { SignInSwitches } from '../i18n/Switches'
 
 interface Credentials {
   username: string
@@ -32,7 +34,7 @@ export function LoginPage() {
       await login(username, password)
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'The server could not be reached.')
+      setError(err instanceof ApiError ? err.message : t('The server could not be reached.'))
     } finally {
       setSubmitting(false)
     }
@@ -46,7 +48,7 @@ export function LoginPage() {
           <Typography.Title level={3} style={{ margin: '12px 0 4px' }}>
             ES Manager
           </Typography.Title>
-          <Typography.Text type="secondary">Elasticsearch fleet portal</Typography.Text>
+          <Typography.Text type="secondary">{t('Elasticsearch fleet portal')}</Typography.Text>
           {portal?.name && (
             <div style={{ marginTop: 14 }}>
               <EnvironmentTag portal={portal} size="large" />
@@ -55,21 +57,18 @@ export function LoginPage() {
         </div>
         {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />}
         <Form<Credentials> layout="vertical" onFinish={onFinish} requiredMark={false}>
-          <Form.Item label="Username" name="username" rules={[{ required: true, message: 'Enter your username' }]}>
+          <Form.Item label={t('Username')} name="username" rules={[{ required: true, message: t('Enter your username') }]}>
             <Input prefix={<UserOutlined />} autoComplete="username" autoFocus />
           </Form.Item>
-          <Form.Item label="Password" name="password" rules={[{ required: true, message: 'Enter your password' }]}>
+          <Form.Item label={t('Password')} name="password" rules={[{ required: true, message: t('Enter your password') }]}>
             <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
           </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={submitting}>
-            Sign in
-          </Button>
+          <Button type="primary" htmlType="submit" block loading={submitting}>{t('Sign in')}</Button>
           {portal?.directory_sign_in && (
-            <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0', textAlign: 'center' }}>
-              Use your organization (AD) account.
-            </Typography.Paragraph>
+            <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0', textAlign: 'center' }}>{t('Use your organization (AD) account.')}</Typography.Paragraph>
           )}
         </Form>
+        <SignInSwitches />
       </Card>
     </div>
   )

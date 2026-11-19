@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.db.models import AuditPrincipal, EsObject, PrincipalProject, Project
+from esm.i18n import t
 from esm.ownership import ProjectRef, by_name, meta_project, name_project
 
 
@@ -70,8 +71,8 @@ async def projects_of(db: AsyncSession, keys: Iterable[str]) -> dict[str, Projec
 
     out: dict[str, ProjectLink] = {}
     for assigned in await db.scalars(select(PrincipalProject).where(PrincipalProject.key.in_(keys))):
-        by = assigned.assigned_by or "an admin"
-        if found := link(assigned.project_id, "assigned", f"assigned by {by}"):
+        by = assigned.assigned_by or t("an admin")
+        if found := link(assigned.project_id, "assigned", t("assigned by {user}", user=by)):
             out[assigned.key] = found
 
     key_ids = {k.removeprefix("apikey:"): k for k in keys if k.startswith("apikey:") and k not in out}
@@ -92,7 +93,7 @@ async def projects_of(db: AsyncSession, keys: Iterable[str]) -> dict[str, Projec
         key = key_ids.get(row.name) if row.kind == "api_key" else user_names.get(row.name)
         if row.kind in ("api_key", "user") and key and key not in out:
             named = meta_project(row.body.get("metadata"))
-            if named and (found := link(named, "metadata", f"its metadata names {named}")):
+            if named and (found := link(named, "metadata", t("its metadata names {project}", project=named))):
                 out[key] = found
 
     # Roles -> project: their metadata or their name, then roles that AD groups of a project are mapped to.
@@ -101,11 +102,11 @@ async def projects_of(db: AsyncSession, keys: Iterable[str]) -> dict[str, Projec
         if row.kind != "role" or row.name in role_project:
             continue
         named = meta_project(row.body.get("metadata"))
-        if named and (found := link(named, "role", f"role {row.name}")):
+        if named and (found := link(named, "role", t("role {role}", role=row.name))):
             role_project[row.name] = found
         elif not row.builtin and not (row.body.get("metadata") or {}).get("_reserved"):
             ref = name_project(row.name, refs)
-            if ref and (found := link(ref.id, "role", f"role {row.name}")):
+            if ref and (found := link(ref.id, "role", t("role {role}", role=row.name))):
                 role_project[row.name] = found
     project_groups = [(p, _group_names(p.directory_groups or [])) for p in projects if p.directory_groups]
     for row in objects:
@@ -115,7 +116,7 @@ async def projects_of(db: AsyncSession, keys: Iterable[str]) -> dict[str, Projec
         for project, groups in project_groups:
             if mapped & groups:
                 for role in row.body.get("roles") or []:
-                    detail = f"role {role}, which AD group mapping {row.name} gives"
+                    detail = t("role {role}, which AD group mapping {name} gives", role=role, name=row.name)
                     role_project.setdefault(
                         role, ProjectLink(project.id, project.slug, project.name, "directory", detail)
                     )

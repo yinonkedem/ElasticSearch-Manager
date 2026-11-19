@@ -4,7 +4,26 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>ES Manager</title>
+    <!-- Language, direction and theme before the first paint (see the file). -->
+    <script src="/boot.js"></script>
+    <style>
+      body { margin: 0; background: #f5f5f5; }
+      html[data-theme='dark'] body { background: #000000; color: rgba(255, 255, 255, 0.85); }
+      /* Code, JSON and Dev Tools requests read left to right in both languages. */
+      [dir='rtl'] pre, [dir='rtl'] code, [dir='rtl'] kbd, [dir='rtl'] samp { direction: ltr; unicode-bidi: isolate; }
+      /* Each line of a code block finds its own direction: code reads left to right, a Hebrew comment right to left. */
+      [dir='rtl'] pre { text-align: left; unicode-bidi: plaintext; }
+      /* A value on its own (an index name, a pattern, a size) keeps its own direction in Hebrew pages; translated
+         sentences start with a right-to-left mark, so they stay right to left. */
+      [dir='rtl'] .ant-table-cell, [dir='rtl'] .ant-tag, [dir='rtl'] .ant-descriptions-item-content,
+      [dir='rtl'] .ant-select-selection-item, [dir='rtl'] .ant-select-item-option-content, [dir='rtl'] .ant-typography,
+      [dir='rtl'] .ant-card-head-title, [dir='rtl'] .ant-list-item, [dir='rtl'] .ant-statistic-content-value,
+      [dir='rtl'] .ant-breadcrumb-link, [dir='rtl'] .ant-tree-title, [dir='rtl'] .ant-menu-title-content,
+      [dir='rtl'] .ant-alert-title, [dir='rtl'] .ant-alert-description, [dir='rtl'] .ant-form-item-explain-error,
+      [dir='rtl'] input, [dir='rtl'] textarea { unicode-bidi: plaintext; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

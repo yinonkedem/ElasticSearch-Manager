@@ -10,6 +10,7 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from esm.i18n import Join, Msg, T
 from esm.onboarding.form import RequestForm
 from esm.onboarding.recommend import DatasetSetup, Overrides
 
@@ -36,7 +37,10 @@ class Step:
     method: str
     path: str
     body: dict[str, Any] | None
+    # The title in English (the scripts use it: Kibana and terminals do not lay out Hebrew), and as a message,
+    # shown in the portal in each reader's language.
     title: str
+    title_msg: dict[str, Any] | None = None
 
     @property
     def key(self) -> str:
@@ -54,7 +58,12 @@ class Step:
             path=str(value["path"]),
             body=value.get("body"),
             title=str(value.get("title") or ""),
+            title_msg=value.get("title_msg"),
         )
+
+
+def _step(kind: str, name: str, method: str, path: str, body: dict[str, Any] | None, title: Msg) -> Step:
+    return Step(kind, name, method, path, body, title.render("en"), title.as_json())
 
 
 def meta(project: str, number: str) -> dict[str, Any]:
@@ -86,47 +95,60 @@ def build_steps(
         if s.lifecycle and s.lifecycle_policy:
             days = s.lifecycle["phases"]["delete"]["min_age"]
             steps.append(
-                Step(
+                _step(
                     "lifecycle",
                     s.lifecycle_policy,
                     "PUT",
                     f"/_ilm/policy/{s.lifecycle_policy}",
                     {"policy": s.lifecycle},
-                    f"Lifecycle of {s.name}: rollover, deletion {days} after rollover",
+                    T(
+                        "Lifecycle of {name}: rollover, deletion {days} after rollover",
+                        name=s.name,
+                        days=days,
+                    ),
                 )
             )
         if s.pipeline and s.pipeline_name:
             steps.append(
-                Step(
+                _step(
                     "pipeline",
                     s.pipeline_name,
                     "PUT",
                     f"/_ingest/pipeline/{s.pipeline_name}",
                     s.pipeline,
-                    f"Ingest pipeline of {s.name}: @timestamp from the team's time field",
+                    T("Ingest pipeline of {name}: @timestamp from the team's time field", name=s.name),
                 )
             )
         settings_name, mappings_name = f"{s.template}@settings", f"{s.template}@mappings"
         steps.append(
-            Step(
+            _step(
                 "component_template",
                 settings_name,
                 "PUT",
                 f"/_component_template/{settings_name}",
                 {"template": {"settings": s.settings}, "_meta": m},
-                f"Settings of {s.name}: shards, replicas"
-                + (f", {s.index_mode} mode" if s.index_mode != "standard" else "")
-                + (", lifecycle" if s.lifecycle_policy else ""),
+                T(
+                    "Settings of {name}: {parts}",
+                    name=s.name,
+                    parts=Join(
+                        ", ",
+                        [
+                            T("shards, replicas"),
+                            T("{mode} mode", mode=s.index_mode) if s.index_mode != "standard" else "",
+                            T("lifecycle") if s.lifecycle_policy else "",
+                        ],
+                    ),
+                ),
             )
         )
         steps.append(
-            Step(
+            _step(
                 "component_template",
                 mappings_name,
                 "PUT",
                 f"/_component_template/{mappings_name}",
                 {"template": {"mappings": s.mapping}, "_meta": m},
-                f"Mappings of {s.name}: its fields and their types",
+                T("Mappings of {name}: its fields and their types", name=s.name),
             )
         )
         template: dict[str, Any] = {
@@ -138,54 +160,57 @@ def build_steps(
         if s.kind == "data_stream":
             template["data_stream"] = {}
         steps.append(
-            Step(
+            _step(
                 "index_template",
                 s.template,
                 "PUT",
                 f"/_index_template/{s.template}",
                 template,
-                f"Index template of {s.name}",
+                T("Index template of {name}", name=s.name),
             )
         )
         if s.kind == "data_stream":
             steps.append(
-                Step(
+                _step(
                     "data_stream",
                     s.name,
                     "PUT",
                     f"/_data_stream/{s.name}",
                     None,
-                    f"The data stream {s.name}",
+                    T("The data stream {name}", name=s.name),
                 )
             )
         elif s.first_index:
             steps.append(
-                Step(
+                _step(
                     "index",
                     s.first_index,
                     "PUT",
                     f"/{s.first_index}",
                     {"aliases": {s.name: {"is_write_index": True}}},
-                    f"The index {s.first_index}, behind the alias {s.name}",
+                    T("The index {index}, behind the alias {alias}", index=s.first_index, alias=s.name),
                 )
             )
 
     writer, reader = role_bodies(form, setups)
     role_meta = {"managed_by": "esm", "project": project, "request_ids": [number]}
-    for suffix, body, who in (("writer", writer, "applications that write"), ("reader", reader, "readers")):
+    for suffix, body, who in (
+        ("writer", writer, T("Role for the applications that write")),
+        ("reader", reader, T("Role for the readers")),
+    ):
         steps.append(
-            Step(
+            _step(
                 "role",
                 f"{project}-{suffix}",
                 "PUT",
                 f"/_security/role/{project}-{suffix}",
                 {**body, "metadata": role_meta},
-                f"Role for the {who}",
+                who,
             )
         )
     if groups:
         steps.append(
-            Step(
+            _step(
                 "role_mapping",
                 f"{project}-readers",
                 "PUT",
@@ -196,7 +221,7 @@ def build_steps(
                     "rules": {"any": [{"field": {"groups": dn}} for dn in groups]},
                     "metadata": role_meta,
                 },
-                "AD groups whose members get the reader role",
+                T("AD groups whose members get the reader role"),
             )
         )
     days = overrides.key_expiration_days
@@ -206,7 +231,7 @@ def build_steps(
     ):
         if wanted:
             steps.append(
-                Step(
+                _step(
                     "api_key",
                     f"{project}-{suffix}",
                     "POST",
@@ -217,7 +242,9 @@ def build_steps(
                         "role_descriptors": {f"{project}-{suffix}": body},
                         "metadata": m,
                     },
-                    f"API key for the {suffix} application, valid {days} days",
+                    T("API key for the writer application, valid {days} days", days=days)
+                    if suffix == "writer"
+                    else T("API key for the reader application, valid {days} days", days=days),
                 )
             )
     return steps

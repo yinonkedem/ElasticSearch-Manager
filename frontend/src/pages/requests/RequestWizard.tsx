@@ -23,16 +23,27 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, type OnboardingRequest, type Recommendation, type RequestFormData, unwrap } from '../../api/client'
 import { GroupSelect } from '../admin/DirectoryPage'
 import { DatasetEditor, NEW_DATASET } from './DatasetEditor'
+import { msg, t, tOptions } from '../../i18n'
 
-const CRITICALITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v }))
-const CLASSIFICATION = ['public', 'internal', 'confidential', 'restricted'].map((v) => ({ value: v, label: v }))
-const CONTACT_ROLES = [
-  { value: 'lead', label: 'Team lead' },
-  { value: 'technical', label: 'Technical contact' },
-  { value: 'on_call', label: 'On call' },
-  { value: 'other', label: 'Other' },
+const CRITICALITY = [
+  { value: 'low', label: msg('low') },
+  { value: 'medium', label: msg('medium') },
+  { value: 'high', label: msg('high') },
+  { value: 'critical', label: msg('critical') },
 ]
-const STEPS = ['Project and people', 'Data', 'Access', 'Review and send']
+const CLASSIFICATION = [
+  { value: 'public', label: msg('public') },
+  { value: 'internal', label: msg('internal') },
+  { value: 'confidential', label: msg('confidential') },
+  { value: 'restricted', label: msg('restricted') },
+]
+const CONTACT_ROLES = [
+  { value: 'lead', label: msg('Team lead') },
+  { value: 'technical', label: msg('Technical contact') },
+  { value: 'on_call', label: msg('On call') },
+  { value: 'other', label: msg('Other') },
+]
+const STEPS = [msg('Project and people'), msg('Data'), msg('Access'), msg('Review and send')]
 const EDITABLE = new Set(['draft', 'changes_requested'])
 
 type Values = { title: string } & Record<string, unknown>
@@ -56,7 +67,7 @@ function toBody(values: Values): { title: string; form: RequestFormData } {
   const form = clean(rest) as RequestFormData & { datasets?: { fields?: { path?: string }[] }[] }
   form.datasets = (form.datasets ?? []).map((d) => ({ ...d, fields: (d.fields ?? []).filter((f) => f?.path) }))
   if (form.project?.contacts) form.project.contacts = form.project.contacts.filter((c) => c?.name)
-  return { title: title?.trim() || form.project?.name || 'New request', form }
+  return { title: title?.trim() || form.project?.name || t('New request'), form }
 }
 
 function Preview({ requestId }: { requestId: number }) {
@@ -69,9 +80,7 @@ function Preview({ requestId }: { requestId: number }) {
   if (rec.isError) return <Alert type="warning" showIcon title={rec.error.message} />
   return (
     <Flex vertical gap={8}>
-      <Typography.Text type="secondary">
-        What ES Manager would set up (the DBA team can change it). Disk to plan: about {rec.data.disk_gb} GB.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t('What ES Manager would set up (the DBA team can change it). Disk to plan: about {disk_gb} GB.', { disk_gb: rec.data.disk_gb })}</Typography.Text>
       <Table
         rowKey="dataset"
         size="small"
@@ -79,11 +88,11 @@ function Preview({ requestId }: { requestId: number }) {
         dataSource={rec.data.setups}
         scroll={{ x: 640 }}
         columns={[
-          { title: 'Dataset', dataIndex: 'dataset' },
-          { title: 'Applications use', dataIndex: 'name', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
-          { title: 'Kind', dataIndex: 'kind', render: (v: string) => (v === 'data_stream' ? 'data stream' : 'index + alias') },
-          { title: 'Mode', dataIndex: 'index_mode' },
-          { title: 'Disk (GB)', key: 'disk', align: 'right', render: (_, s) => s.sizing.disk_gb },
+          { title: t('Dataset'), dataIndex: 'dataset' },
+          { title: t('Applications use'), dataIndex: 'name', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
+          { title: t('Kind'), dataIndex: 'kind', render: (v: string) => (v === 'data_stream' ? t('data stream') : t('index + alias')) },
+          { title: t('Mode'), dataIndex: 'index_mode' },
+          { title: t('Disk (GB)'), key: 'disk', align: 'right', render: (_, s) => s.sizing.disk_gb },
         ]}
       />
     </Flex>
@@ -149,7 +158,7 @@ export function RequestWizard() {
       )
     },
     onSuccess: (sent) => {
-      void message.success(`${sent.number} sent to the DBA team`)
+      void message.success(t('{number} sent to the DBA team', { number: sent.number }))
       void queryClient.invalidateQueries({ queryKey: ['requests'] })
       void queryClient.invalidateQueries({ queryKey: ['request-counts'] })
       void navigate(`/requests/${sent.id}`)
@@ -164,22 +173,22 @@ export function RequestWizard() {
       <Alert
         type="info"
         showIcon
-        title={`${current.number} was sent and can no longer be edited.`}
-        action={<Link to={`/requests/${current.id}`}>Open it</Link>}
+        title={t('{number} was sent and can no longer be edited.', { number: current.number })}
+        action={<Link to={`/requests/${current.id}`}>{t('Open it')}</Link>}
       />
     )
   }
 
   return (
     <Flex vertical gap={16}>
-      <Breadcrumb items={[{ title: <Link to="/requests">Requests</Link> }, { title: current?.number ?? 'New request' }]} />
+      <Breadcrumb items={[{ title: <Link to="/requests">{t('Requests')}</Link> }, { title: current?.number ?? t('New request') }]} />
       <Typography.Title level={3} style={{ margin: 0 }}>
-        {current ? `Edit ${current.number}` : 'New request'}
+        {current ? t('Edit {name}', { name: current.number }) : t('New request')}
       </Typography.Title>
       {current?.status === 'changes_requested' && (
-        <Alert type="warning" showIcon title="The DBA team asked for changes: see the conversation on the request, change it and send it again." />
+        <Alert type="warning" showIcon title={t('The DBA team asked for changes: see the conversation on the request, change it and send it again.')} />
       )}
-      <Steps current={step} items={STEPS.map((title) => ({ title }))} size="small" responsive />
+      <Steps current={step} items={STEPS.map((title) => ({ title: t(title) }))} size="small" responsive />
       {save.isError && <Alert type="error" showIcon title={save.error.message} />}
 
       <Form<Values>
@@ -193,74 +202,72 @@ export function RequestWizard() {
       >
         <div style={{ display: step === 0 ? 'block' : 'none' }}>
           <Card size="small">
-            <Form.Item label="What you need, in a few words" name="title">
-              <Input placeholder="Search for the orders service" maxLength={200} />
+            <Form.Item label={t('What you need, in a few words')} name="title">
+              <Input placeholder={t('Search for the orders service')} maxLength={200} />
             </Form.Item>
             <Flex gap={12} wrap>
               <Form.Item
-                label="Project short name"
+                label={t('Project short name')}
                 name={['project', 'slug']}
                 style={{ width: 220 }}
-                rules={[{ pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: 'Lowercase letters, digits and dashes' }]}
-                extra="Used in index, role and key names"
+                rules={[{ pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: t('Lowercase letters, digits and dashes') }]}
+                extra={t('Used in index, role and key names')}
               >
-                <Input placeholder="orders" />
+                <Input placeholder={t('orders')} />
               </Form.Item>
-              <Form.Item label="Project name" name={['project', 'name']} style={{ flex: 1, minWidth: 220 }}>
-                <Input placeholder="Orders service" />
+              <Form.Item label={t('Project name')} name={['project', 'name']} style={{ flex: 1, minWidth: 220 }}>
+                <Input placeholder={t('Orders service')} />
               </Form.Item>
-              <Form.Item label="Team / unit" name={['project', 'team']} style={{ width: 200 }}>
-                <Input placeholder="Checkout" />
+              <Form.Item label={t('Team / unit')} name={['project', 'team']} style={{ width: 200 }}>
+                <Input placeholder={t('Checkout')} />
               </Form.Item>
             </Flex>
-            <Form.Item label="What the project does with Elasticsearch" name={['project', 'description']}>
+            <Form.Item label={t('What the project does with Elasticsearch')} name={['project', 'description']}>
               <Input.TextArea rows={2} />
             </Form.Item>
             <Flex gap={12} wrap>
-              <Form.Item label="How critical" name={['project', 'criticality']} style={{ width: 150 }}>
-                <Select options={CRITICALITY} />
+              <Form.Item label={t('How critical')} name={['project', 'criticality']} style={{ width: 150 }}>
+                <Select options={tOptions(CRITICALITY)} />
               </Form.Item>
-              <Form.Item label="Data classification" name={['project', 'classification']} style={{ width: 180 }}>
-                <Select options={CLASSIFICATION} />
+              <Form.Item label={t('Data classification')} name={['project', 'classification']} style={{ width: 180 }}>
+                <Select options={tOptions(CLASSIFICATION)} />
               </Form.Item>
-              <Form.Item label="Holds personal data" name={['project', 'personal_data']} valuePropName="checked">
+              <Form.Item label={t('Holds personal data')} name={['project', 'personal_data']} valuePropName="checked">
                 <Switch />
               </Form.Item>
-              <Form.Item label="Needed by" name="target_date" style={{ width: 170 }}>
+              <Form.Item label={t('Needed by')} name="target_date" style={{ width: 170 }}>
                 <Input type="date" />
               </Form.Item>
             </Flex>
             <Form.Item
-              label="The team's AD groups"
+              label={t("The team's AD groups")}
               name={['project', 'directory_groups']}
-              extra="Members of these groups join the project in ES Manager when they sign in."
+              extra={t('Members of these groups join the project in ES Manager when they sign in.')}
             >
-              <GroupSelect mode="tags" placeholder="ES-Orders" />
+              <GroupSelect mode="tags" placeholder={t('ES-Orders')} />
             </Form.Item>
             <Form.List name={['project', 'contacts']}>
               {(fields, { add, remove }) => (
-                <Form.Item label="Contacts">
+                <Form.Item label={t('Contacts')}>
                   <Flex vertical gap={8}>
                     {fields.map((field) => (
                       <Space key={field.key} align="baseline" wrap>
                         <Form.Item name={[field.name, 'role']} noStyle initialValue="technical">
-                          <Select options={CONTACT_ROLES} style={{ width: 160 }} aria-label="Contact role" />
+                          <Select options={tOptions(CONTACT_ROLES)} style={{ width: 160 }} aria-label={t('Contact role')} />
                         </Form.Item>
                         <Form.Item name={[field.name, 'name']} noStyle>
-                          <Input placeholder="Name" style={{ width: 170 }} aria-label="Contact name" />
+                          <Input placeholder={t('Name')} style={{ width: 170 }} aria-label={t('Contact name')} />
                         </Form.Item>
                         <Form.Item name={[field.name, 'email']} noStyle>
-                          <Input placeholder="Email" style={{ width: 200 }} aria-label="Contact email" />
+                          <Input placeholder={t('Email')} style={{ width: 200 }} aria-label={t('Contact email')} />
                         </Form.Item>
                         <Form.Item name={[field.name, 'phone']} noStyle>
-                          <Input placeholder="Phone" style={{ width: 130 }} aria-label="Contact phone" />
+                          <Input placeholder={t('Phone')} style={{ width: 130 }} aria-label={t('Contact phone')} />
                         </Form.Item>
-                        <MinusCircleOutlined onClick={() => remove(field.name)} aria-label="Remove contact" />
+                        <MinusCircleOutlined onClick={() => remove(field.name)} aria-label={t('Remove contact')} />
                       </Space>
                     ))}
-                    <Button icon={<PlusOutlined />} onClick={() => add({ role: 'technical' })} style={{ alignSelf: 'flex-start' }}>
-                      Add contact
-                    </Button>
+                    <Button icon={<PlusOutlined />} onClick={() => add({ role: 'technical' })} style={{ alignSelf: 'flex-start' }}>{t('Add contact')}</Button>
                   </Flex>
                 </Form.Item>
               )}
@@ -272,16 +279,11 @@ export function RequestWizard() {
           <Form.List name="datasets">
             {(fields, { add, remove }) => (
               <Flex vertical gap={12}>
-                <Typography.Text type="secondary">
-                  A dataset is one kind of document (for example order events, or customers). Each gets its own index or
-                  data stream.
-                </Typography.Text>
+                <Typography.Text type="secondary">{t('A dataset is one kind of document (for example order events, or customers). Each gets its own index or data stream.')}</Typography.Text>
                 {fields.map((field) => (
                   <DatasetEditor key={field.key} form={form} name={field.name} onRemove={() => remove(field.name)} />
                 ))}
-                <Button icon={<PlusOutlined />} onClick={() => add({ ...NEW_DATASET })} style={{ alignSelf: 'flex-start' }}>
-                  Add a dataset
-                </Button>
+                <Button icon={<PlusOutlined />} onClick={() => add({ ...NEW_DATASET })} style={{ alignSelf: 'flex-start' }}>{t('Add a dataset')}</Button>
               </Flex>
             )}
           </Form.List>
@@ -289,27 +291,27 @@ export function RequestWizard() {
 
         <div style={{ display: step === 2 ? 'block' : 'none' }}>
           <Card size="small">
-            <Form.Item label="An API key for the application that writes" name={['access', 'writer_key']} valuePropName="checked">
+            <Form.Item label={t('An API key for the application that writes')} name={['access', 'writer_key']} valuePropName="checked">
               <Switch />
             </Form.Item>
-            <Form.Item label="An API key for an application that reads" name={['access', 'reader_key']} valuePropName="checked">
+            <Form.Item label={t('An API key for an application that reads')} name={['access', 'reader_key']} valuePropName="checked">
               <Switch />
             </Form.Item>
             <Form.Item
-              label="People of the team read the data themselves (Kibana), with their AD accounts"
+              label={t('People of the team read the data themselves (Kibana), with their AD accounts')}
               name={['access', 'kibana']}
               valuePropName="checked"
             >
               <Switch />
             </Form.Item>
             <Form.Item
-              label="Other AD groups that read the data"
+              label={t('Other AD groups that read the data')}
               name={['access', 'reader_groups']}
-              extra="For example an analytics team. They get read access only."
+              extra={t('For example an analytics team. They get read access only.')}
             >
-              <GroupSelect mode="tags" placeholder="ES-Analysts" />
+              <GroupSelect mode="tags" placeholder={t('ES-Analysts')} />
             </Form.Item>
-            <Form.Item label="Anything else the DBA team should know" name="notes">
+            <Form.Item label={t('Anything else the DBA team should know')} name="notes">
               <Input.TextArea rows={3} />
             </Form.Item>
           </Card>
@@ -321,7 +323,7 @@ export function RequestWizard() {
               <Alert
                 type="warning"
                 showIcon
-                title="Still missing before you can send it"
+                title={t('Still missing before you can send it')}
                 description={
                   <ul style={{ margin: 0, paddingInlineStart: 18 }}>
                     {current.missing.map((m) => (
@@ -331,7 +333,7 @@ export function RequestWizard() {
                 }
               />
             ) : (
-              <Alert type="success" showIcon title="Complete: you can send it to the DBA team." />
+              <Alert type="success" showIcon title={t('Complete: you can send it to the DBA team.')} />
             )}
             {current && step === 3 && (
               <div style={{ marginTop: 16 }}>
@@ -345,30 +347,22 @@ export function RequestWizard() {
       {submit.isError && <Alert type="error" showIcon title={submit.error.message} />}
       <Flex gap={8} wrap>
         {step > 0 && (
-          <Button onClick={() => void goTo(step - 1)} disabled={save.isPending}>
-            Back
-          </Button>
+          <Button onClick={() => void goTo(step - 1)} disabled={save.isPending}>{t('Back')}</Button>
         )}
         {step < STEPS.length - 1 && (
-          <Button type="primary" loading={save.isPending} onClick={() => void goTo(step + 1)}>
-            Next
-          </Button>
+          <Button type="primary" loading={save.isPending} onClick={() => void goTo(step + 1)}>{t('Next')}</Button>
         )}
         <Button
           loading={save.isPending && !submit.isPending}
           onClick={() =>
             void save.mutateAsync().then((saved) => {
-              void message.success(`${saved.number} saved as a draft`)
+              void message.success(t('{number} saved as a draft', { number: saved.number }))
               if (!id) void navigate(`/requests/${saved.id}/edit?step=${step}`, { replace: true })
             })
           }
-        >
-          Save draft
-        </Button>
+        >{t('Save draft')}</Button>
         {step === STEPS.length - 1 && (
-          <Button type="primary" loading={submit.isPending} disabled={Boolean(current?.missing.length)} onClick={() => submit.mutate()}>
-            Send for review
-          </Button>
+          <Button type="primary" loading={submit.isPending} disabled={Boolean(current?.missing.length)} onClick={() => submit.mutate()}>{t('Send for review')}</Button>
         )}
       </Flex>
     </Flex>

@@ -8,19 +8,22 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from esm.i18n import N_, Text
+
 if TYPE_CHECKING:
     from esm.advisor.facts import ClusterFacts, FleetFacts
 
 INFO, WARNING, CRITICAL = "info", "warning", "critical"
 SEVERITIES = (INFO, WARNING, CRITICAL)
+SEVERITY_WORDS = (N_("info"), N_("warning"), N_("critical"))  # as people read them
 CATEGORIES = {
-    "sharding": "Shards",
-    "lifecycle": "Lifecycle and retention",
-    "mappings": "Mappings",
-    "modes": "Index modes and structure",
-    "resilience": "Resilience",
-    "security": "Security",
-    "governance": "Ownership and commitments",
+    "sharding": N_("Shards"),
+    "lifecycle": N_("Lifecycle and retention"),
+    "mappings": N_("Mappings"),
+    "modes": N_("Index modes and structure"),
+    "resilience": N_("Resilience"),
+    "security": N_("Security"),
+    "governance": N_("Ownership and commitments"),
 }
 
 
@@ -30,14 +33,15 @@ class Finding:
     cluster_id: int | None
     object_kind: str  # cluster | node | index | family | user | api_key | role_mapping | object | project
     object_key: str  # unique for the rule within the cluster and kind
-    title: str  # specific: "tiny-shards: 12 primary shards for 49 KB"
-    detail: str  # why it matters, in plain words
+    # Messages (esm.i18n), shown in each reader's language.
+    title: Text  # specific: "tiny-shards: 12 primary shards for 49 KB"
+    detail: Text  # why it matters, in plain words
     severity: str
     family_key: str | None = None
     project_id: int | None = None
     evidence: dict[str, Any] = field(default_factory=dict)
-    fix: str | None = None  # Kibana Dev Tools requests to run by hand (the portal never runs them)
-    fix_note: str | None = None
+    fix: Text | None = None  # Kibana Dev Tools requests to run by hand (the portal never runs them)
+    fix_note: Text | None = None
 
 
 Values = dict[str, Any]
@@ -47,7 +51,7 @@ Values = dict[str, Any]
 class Rule:
     key: str
     category: str
-    title: str
+    title: str  # English, marked N_(): t(rule.title) shows it in the reader's language
     description: str
     defaults: Values  # thresholds and options an admin may change
     check: Callable[..., Iterable[Finding]]

@@ -6,44 +6,45 @@ import { type AuditEvent, api, unwrap } from '../../api/client'
 import { type RangeName, RangeSelect } from '../../components/TimeSeriesChart'
 import { ago, dateTime } from '../../utils/format'
 import { KindTag, PrincipalLabel } from './AuditTags'
+import { msg, t } from '../../i18n'
 
 type Kind = 'security' | 'admin' | 'denied' | 'failed' | 'run_as'
 
 const KINDS: { value: Kind; label: string }[] = [
-  { value: 'security', label: 'Security changes (users, roles, API keys)' },
-  { value: 'admin', label: 'Admin changes (indices, templates, policies, settings)' },
-  { value: 'denied', label: 'Refused requests' },
-  { value: 'failed', label: 'Failed sign-ins' },
-  { value: 'run_as', label: 'Run as another user' },
+  { value: 'security', label: msg('Security changes (users, roles, API keys)') },
+  { value: 'admin', label: msg('Admin changes (indices, templates, policies, settings)') },
+  { value: 'denied', label: msg('Refused requests') },
+  { value: 'failed', label: msg('Failed sign-ins') },
+  { value: 'run_as', label: msg('Run as another user') },
 ]
 
 function Details({ event }: { event: AuditEvent }) {
   return (
     <Descriptions size="small" column={2} bordered>
-      <Descriptions.Item label="Action">
+      <Descriptions.Item label={t('Action')}>
         <Typography.Text code>{event.action ?? event.event_action}</Typography.Text>
       </Descriptions.Item>
-      <Descriptions.Item label="Outcome">{event.event_action}</Descriptions.Item>
+      <Descriptions.Item label={t('Outcome')}>{event.event_action}</Descriptions.Item>
       {event.indices.length > 0 && (
-        <Descriptions.Item label="Indices" span={2}>
+        <Descriptions.Item label={t('Indices')} span={2}>
           {event.indices.join(', ')}
         </Descriptions.Item>
       )}
       {(event.principal.roles as string[] | undefined)?.length ? (
-        <Descriptions.Item label="Roles" span={2}>
+        <Descriptions.Item label={t('Roles')} span={2}>
           {(event.principal.roles as string[]).join(', ')}
         </Descriptions.Item>
       ) : null}
-      {event.run_by && <Descriptions.Item label="Signed in as">{event.run_by}</Descriptions.Item>}
+      {event.run_by && <Descriptions.Item label={t('Signed in as')}>{event.run_by}</Descriptions.Item>}
       {event.url_path && (
-        <Descriptions.Item label="Request">
+        <Descriptions.Item label={t('Request')}>
           {event.method} {event.url_path}
         </Descriptions.Item>
       )}
-      {event.opaque_id && <Descriptions.Item label="X-Opaque-Id">{event.opaque_id}</Descriptions.Item>}
-      {event.request_id && <Descriptions.Item label="Request id">{event.request_id}</Descriptions.Item>}
+      {event.opaque_id && <Descriptions.Item label={t('X-Opaque-Id')}>{event.opaque_id}</Descriptions.Item>}
+      {event.request_id && <Descriptions.Item label={t('Request id')}>{event.request_id}</Descriptions.Item>}
       {event.change && (
-        <Descriptions.Item label="Change" span={2}>
+        <Descriptions.Item label={t('Change')} span={2}>
           <pre style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap' }}>
             {JSON.stringify((event.change as { details?: unknown }).details ?? event.change, null, 2)}
           </pre>
@@ -81,30 +82,30 @@ export function AuditEventsTab({ onPrincipal }: { onPrincipal: (key: string) => 
         <RangeSelect value={range} onChange={setRange} />
         <Select
           allowClear
-          placeholder="What"
+          placeholder={t('What')}
           style={{ width: 330 }}
-          aria-label="What"
-          options={KINDS}
+          aria-label={t('What')}
+          options={KINDS.map((k) => ({ ...k, label: t(k.label) }))}
           onChange={(value?: Kind) => setKind(value)}
         />
         <Select
           allowClear
-          placeholder="Cluster"
+          placeholder={t('Cluster')}
           style={{ width: 180 }}
-          aria-label="Cluster"
+          aria-label={t('Cluster')}
           options={fleet.data?.flatMap((env) => env.clusters.map((c) => ({ value: c.id, label: c.name })))}
           onChange={(value?: number) => setClusterId(value)}
         />
         <Input.Search
           allowClear
-          placeholder="Search, e.g. an index or a user"
+          placeholder={t('Search, e.g. an index or a user')}
           style={{ width: 280 }}
           onSearch={(value) => setText(value || undefined)}
         />
       </Flex>
       {events.isError && <Alert type="error" showIcon title={events.error.message} />}
       {first && !first.configured && (
-        <Alert type="info" showIcon title="Set up the telemetry store (Admin → Telemetry store): audit events are kept there." />
+        <Alert type="info" showIcon title={t('Set up the telemetry store (Admin → Telemetry store): audit events are kept there.')} />
       )}
       {first?.error && <Alert type="error" showIcon title={first.error} />}
       <Table<AuditEvent>
@@ -114,32 +115,30 @@ export function AuditEventsTab({ onPrincipal }: { onPrincipal: (key: string) => 
         dataSource={rows}
         pagination={false}
         scroll={{ x: 900 }}
-        locale={{ emptyText: 'Nothing in this time.' }}
+        locale={{ emptyText: t('Nothing in this time.') }}
         expandable={{ expandedRowRender: (event) => <Details event={event} /> }}
         columns={[
           {
-            title: 'When',
+            title: t('When'),
             dataIndex: 'ts',
             width: 110,
             render: (ts: string) => <Tooltip title={dateTime(ts)}>{ago(ts)}</Tooltip>,
           },
-          { title: 'What', dataIndex: 'kind', width: 160, render: (k: string) => <KindTag kind={k} /> },
+          { title: t('What'), dataIndex: 'kind', width: 160, render: (k: string) => <KindTag kind={k} /> },
           {
-            title: 'Event',
+            title: t('Event'),
             key: 'summary',
             render: (_, event) => (
               <Flex vertical gap={2}>
                 <Typography.Text>{event.summary}</Typography.Text>
                 {event.automatic && (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    done by Elasticsearch itself, with this account's permissions
-                  </Typography.Text>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t("done by Elasticsearch itself, with this account's permissions")}</Typography.Text>
                 )}
               </Flex>
             ),
           },
           {
-            title: 'Who',
+            title: t('Who'),
             key: 'who',
             width: 200,
             render: (_, event) => (
@@ -152,7 +151,7 @@ export function AuditEventsTab({ onPrincipal }: { onPrincipal: (key: string) => 
             ),
           },
           {
-            title: 'Cluster',
+            title: t('Cluster'),
             key: 'cluster',
             width: 160,
             render: (_, event) => (
@@ -163,7 +162,7 @@ export function AuditEventsTab({ onPrincipal }: { onPrincipal: (key: string) => 
             ),
           },
           {
-            title: 'From',
+            title: t('From'),
             key: 'from',
             width: 130,
             render: (_, event) => (event.origin.ip as string | undefined) ?? '–',
@@ -171,9 +170,7 @@ export function AuditEventsTab({ onPrincipal }: { onPrincipal: (key: string) => 
         ]}
       />
       {events.hasNextPage && (
-        <Button onClick={() => void events.fetchNextPage()} loading={events.isFetchingNextPage}>
-          Load older events
-        </Button>
+        <Button onClick={() => void events.fetchNextPage()} loading={events.isFetchingNextPage}>{t('Load older events')}</Button>
       )}
     </Flex>
   )

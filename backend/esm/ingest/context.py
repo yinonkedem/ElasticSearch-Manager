@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.db.models import ChangeEvent, Cluster, ClusterState
+from esm.i18n import T, Text, to_json
 
 SEVERITIES = ("info", "warning", "critical")
 
@@ -41,7 +42,7 @@ class IngestContext:
         kind: str,
         object_kind: str,
         object_name: str,
-        summary: str,
+        summary: Text,
         *,
         severity: str = "info",
         details: dict[str, Any] | None = None,
@@ -57,7 +58,9 @@ class IngestContext:
                 object_name=object_name[:400],
                 family_key=family_key,
                 severity=severity,
-                summary=summary,
+                # English in the row; the message renders in each reader's language.
+                summary=summary if isinstance(summary, str) else summary.render("en"),
+                summary_msg=None if isinstance(summary, str) else to_json(summary),
                 details=details or {},
                 since=self.since,
             )
@@ -75,7 +78,12 @@ class IngestContext:
     def mark_reachable(self) -> None:
         cluster = self.cluster
         if cluster.status in ("unreachable", "auth_failed", "error") and self.baseline_done("health"):
-            self.event("cluster.recovered", "cluster", cluster.slug, f"{cluster.name} is reachable again")
+            self.event(
+                "cluster.recovered",
+                "cluster",
+                cluster.slug,
+                T("{cluster} is reachable again", cluster=cluster.name),
+            )
         cluster.status = "ok"
         cluster.status_message = None
         cluster.last_seen_at = self.now

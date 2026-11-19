@@ -3,12 +3,12 @@
 #   1. installs the previous release (built from its git commit) and adds data through the API
 #   2. upgrades to this checkout with Helm: the migrations run, the data is kept, the new pages answer
 #   3. backs up, copies the backup off the cluster, loses data, and restores it the way INSTALL.md says
-#   deploy/upgrade-test.sh [previous-commit]     default: a128312 (v0.2.0)      (make upgrade-test)
+#   deploy/upgrade-test.sh [previous-commit]     default: 9e9a86f (v1.0.0)      (make upgrade-test)
 #   KEEP=1 deploy/upgrade-test.sh                leave the release running afterwards
 # Uses the kind context explicitly: the current kubectl context is never changed.
 set -euo pipefail
 
-OLD_REF=${1:-a128312}
+OLD_REF=${1:-9e9a86f}
 CLUSTER=esm-test
 NS=esm-upgrade
 CTX="kind-$CLUSTER"
@@ -83,7 +83,13 @@ has /api/admin/users username drill-viewer || { echo "FAIL: the user was lost in
 for page in /api/advisor/summary /api/audit/status /api/reports/requests /api/requests; do
   api GET "$page" >/dev/null || { echo "FAIL: $page"; exit 1; }
 done
-echo "    data kept; the new pages answer; readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
+# 1.1: each person's language and theme are kept (migration 0011), and the server answers in Hebrew.
+api PUT /api/auth/me/preferences '{"language":"he","theme":"dark"}' \
+  | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["language"] == "he" else 1)' \
+  || { echo "FAIL: preferences are not kept"; exit 1; }
+curl -fsS -b "$JAR" -H 'Accept-Language: he' "http://127.0.0.1:$PORT/api/advisor/rules" | grep -q 'יותר מדי shards' \
+  || { echo "FAIL: the server does not answer in Hebrew"; exit 1; }
+echo "    data kept; the new pages answer, also in Hebrew; readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 
 echo "==> [3/3] Restore drill: back up, copy the backup off the cluster, lose data, restore"
 kubectl_ exec esm-postgresql-0 -c backup -- sh /scripts/backup.sh now

@@ -10,6 +10,7 @@ import { CATEGORY, type FindingFilters, FindingsTable } from '../../components/F
 import { ago } from '../../utils/format'
 import { useProjects } from '../projects/ProjectsPage'
 import { RulesTab } from './RulesTab'
+import { t } from '../../i18n'
 
 function Tiles() {
   const summary = useQuery({
@@ -21,19 +22,19 @@ function Tiles() {
   return (
     <Flex gap={12} wrap>
       <Card size="small" style={{ minWidth: 150 }}>
-        <Statistic title="Critical" value={s?.open.critical ?? 0} />
+        <Statistic title={t('Critical')} value={s?.open.critical ?? 0} />
       </Card>
       <Card size="small" style={{ minWidth: 150 }}>
-        <Statistic title="Warnings" value={s?.open.warning ?? 0} />
+        <Statistic title={t('Warnings')} value={s?.open.warning ?? 0} />
       </Card>
       <Card size="small" style={{ minWidth: 150 }}>
-        <Statistic title="Suggestions" value={s?.open.info ?? 0} />
+        <Statistic title={t('Suggestions')} value={s?.open.info ?? 0} />
       </Card>
       <Card size="small" style={{ minWidth: 150 }}>
-        <Statistic title="Suppressed" value={s?.suppressed ?? 0} />
+        <Statistic title={t('Suppressed')} value={s?.suppressed ?? 0} />
       </Card>
       <Card size="small" style={{ minWidth: 150 }}>
-        <Statistic title="Resolved this week" value={s?.resolved_week ?? 0} />
+        <Statistic title={t('Resolved this week')} value={s?.resolved_week ?? 0} />
       </Card>
     </Flex>
   )
@@ -54,7 +55,7 @@ function FindingsTab({ expandId }: { expandId?: number }) {
   const run = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/advisor/run')),
     onSuccess: (result) => {
-      void message.success(`Checked: ${result.opened} new, ${result.resolved} resolved`)
+      void message.success(t('Checked: {opened} new, {resolved} resolved', { opened: Number(result.opened), resolved: Number(result.resolved) }))
       void queryClient.invalidateQueries({ queryKey: ['findings'] })
       void queryClient.invalidateQueries({ queryKey: ['advisor-summary'] })
     },
@@ -69,68 +70,65 @@ function FindingsTab({ expandId }: { expandId?: number }) {
         <Select
           value={filters.status}
           style={{ width: 170 }}
-          aria-label="Status"
+          aria-label={t('Status')}
           options={[
-            { value: 'active', label: 'Open and acknowledged' },
-            { value: 'open', label: 'Open' },
-            { value: 'acknowledged', label: 'Acknowledged' },
-            { value: 'suppressed', label: 'Suppressed' },
-            { value: 'resolved', label: 'Resolved' },
-            { value: 'all', label: 'All' },
+            { value: 'active', label: t('Open and acknowledged') },
+            { value: 'open', label: t('Open') },
+            { value: 'acknowledged', label: t('Acknowledged') },
+            { value: 'suppressed', label: t('Suppressed') },
+            { value: 'resolved', label: t('Resolved') },
+            { value: 'all', label: t('All') },
           ]}
           onChange={(value: FindingFilters['status']) => set({ status: value })}
         />
         <Select
           allowClear
-          placeholder="Severity"
+          placeholder={t('Severity')}
           style={{ width: 140 }}
-          aria-label="Severity"
+          aria-label={t('Severity')}
           options={['critical', 'warning', 'info'].map((s) => ({ value: s, label: s }))}
           onChange={(value?: FindingFilters['severity']) => set({ severity: value })}
         />
         <Select
           allowClear
-          placeholder="Kind"
+          placeholder={t('Kind')}
           style={{ width: 160 }}
-          aria-label="Kind"
-          options={Object.entries(CATEGORY).map(([value, label]) => ({ value, label }))}
+          aria-label={t('Kind')}
+          options={Object.entries(CATEGORY).map(([value, label]) => ({ value, label: t(label) }))}
           onChange={(value?: string) => set({ category: value })}
         />
         <Select
           allowClear
-          placeholder="Cluster"
+          placeholder={t('Cluster')}
           style={{ width: 170 }}
-          aria-label="Cluster"
+          aria-label={t('Cluster')}
           options={fleet.data?.flatMap((env) => env.clusters.map((c) => ({ value: c.id, label: c.name })))}
           onChange={(value?: number) => set({ cluster_id: value })}
         />
         <Select
           allowClear
-          placeholder="Project"
+          placeholder={t('Project')}
           style={{ width: 160 }}
-          aria-label="Project"
+          aria-label={t('Project')}
           options={projects.data?.map((p) => ({ value: p.id, label: p.slug }))}
           onChange={(value?: number) => set({ project_id: value })}
         />
         <Input.Search
           allowClear
-          placeholder="Search, e.g. an index name"
+          placeholder={t('Search, e.g. an index name')}
           style={{ width: 240 }}
           onSearch={(value) => set({ q: value || undefined })}
         />
-        <Flex gap={8} align="center" style={{ marginLeft: 'auto' }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Last check {ago(last?.at)}
+        <Flex gap={8} align="center" style={{ marginInlineStart: 'auto' }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('Last check {at}', { at: ago(last?.at) })}
           </Typography.Text>
           {hasRole('admin') && (
-            <Button icon={<ReloadOutlined />} loading={run.isPending} onClick={() => run.mutate()}>
-              Check now
-            </Button>
+            <Button icon={<ReloadOutlined />} loading={run.isPending} onClick={() => run.mutate()}>{t('Check now')}</Button>
           )}
         </Flex>
       </Flex>
       {last?.errors && last.errors.length > 0 && (
-        <Alert type="warning" showIcon title="Some checks failed in the last run" description={last.errors.join('; ')} />
+        <Alert type="warning" showIcon title={t('Some checks failed in the last run')} description={last.errors.join('; ')} />
       )}
       <FindingsTable filters={filters} expandId={expandId} />
     </Flex>
@@ -143,18 +141,14 @@ export function AdvisorPage() {
   const finding = Number(params.get('finding')) || undefined
   return (
     <>
-      <Typography.Title level={2}>Advisor</Typography.Title>
-      <Typography.Paragraph type="secondary" style={{ maxWidth: 900 }}>
-        Every 15 minutes ES Manager checks each cluster against best practices, from what it already collects: shards,
-        lifecycle, mappings, index modes, resilience, security and ownership. Each finding says why it matters and how
-        to fix it, as requests to run in Kibana Dev Tools: ES Manager never runs them.
-      </Typography.Paragraph>
+      <Typography.Title level={2}>{t('Advisor')}</Typography.Title>
+      <Typography.Paragraph type="secondary" style={{ maxWidth: 900 }}>{t('Every 15 minutes ES Manager checks each cluster against best practices, from what it already collects: shards, lifecycle, mappings, index modes, resilience, security and ownership. Each finding says why it matters and how to fix it, as requests to run in Kibana Dev Tools: ES Manager never runs them.')}</Typography.Paragraph>
       <Tabs
         activeKey={tab}
         onChange={(key) => setParams({ tab: key }, { replace: true })}
         items={[
-          { key: 'findings', label: 'Findings', children: <FindingsTab expandId={finding} /> },
-          { key: 'rules', label: 'Rules', children: <RulesTab /> },
+          { key: 'findings', label: t('Findings'), children: <FindingsTab expandId={finding} /> },
+          { key: 'rules', label: t('Rules'), children: <RulesTab /> },
         ]}
       />
     </>

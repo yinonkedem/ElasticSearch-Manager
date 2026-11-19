@@ -7,21 +7,22 @@ from sqlalchemy import select
 from esm.catalog import mappings, templates
 from esm.catalog.mappings import mapping_hash
 from esm.db.models import EsObject
+from esm.i18n import N_, T, Text
 from esm.ingest.context import IngestContext
 
 LABELS = {
-    "index_template": "Index template",
-    "component_template": "Component template",
-    "legacy_template": "Legacy template",
-    "ilm_policy": "ILM policy",
-    "ingest_pipeline": "Ingest pipeline",
-    "cluster_settings": "Cluster settings",
-    "slm_policy": "Snapshot policy",
-    "snapshot_repository": "Snapshot repository",
-    "user": "User",
-    "role": "Role",
-    "role_mapping": "Role mapping",
-    "api_key": "API key",
+    "index_template": N_("Index template"),
+    "component_template": N_("Component template"),
+    "legacy_template": N_("Legacy template"),
+    "ilm_policy": N_("ILM policy"),
+    "ingest_pipeline": N_("Ingest pipeline"),
+    "cluster_settings": N_("Cluster settings"),
+    "slm_policy": N_("Snapshot policy"),
+    "snapshot_repository": N_("Snapshot repository"),
+    "user": N_("User"),
+    "role": N_("Role"),
+    "role_mapping": N_("Role mapping"),
+    "api_key": N_("API key"),
 }
 SECURITY = frozenset({"user", "role", "role_mapping", "api_key"})
 # Elasticsearch 9 stamps templates each time they are written: not part of what a template defines.
@@ -158,7 +159,11 @@ async def apply_objects(ctx: IngestContext, item: dict[str, Any]) -> None:
                         builtin_changes += 1
                     else:
                         ctx.event(
-                            f"{kind}.created", kind, display, f"{label} {display} created", severity=severity
+                            f"{kind}.created",
+                            kind,
+                            display,
+                            T("{object} {name} created", object=T(label), name=display),
+                            severity=severity,
                         )
             elif known and row.hash != digest and mapping_hash(definition(kind, row.body)) != digest:
                 if builtin:
@@ -170,20 +175,24 @@ async def apply_objects(ctx: IngestContext, item: dict[str, Any]) -> None:
                         "cluster_settings.changed",
                         kind,
                         "cluster",
-                        f"Cluster settings changed: {keys}",
+                        T("Cluster settings changed: {settings}", settings=keys),
                         severity="warning",
                         details={"changes": changes},
                     )
                 else:
                     previous = definition(kind, row.body)
                     keys = ", ".join(_changed_keys(previous, body)[:6])
-                    summary = f"{label} {display} updated ({keys})"
+                    summary: Text = T(
+                        "{object} {name} updated ({keys})", object=T(label), name=display, keys=keys
+                    )
                     details: dict[str, Any] = {"changed": _changed_keys(previous, body)}
                     before, after = _template_mappings(kind, row.body), _template_mappings(kind, body)
                     if before is not None and after is not None:
                         change = mappings.diff(before, after)
                         if not change.empty:  # which fields new indices will get differently
-                            summary += f": mapping {change.summary()}"
+                            summary = T(
+                                "{change}: mapping {mapping}", change=summary, mapping=change.summary_msg()
+                            )
                             details["mapping"] = change.as_dict()
                     ctx.event(f"{kind}.updated", kind, display, summary, severity=severity, details=details)
             if kind == "snapshot_repository" and known:
@@ -204,14 +213,22 @@ async def apply_objects(ctx: IngestContext, item: dict[str, Any]) -> None:
                     else:
                         display = _display(kind, name, row.body)
                         ctx.event(
-                            f"{kind}.deleted", kind, display, f"{label} {display} deleted", severity="warning"
+                            f"{kind}.deleted",
+                            kind,
+                            display,
+                            T("{object} {name} deleted", object=T(label), name=display),
+                            severity="warning",
                         )
         if builtin_changes:
             ctx.event(
                 f"{kind}.builtin_changed",
                 kind,
                 f"{builtin_changes} built-in",
-                f"{builtin_changes} built-in {label.lower()}(s) changed, usually after an upgrade",
+                T(
+                    "{count} built-in {objects}(s) changed, usually after an upgrade",
+                    count=builtin_changes,
+                    objects=label.lower(),
+                ),
             )
         ctx.mark_baseline(f"objects:{kind}")
 
@@ -232,7 +249,12 @@ def _snapshot_events(ctx: IngestContext, repository: str, old: dict[str, Any], n
             "snapshot.failed",
             "snapshot",
             latest.get("snapshot") or "?",
-            f"Snapshot {latest.get('snapshot')} in {repository} ended {latest.get('state')}",
+            T(
+                "Snapshot {snapshot} in {repository} ended {state}",
+                snapshot=latest.get("snapshot"),
+                repository=repository,
+                state=latest.get("state"),
+            ),
             severity="warning",
             details=latest,
         )

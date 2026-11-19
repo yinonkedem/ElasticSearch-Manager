@@ -8,39 +8,43 @@ import { type AdvisorFinding, api, unwrap } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { ago, dateTime } from '../utils/format'
 import { SeverityTag } from './StatusTags'
+import { msg, t } from '../i18n'
 
 export const CATEGORY: Record<string, string> = {
-  sharding: 'Shards',
-  lifecycle: 'Lifecycle',
-  mappings: 'Mappings',
-  modes: 'Index modes',
-  resilience: 'Resilience',
-  security: 'Security',
-  governance: 'Ownership',
+  sharding: msg('Shards'),
+  lifecycle: msg('Lifecycle'),
+  mappings: msg('Mappings'),
+  modes: msg('Index modes'),
+  resilience: msg('Resilience'),
+  security: msg('Security'),
+  governance: msg('Ownership'),
 }
 
 const STATUS: Record<string, { label: string; color?: string }> = {
-  open: { label: 'open', color: 'processing' },
-  acknowledged: { label: 'acknowledged', color: 'gold' },
-  suppressed: { label: 'suppressed' },
-  resolved: { label: 'resolved', color: 'success' },
+  open: { label: msg('open'), color: 'processing' },
+  acknowledged: { label: msg('acknowledged'), color: 'gold' },
+  suppressed: { label: msg('suppressed') },
+  resolved: { label: msg('resolved'), color: 'success' },
 }
 
 export function FindingStatus({ finding }: { finding: AdvisorFinding }) {
   const s = STATUS[finding.status] ?? { label: finding.status }
-  const why = finding.status_by ? `${s.label} by ${finding.status_by} ${ago(finding.status_at)}${finding.status_note ? `: ${finding.status_note}` : ''}` : undefined
+  const why = finding.status_by
+    ? t('{status} by {user} {when}', { status: t(s.label), user: finding.status_by, when: ago(finding.status_at) }) +
+      (finding.status_note ? `: ${finding.status_note}` : '')
+    : undefined
   return (
     <Tooltip title={why}>
-      <Tag color={s.color}>{s.label}</Tag>
+      <Tag color={s.color}>{t(s.label)}</Tag>
     </Tooltip>
   )
 }
 
 const SUPPRESS_FOR = [
-  { value: 7, label: 'For a week' },
-  { value: 30, label: 'For a month' },
-  { value: 90, label: 'For three months' },
-  { value: 0, label: 'Until someone reopens it' },
+  { value: 7, label: msg('For a week') },
+  { value: 30, label: msg('For a month') },
+  { value: 90, label: msg('For three months') },
+  { value: 0, label: msg('Until someone reopens it') },
 ]
 
 function Actions({ finding, onChanged }: { finding: AdvisorFinding; onChanged: () => void }) {
@@ -51,7 +55,7 @@ function Actions({ finding, onChanged }: { finding: AdvisorFinding; onChanged: (
     mutationFn: async (body: { action: 'acknowledge' | 'suppress' | 'reopen'; note?: string | null; until?: string | null }) =>
       unwrap(await api.POST('/api/advisor/findings/{finding_id}/status', { params: { path: { finding_id: finding.id } }, body })),
     onSuccess: () => {
-      void message.success('Saved')
+      void message.success(t('Saved'))
       setSuppressing(false)
       onChanged()
     },
@@ -61,32 +65,23 @@ function Actions({ finding, onChanged }: { finding: AdvisorFinding; onChanged: (
   return (
     <Flex gap={8} wrap>
       {finding.status !== 'acknowledged' && (
-        <Button size="small" icon={<CheckOutlined />} onClick={() => change.mutate({ action: 'acknowledge' })}>
-          Acknowledge
-        </Button>
+        <Button size="small" icon={<CheckOutlined />} onClick={() => change.mutate({ action: 'acknowledge' })}>{t('Acknowledge')}</Button>
       )}
       {finding.status !== 'suppressed' && (
-        <Button size="small" icon={<EyeInvisibleOutlined />} onClick={() => setSuppressing(true)}>
-          Suppress…
-        </Button>
+        <Button size="small" icon={<EyeInvisibleOutlined />} onClick={() => setSuppressing(true)}>{t('Suppress…')}</Button>
       )}
       {finding.status !== 'open' && (
-        <Button size="small" icon={<UndoOutlined />} onClick={() => change.mutate({ action: 'reopen' })}>
-          Reopen
-        </Button>
+        <Button size="small" icon={<UndoOutlined />} onClick={() => change.mutate({ action: 'reopen' })}>{t('Reopen')}</Button>
       )}
       <Modal
         open={suppressing}
-        title="Suppress this finding"
-        okText="Suppress"
+        title={t('Suppress this finding')}
+        okText={t('Suppress')}
         confirmLoading={change.isPending}
         onCancel={() => setSuppressing(false)}
         onOk={() => form.submit()}
       >
-        <Typography.Paragraph type="secondary">
-          It stays out of the list and of notifications. When the problem goes away it resolves; when the time is up it
-          opens again.
-        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary">{t('It stays out of the list and of notifications. When the problem goes away it resolves; when the time is up it opens again.')}</Typography.Paragraph>
         <Form
           form={form}
           layout="vertical"
@@ -99,10 +94,10 @@ function Actions({ finding, onChanged }: { finding: AdvisorFinding; onChanged: (
             })
           }
         >
-          <Form.Item label="How long" name="days">
-            <Select options={SUPPRESS_FOR} />
+          <Form.Item label={t('How long')} name="days">
+            <Select options={SUPPRESS_FOR.map((o) => ({ ...o, label: t(o.label) }))} />
           </Form.Item>
-          <Form.Item label="Why (shown to the team)" name="note">
+          <Form.Item label={t('Why (shown to the team)')} name="note">
             <Input.TextArea rows={2} maxLength={1000} />
           </Form.Item>
         </Form>
@@ -121,19 +116,17 @@ export function FindingDetail({ finding, onChanged }: { finding: AdvisorFinding;
       {finding.fix && (
         <div>
           <Flex justify="space-between" align="center">
-            <Typography.Text type="secondary">How to fix it (Kibana Dev Tools; ES Manager never runs it)</Typography.Text>
+            <Typography.Text type="secondary">{t('How to fix it (Kibana Dev Tools; ES Manager never runs it)')}</Typography.Text>
             <Button
               size="small"
               icon={<CopyOutlined />}
               onClick={() =>
                 navigator.clipboard?.writeText(finding.fix ?? '').then(
-                  () => void message.success('Copied'),
-                  () => void message.info('Select the text and copy it'),
+                  () => void message.success(t('Copied')),
+                  () => void message.info(t('Select the text and copy it')),
                 )
               }
-            >
-              Copy
-            </Button>
+            >{t('Copy')}</Button>
           </Flex>
           <pre style={{ margin: '4px 0 0', padding: 8, fontSize: 12, background: 'rgba(0,0,0,0.04)', borderRadius: 4, whiteSpace: 'pre-wrap' }}>
             {finding.fix}
@@ -142,17 +135,16 @@ export function FindingDetail({ finding, onChanged }: { finding: AdvisorFinding;
       )}
       {finding.fix_note && <Typography.Text type="secondary">{finding.fix_note}</Typography.Text>}
       <Flex gap={16} wrap>
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          First seen {dateTime(finding.first_seen_at)} · last seen {ago(finding.last_seen_at)}
-          {finding.reopened ? ` · came back ${finding.reopened} time(s)` : ''}
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('First seen {first_seen_at} · last seen {last_seen_at}', { first_seen_at: dateTime(finding.first_seen_at), last_seen_at: ago(finding.last_seen_at) })}
+          {finding.reopened ? ` · ${t('came back {count} time(s)', { count: finding.reopened })}` : ''}
         </Typography.Text>
-        {finding.family_id && <Link to={`/catalog/families/${finding.family_id}`}>Index pattern</Link>}
-        {finding.cluster_id && hasRole('viewer') && <Link to={`/clusters/${finding.cluster_id}`}>Cluster</Link>}
+        {finding.family_id && <Link to={`/catalog/families/${finding.family_id}`}>{t('Index pattern')}</Link>}
+        {finding.cluster_id && hasRole('viewer') && <Link to={`/clusters/${finding.cluster_id}`}>{t('Cluster')}</Link>}
       </Flex>
       {finding.status_by && (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          {STATUS[finding.status]?.label ?? finding.status} by {finding.status_by} {ago(finding.status_at)}
-          {finding.suppressed_until ? ` until ${dateTime(finding.suppressed_until)}` : ''}
+          {t('{status} by {user} {when}', { status: t(STATUS[finding.status]?.label ?? finding.status), user: finding.status_by, when: ago(finding.status_at) })}
+          {finding.suppressed_until ? ` ${t('until {date}', { date: dateTime(finding.suppressed_until) })}` : ''}
           {finding.status_note ? `: ${finding.status_note}` : ''}
         </Typography.Text>
       )}
@@ -200,21 +192,21 @@ export function FindingsTable({
         dataSource={findings.data ?? []}
         pagination={{ pageSize: 25, size: 'small', hideOnSinglePage: true }}
         scroll={{ x: 900 }}
-        locale={{ emptyText: 'Nothing here: every check passes.' }}
+        locale={{ emptyText: t('Nothing here: every check passes.') }}
         expandable={{
           defaultExpandedRowKeys: expandId ? [expandId] : [],
           expandedRowRender: (finding) => <FindingDetail finding={finding} onChanged={changed} />,
         }}
         columns={[
-          { title: 'Severity', dataIndex: 'severity', width: 120, render: (s: string) => <SeverityTag severity={s} /> },
+          { title: t('Severity'), dataIndex: 'severity', width: 120, render: (s: string) => <SeverityTag severity={s} /> },
           {
-            title: 'Finding',
+            title: t('Finding'),
             key: 'title',
             render: (_, f) => (
               <Flex vertical gap={2}>
                 <Typography.Text>{f.title}</Typography.Text>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {CATEGORY[f.category] ?? f.category} · {f.rule_title}
+                  {t(CATEGORY[f.category] ?? f.category)} · {f.rule_title}
                 </Typography.Text>
               </Flex>
             ),
@@ -222,7 +214,7 @@ export function FindingsTable({
           ...(showCluster
             ? [
                 {
-                  title: 'Cluster',
+                  title: t('Cluster'),
                   key: 'cluster',
                   width: 170,
                   render: (_: unknown, f: AdvisorFinding) =>
@@ -232,24 +224,24 @@ export function FindingsTable({
                         {f.cluster}
                       </Flex>
                     ) : (
-                      <Typography.Text type="secondary">all clusters</Typography.Text>
+                      <Typography.Text type="secondary">{t('all clusters')}</Typography.Text>
                     ),
                 },
               ]
             : []),
           {
-            title: 'Project',
+            title: t('Project'),
             dataIndex: 'project',
             width: 130,
             render: (p: string | null) => (p ? <Tag color="blue">{p}</Tag> : <Typography.Text type="secondary">–</Typography.Text>),
           },
           {
-            title: 'Since',
+            title: t('Since'),
             dataIndex: 'first_seen_at',
             width: 110,
             render: (v: string) => <Tooltip title={dateTime(v)}>{ago(v)}</Tooltip>,
           },
-          { title: 'Status', key: 'status', width: 130, render: (_, f) => <FindingStatus finding={f} /> },
+          { title: t('Status'), key: 'status', width: 130, render: (_, f) => <FindingStatus finding={f} /> },
         ]}
       />
     </Flex>

@@ -3,6 +3,7 @@ import { Flex, Tooltip, Typography } from 'antd'
 
 import { SERIES, STATUS } from '../theme/viz'
 import { pct } from '../utils/format'
+import { t } from '../i18n'
 
 interface Props {
   label: string
@@ -27,7 +28,7 @@ export function Meter({ label, value, warn, critical, hint }: Props) {
           </Typography.Text>
           <Typography.Text style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
             {(level === 'warning' || level === 'critical') && (
-              <WarningFilled style={{ color: fill, marginRight: 4 }} aria-label={level} />
+              <WarningFilled style={{ color: fill, marginInlineEnd: 4 }} aria-label={level} />
             )}
             {pct(value)}
           </Typography.Text>
@@ -52,11 +53,11 @@ export function Meter({ label, value, warn, critical, hint }: Props) {
 export function DiskMeter({ value }: { value: number | null | undefined }) {
   return (
     <Meter
-      label="Disk (fullest node)"
+      label={t('Disk (fullest node)')}
       value={value}
       warn={85}
       critical={90}
-      hint="Above 85% Elasticsearch stops placing new shards on the node; above 90% it moves shards away."
+      hint={t('Above 85% Elasticsearch stops placing new shards on the node; above 90% it moves shards away.')}
     />
   )
 }
@@ -64,11 +65,11 @@ export function DiskMeter({ value }: { value: number | null | undefined }) {
 export function HeapMeter({ value }: { value: number | null | undefined }) {
   return (
     <Meter
-      label="Heap (highest node)"
+      label={t('Heap (highest node)')}
       value={value}
       warn={75}
       critical={85}
-      hint="Sustained heap use above 75% leads to long garbage collection pauses."
+      hint={t('Sustained heap use above 75% leads to long garbage collection pauses.')}
     />
   )
 }

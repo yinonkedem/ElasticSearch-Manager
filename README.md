@@ -7,6 +7,7 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Activity:** every change and every user action, from cluster state and security audit logs.
 - **Onboarding:** a request form for new teams that turns their answers into a best-practice setup.
 - **Advisor and reports:** best-practice checks with fixes, capacity forecasts, usage by project.
+- **Hebrew and English, light and dark:** each person chooses; everything works offline.
 
 Guides: [using it](docs/USER-GUIDE.md), [running it](docs/OPERATIONS.md), [installing it](deploy/airgap/INSTALL.md),
 [preparing the clusters](deploy/es-setup/README.md), [what changed](docs/CHANGELOG.md).
@@ -29,6 +30,7 @@ Every page shows which environment the portal manages, by name and color.
 | M6 | Who did what: the clusters' security audit logs (Filebeat module or raw lines) read every minute; requests per user and API key, security and admin changes, refused requests and failed sign-ins; who made each change in the timeline; users and keys linked to projects | done |
 | M7 | Advisor: about 35 best-practice checks every 15 minutes (shards, lifecycle, mappings, index modes, resilience, security, ownership) with fixes to run in Kibana Dev Tools, findings that open, resolve and reopen, acknowledge and suppress, rules tuned per environment, webhook and email notifications; reports: disk capacity forecast, growth, usage by project, request turnaround, all as CSV | done |
 | M8 | Hardening and v1.0: 2 clusters of 10,000 indices stay responsive, v0.2 upgrades to v1.0 with its data, a backup copied off the cluster restores, image hardening, optional outbound network policy, operations guide, user guide, SBOM and scan | done: **v1.0.0** |
+| M9 | Hebrew (right to left) and English, light and dark theme: every page and every sentence the server writes, chosen per person and kept in the account | done: **v1.1.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -151,12 +153,23 @@ make e2e                  # browser tests against the running portal: no request
                           # is added through the UI, collected by the worker, then removed
 ```
 
+## Languages
+
+Texts are written in English in the code; the English text is the key of its Hebrew translation:
+
+- the UI: `t('...')` in `frontend/src`, Hebrew in `frontend/src/i18n/he.json`
+- the server (findings, the timeline, errors...): `t("...")` / `T("...")` in `backend/esm`, Hebrew in
+  `backend/esm/i18n/he.json`
+
+`make test` fails when a text has no Hebrew, when a translation lost a `{placeholder}`, when a translation is no
+longer used, or when the UI shows English without `t()`. Elasticsearch terms stay in English in Hebrew texts.
+
 ## Delivery into the air-gap
 
 ```bash
 make image                # image for this machine, esm:dev
 make k8s-test             # install the chart into kind with Pod Security "restricted" enforced
-make upgrade-test         # v0.2.0 -> this version in kind, then a backup / off-cluster copy / restore drill
+make upgrade-test         # v1.0.0 -> this version in kind, then a backup / off-cluster copy / restore drill
 make scale-check          # 2 synthetic clusters of 10,000 indices: collection, advisor and API pages on budget
 make bundle               # dist/esm-bundle-<version>.tar: linux/amd64 images, chart, helm, docs, SBOM, scan
 make airgap-smoke         # run the bundled amd64 image on a network with no internet access

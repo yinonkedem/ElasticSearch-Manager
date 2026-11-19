@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+
+// Screens render under load while other test files run in parallel (the catalog test parses every source file).
+configure({ asyncUtilTimeout: 4000 })
 
 afterEach(() => {
   cleanup()

@@ -10,6 +10,7 @@ import { KindTag, ModeTag } from '../../components/CatalogTags'
 import { ClassificationTag, CriticalityTag } from '../../components/ProjectTags'
 import { bytes, count, rate } from '../../utils/format'
 import { ProjectForm } from './ProjectForm'
+import { t } from '../../i18n'
 
 export function useProjects() {
   return useQuery({
@@ -29,9 +30,7 @@ function ProjectList({ onNew }: { onNew: () => void }) {
   return (
     <Flex vertical gap={12}>
       {hasRole('admin') && (
-        <Button type="primary" icon={<PlusOutlined />} onClick={onNew} style={{ alignSelf: 'flex-start' }}>
-          New project
-        </Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={onNew} style={{ alignSelf: 'flex-start' }}>{t('New project')}</Button>
       )}
       {projects.isError && <Alert type="error" showIcon title={projects.error.message} />}
       <Table<Project>
@@ -40,10 +39,10 @@ function ProjectList({ onNew }: { onNew: () => void }) {
         dataSource={projects.data}
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         scroll={{ x: 1000 }}
-        locale={{ emptyText: 'No projects yet. Create one for each team that uses Elasticsearch.' }}
+        locale={{ emptyText: t('No projects yet. Create one for each team that uses Elasticsearch.') }}
         columns={[
           {
-            title: 'Project',
+            title: t('Project'),
             key: 'name',
             render: (_, p) => (
               <Flex vertical gap={2}>
@@ -58,20 +57,20 @@ function ProjectList({ onNew }: { onNew: () => void }) {
               </Flex>
             ),
           },
-          { title: 'Team', dataIndex: 'team', render: (t: string | null) => t ?? '–' },
-          { title: 'Lead', key: 'lead', render: (_, p) => lead(p) },
-          { title: 'Index patterns', dataIndex: 'patterns', align: 'right', sorter: (a, b) => a.patterns - b.patterns },
-          { title: 'Documents', dataIndex: 'docs', align: 'right', render: (v: number) => count(v) },
+          { title: t('Team'), dataIndex: 'team', render: (team: string | null) => team ?? '–' },
+          { title: t('Lead'), key: 'lead', render: (_, p) => lead(p) },
+          { title: t('Index patterns'), dataIndex: 'patterns', align: 'right', sorter: (a, b) => a.patterns - b.patterns },
+          { title: t('Documents'), dataIndex: 'docs', align: 'right', render: (v: number) => count(v) },
           {
-            title: 'Size',
+            title: t('Size'),
             dataIndex: 'store_bytes',
             align: 'right',
             render: (v: number) => bytes(v),
             sorter: (a, b) => a.store_bytes - b.store_bytes,
             defaultSortOrder: 'descend',
           },
-          { title: 'Indexing', dataIndex: 'indexing_rate', align: 'right', render: (v: number) => rate(v) },
-          { title: 'Members', dataIndex: 'members', align: 'right' },
+          { title: t('Indexing'), dataIndex: 'indexing_rate', align: 'right', render: (v: number) => rate(v) },
+          { title: t('Members'), dataIndex: 'members', align: 'right' },
         ]}
       />
     </Flex>
@@ -90,7 +89,7 @@ function UnownedList({ onCreate }: { onCreate: (slug: string) => void }) {
     mutationFn: async ({ familyId, projectId }: { familyId: number; projectId: number }) =>
       unwrap(await api.PUT('/api/catalog/families/{family_id}/owner', { params: { path: { family_id: familyId } }, body: { project_id: projectId } })),
     onSuccess: (owner) => {
-      void message.success(`Assigned to ${owner.project}`)
+      void message.success(t('Assigned to {project}', { project: owner.project }))
       void queryClient.invalidateQueries({ queryKey: ['unowned'] })
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
@@ -100,10 +99,7 @@ function UnownedList({ onCreate }: { onCreate: (slug: string) => void }) {
 
   return (
     <Flex vertical gap={12}>
-      <Typography.Text type="secondary">
-        Index patterns no project owns. A project owns a pattern when its _meta names the project (ES Manager's own
-        provisioning sets it), when one of the project's rules matches it, or when an admin assigns it.
-      </Typography.Text>
+      <Typography.Text type="secondary">{t("Index patterns no project owns. A project owns a pattern when its _meta names the project (ES Manager's own provisioning sets it), when one of the project's rules matches it, or when an admin assigns it.")}</Typography.Text>
       {unowned.isError && <Alert type="error" showIcon title={unowned.error.message} />}
       <Table<UnownedFamily>
         rowKey="id"
@@ -111,10 +107,10 @@ function UnownedList({ onCreate }: { onCreate: (slug: string) => void }) {
         dataSource={unowned.data}
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         scroll={{ x: 1000 }}
-        locale={{ emptyText: 'Every index pattern has an owner.' }}
+        locale={{ emptyText: t('Every index pattern has an owner.') }}
         columns={[
           {
-            title: 'Index pattern',
+            title: t('Index pattern'),
             key: 'name',
             render: (_, f) => (
               <Flex vertical gap={2}>
@@ -126,14 +122,14 @@ function UnownedList({ onCreate }: { onCreate: (slug: string) => void }) {
               </Flex>
             ),
           },
-          { title: 'Cluster', key: 'cluster', render: (_, f) => <Flex gap={6}><Tag>{f.environment}</Tag>{f.cluster}</Flex> },
-          { title: 'Size', dataIndex: 'store_bytes', align: 'right', render: (v: number) => bytes(v) },
+          { title: t('Cluster'), key: 'cluster', render: (_, f) => <Flex gap={6}><Tag>{f.environment}</Tag>{f.cluster}</Flex> },
+          { title: t('Size'), dataIndex: 'store_bytes', align: 'right', render: (v: number) => bytes(v) },
           {
-            title: 'Probably owned by',
+            title: t('Probably owned by'),
             key: 'suggestions',
             render: (_, f) =>
               f.suggestions.length === 0 ? (
-                <Typography.Text type="secondary">no clue: assign it, or add a rule to a project</Typography.Text>
+                <Typography.Text type="secondary">{t('no clue: assign it, or add a rule to a project')}</Typography.Text>
               ) : (
                 <Flex vertical gap={6}>
                   {f.suggestions.map((s) => (
@@ -148,13 +144,9 @@ function UnownedList({ onCreate }: { onCreate: (slug: string) => void }) {
                       {admin &&
                         (s.project_id ? (
                           <Button size="small" loading={assign.isPending}
-                            onClick={() => assign.mutate({ familyId: f.id, projectId: s.project_id as number })}>
-                            Assign
-                          </Button>
+                            onClick={() => assign.mutate({ familyId: f.id, projectId: s.project_id as number })}>{t('Assign')}</Button>
                         ) : (
-                          <Button size="small" onClick={() => onCreate(s.project)}>
-                            Create project
-                          </Button>
+                          <Button size="small" onClick={() => onCreate(s.project)}>{t('Create project')}</Button>
                         ))}
                     </Flex>
                   ))}
@@ -176,18 +168,16 @@ export function ProjectsPage() {
   })
   return (
     <>
-      <Typography.Title level={2}>Projects</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        The teams using these clusters: who they are, how to reach them, and which index patterns they own.
-      </Typography.Paragraph>
+      <Typography.Title level={2}>{t('Projects')}</Typography.Title>
+      <Typography.Paragraph type="secondary">{t('The teams using these clusters: who they are, how to reach them, and which index patterns they own.')}</Typography.Paragraph>
       <Tabs
         activeKey={params.get('tab') ?? 'projects'}
         onChange={(key) => setParams({ tab: key }, { replace: true })}
         items={[
-          { key: 'projects', label: 'Projects', children: <ProjectList onNew={() => setForm({ open: true })} /> },
+          { key: 'projects', label: t('Projects'), children: <ProjectList onNew={() => setForm({ open: true })} /> },
           {
             key: 'unowned',
-            label: `Unowned index patterns${unowned.data ? ` (${unowned.data.length})` : ''}`,
+            label: unowned.data ? t('Unowned index patterns ({count})', { count: unowned.data.length }) : t('Unowned index patterns'),
             children: <UnownedList onCreate={(slug) => setForm({ open: true, slug })} />,
           },
         ]}

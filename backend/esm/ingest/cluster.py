@@ -5,10 +5,12 @@ from typing import Any
 from sqlalchemy import select
 
 from esm.db.models import EsNode
+from esm.i18n import N_, T
 from esm.ingest.context import IngestContext, from_millis
 
 HEALTH_CODE = {"green": 0, "yellow": 1, "red": 2}
 HEALTH_SEVERITY = {"red": "critical", "yellow": "warning", "green": "info"}
+HEALTH_WORDS = (N_("green"), N_("yellow"), N_("red"))  # in "Health changed from green to yellow"
 
 
 async def _nodes(ctx: IngestContext) -> dict[str, EsNode]:
@@ -26,7 +28,7 @@ async def apply_identity(ctx: IngestContext, item: dict[str, Any]) -> None:
             "cluster.version_changed",
             "cluster",
             cluster.slug,
-            f"Elasticsearch changed from {cluster.version} to {version}",
+            T("Elasticsearch changed from {old} to {new}", old=cluster.version, new=version),
             severity="warning",
             details={"from": cluster.version, "to": version},
         )
@@ -41,7 +43,7 @@ async def apply_identity(ctx: IngestContext, item: dict[str, Any]) -> None:
                 "cluster.license_changed",
                 "cluster",
                 cluster.slug,
-                f"License changed from {cluster.license_type} to {lic.get('type')}",
+                T("License changed from {old} to {new}", old=cluster.license_type, new=lic.get("type")),
                 severity="warning",
                 details={"from": cluster.license_type, "to": lic.get("type")},
             )
@@ -66,19 +68,24 @@ async def apply_identity(ctx: IngestContext, item: dict[str, Any]) -> None:
                     "node.joined",
                     "node",
                     name,
-                    f"Node {name} joined the cluster",
+                    T("Node {node} joined the cluster", node=name),
                     details={"host": node.get("host"), "roles": node.get("roles")},
                 )
         elif row.left_at is not None:
             row.left_at = None
             if nodes_known:
-                ctx.event("node.joined", "node", name, f"Node {name} is back in the cluster")
+                ctx.event("node.joined", "node", name, T("Node {node} is back in the cluster", node=name))
         elif nodes_known and row.version and node.get("version") and row.version != node.get("version"):
             ctx.event(
                 "node.version_changed",
                 "node",
                 name,
-                f"Node {name} now runs {node.get('version')} (was {row.version})",
+                T(
+                    "Node {node} now runs {new} (was {old})",
+                    node=name,
+                    new=node.get("version"),
+                    old=row.version,
+                ),
             )
         row.name = name
         row.host = node.get("host")
@@ -99,7 +106,7 @@ async def apply_identity(ctx: IngestContext, item: dict[str, Any]) -> None:
                     "node.left",
                     "node",
                     row.name,
-                    f"Node {row.name} left the cluster",
+                    T("Node {node} left the cluster", node=row.name),
                     severity="warning",
                     details={"host": row.host},
                 )
@@ -116,7 +123,7 @@ async def apply_health(ctx: IngestContext, item: dict[str, Any]) -> None:
             "cluster.health_changed",
             "cluster",
             cluster.slug,
-            f"Health changed from {cluster.health} to {status}",
+            T("Health changed from {old} to {new}", old=T(cluster.health), new=T(status)),
             severity=HEALTH_SEVERITY.get(status, "info"),
             details={
                 "from": cluster.health,

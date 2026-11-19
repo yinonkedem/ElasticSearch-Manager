@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from esm.es.client import ESClient, ESError
+from esm.i18n import N_, Msg, T, to_json
 from esm.onboarding.plan import (
     CLUSTER_PRIVILEGE,
     Step,
@@ -68,8 +69,20 @@ async def _resolve(es: ESClient, name: str) -> dict[str, list[dict[str, Any]]]:
     return data or {}
 
 
-def _check(action: str, reason: str | None = None, **extra: Any) -> dict[str, Any]:
-    return {"action": action, "reason": reason, **extra}
+KIND_WORDS = {
+    "component_template": N_("component template"),
+    "index_template": N_("index template"),
+    "ilm_policy": N_("lifecycle policy"),
+    "ingest_pipeline": N_("ingest pipeline"),
+    "role": N_("role"),
+    "role_mapping": N_("role mapping"),
+}
+ACTION_WORDS = (N_("create"), N_("update"), N_("unchanged"), N_("exists"), N_("conflict"))
+
+
+def _check(action: str, reason: Msg | None = None, **extra: Any) -> dict[str, Any]:
+    """One step's dry run; the reason is kept as a message, shown in each reader's language."""
+    return {"action": action, "reason": to_json(reason), **extra}
 
 
 def compare(step: Step, now: Any, project: str, number: str, template: str | None = None) -> dict[str, Any]:
@@ -80,29 +93,54 @@ def compare(step: Step, now: Any, project: str, number: str, template: str | Non
     if step.kind == "api_key":
         mine = [k for k in now if (k.get("metadata") or {}).get("request_id") == number]
         if mine:
-            return _check("exists", f"An active key from this request exists (id {mine[0].get('id')}).")
-        return _check("create", f"{len(now)} other active key(s) have this name; a new one is created.")
+            return _check(
+                "exists", T("An active key from this request exists (id {id}).", id=mine[0].get("id"))
+            )
+        return _check(
+            "create",
+            T("{count} other active key(s) have this name; a new one is created.", count=len(now)),
+        )
     if step.kind == "data_stream":
         used = now.get("template")
         if template and used != template:
             return _check(
                 "exists",
-                f"The data stream exists, created from the template {used}: the new template applies "
-                f"from its next rollover (POST {step.name}/_rollover).",
+                T(
+                    "The data stream exists, created from the template {template}: the new template applies "
+                    "from its next rollover (POST {name}/_rollover).",
+                    template=used,
+                    name=step.name,
+                ),
                 warning=True,
             )
         return _check("exists")
     if step.kind == "index":
         alias = next(iter((step.body or {}).get("aliases") or {}), None)
         if alias and alias not in (now.get("aliases") or {}):
-            return _check("conflict", f"The index {step.name} exists without the alias {alias}.")
+            return _check(
+                "conflict",
+                T("The index {index} exists without the alias {alias}.", index=step.name, alias=alias),
+            )
         return _check("exists")
 
     managed_by, of_project = owner(step.kind, now)
     if managed_by != "esm" or of_project != project:
-        whose = f"project {of_project}" if managed_by == "esm" else "someone else (not ES Manager)"
+        whose = (
+            T(
+                "project {project}",
+                project=of_project,
+            )
+            if managed_by == "esm"
+            else T("someone else (not ES Manager)")
+        )
         return _check(
-            "conflict", f"A {step.kind.replace('_', ' ')} named {step.name} exists, made by {whose}."
+            "conflict",
+            T(
+                "A {kind} named {name} exists, made by {whose}.",
+                kind=T(KIND_WORDS[step.kind]) if step.kind in KIND_WORDS else step.kind.replace("_", " "),
+                name=step.name,
+                whose=whose,
+            ),
         )
     desired = step.body or {}
     if step.kind == "role":
@@ -135,7 +173,11 @@ async def dry_run(
             found = await _resolve(es, step.name)
             if found.get("indices") or found.get("aliases"):
                 check = _check(
-                    "conflict", f"An index or alias named {step.name} exists: a data stream cannot."
+                    "conflict",
+                    T(
+                        "An index or alias named {name} exists: a data stream cannot.",
+                        name=step.name,
+                    ),
                 )
         if step.kind == "index" and check["action"] == "create":
             alias = next(iter((step.body or {}).get("aliases") or {}), "")
@@ -145,10 +187,15 @@ async def dry_run(
             ]
             pointing = [i for a in found.get("aliases", []) for i in a.get("indices", [])]
             if taken:
-                check = _check("conflict", f"{alias} is already an index or data stream name.")
+                check = _check("conflict", T("{alias} is already an index or data stream name.", alias=alias))
             elif pointing:
                 check = _check(
-                    "conflict", f"The alias {alias} exists and points to {', '.join(pointing[:3])}."
+                    "conflict",
+                    T(
+                        "The alias {alias} exists and points to {indices}.",
+                        alias=alias,
+                        indices=", ".join(pointing[:3]),
+                    ),
                 )
         checks[step.key] = check
     conflicts = sum(1 for c in checks.values() if c["action"] == "conflict")
@@ -173,9 +220,21 @@ def _precedence(step: Step, templates: list[dict[str, Any]], priority: int) -> d
         if any(simple_match(p, t) for p in body.get("index_patterns") or [] for t in targets):
             if other == priority:
                 return _check(
-                    "conflict", f"The template {name} has the same priority ({other}) for these names."
+                    "conflict",
+                    T(
+                        "The template {name} has the same priority ({priority}) for these names.",
+                        name=name,
+                        priority=other,
+                    ),
                 )
-            return _check("conflict", f"The template {name} (priority {other}) would be used instead.")
+            return _check(
+                "conflict",
+                T(
+                    "The template {name} (priority {priority}) would be used instead.",
+                    name=name,
+                    priority=other,
+                ),
+            )
     return None
 
 
@@ -215,7 +274,7 @@ async def apply(
     for step in steps:
         check = checks.get(step.key) or {"action": "create"}
         if check["action"] not in ("create", "update"):
-            results.append({"key": step.key, "status": "skipped", "detail": check["action"]})
+            results.append({"key": step.key, "status": "skipped", "detail": to_json(T(check["action"]))})
             continue
         body = check.get("body") if check.get("body") is not None else step.body
         try:
@@ -236,46 +295,61 @@ async def apply(
                     "expiration": response.get("expiration"),
                 }
             )
-            results.append({"key": step.key, "status": "done", "detail": f"key id {response.get('id')}"})
+            results.append(
+                {
+                    "key": step.key,
+                    "status": "done",
+                    "detail": to_json(T("key id {id}", id=response.get("id"))),
+                }
+            )
         else:
-            results.append({"key": step.key, "status": "done", "detail": check["action"]})
+            results.append({"key": step.key, "status": "done", "detail": to_json(T(check["action"]))})
     return results, keys
 
 
-def _verify_step(step: Step, now: Any, number: str) -> tuple[bool, str]:
+def _verify_step(step: Step, now: Any, number: str) -> tuple[bool, Msg]:
     if now is None:
-        return False, "not on the cluster"
+        return False, T("not on the cluster")
     if step.kind in TEMPLATE_KINDS:
         if digest(step.kind, now) == digest(step.kind, step.body):
-            return True, "as planned"
-        return False, "on the cluster, but different from the plan"
+            return True, T("as planned")
+        return False, T("on the cluster, but different from the plan")
     if step.kind == "role":
         if covers_role(now, step.body or {}):
-            return True, "grants what the project needs"
-        return False, "does not grant everything the project needs"
+            return True, T("grants what the project needs")
+        return False, T("does not grant everything the project needs")
     if step.kind == "role_mapping":
         wanted = (step.body or {}).get("rules", {}).get("any") or []
         have = (now.get("rules") or {}).get("any") or []
         ok = all(r in have for r in wanted) and set((step.body or {}).get("roles", [])) <= set(
             now.get("roles") or []
         )
-        return (True, "maps the AD groups") if ok else (False, "does not map every AD group")
+        return (True, T("maps the AD groups")) if ok else (False, T("does not map every AD group"))
     if step.kind == "api_key":
         mine = [k for k in now if (k.get("metadata") or {}).get("request_id") == number]
         return (
-            (True, f"active (id {mine[0].get('id')})") if mine else (False, "no active key from this request")
+            (True, T("active (id {id})", id=mine[0].get("id")))
+            if mine
+            else (False, T("no active key from this request"))
         )
     if step.kind == "index":
         alias = next(iter((step.body or {}).get("aliases") or {}), None)
         return (
-            (True, "exists") if not alias or alias in (now.get("aliases") or {}) else (False, "alias missing")
+            (
+                True,
+                T(
+                    "exists",
+                ),
+            )
+            if not alias or alias in (now.get("aliases") or {})
+            else (False, T("alias missing"))
         )
-    return True, "exists"
+    return True, T("exists")
 
 
 async def verify(es: ESClient, steps: list[Step], number: str) -> list[dict[str, Any]]:
     out = []
     for step in steps:
         ok, detail = _verify_step(step, await current(es, step), number)
-        out.append({"key": step.key, "ok": ok, "detail": detail})
+        out.append({"key": step.key, "ok": ok, "detail": to_json(detail)})
     return out

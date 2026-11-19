@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from esm import i18n
 from esm.onboarding import plan, provision
 from esm.onboarding.form import Access, Dataset, FieldSpec, ProjectSpec, RequestForm, field_conflicts, missing
 from esm.onboarding.infer import infer, sample_size
@@ -254,7 +255,7 @@ def test_settings_as_elasticsearch_returns_them_compare_unchanged() -> None:
     other = {"template": {"settings": {}}, "_meta": {"managed_by": "esm", "project": "billing"}}
     assert provision.compare(step, other, "orders", "REQ-7")["action"] == "conflict"
     foreign = {"template": {"settings": {}}}
-    assert "not ES Manager" in provision.compare(step, foreign, "orders", "REQ-7")["reason"]
+    assert "not ES Manager" in str(i18n.render(provision.compare(step, foreign, "orders", "REQ-7")["reason"]))
 
 
 def test_a_project_role_keeps_earlier_requests_names() -> None:
@@ -277,7 +278,7 @@ def test_existing_data_streams_and_keys_are_not_created_again() -> None:
     steps = {s.key: s for s in steps_for()}
     stream = steps["data_stream:logs-orders.events-prod"]
     built_in = provision.compare(stream, {"template": "logs"}, "orders", "REQ-7", "orders.events")
-    assert built_in["action"] == "exists" and "_rollover" in built_in["reason"]
+    assert built_in["action"] == "exists" and "_rollover" in str(i18n.render(built_in["reason"]))
     key = steps["api_key:orders-writer"]
     mine = [{"id": "k1", "metadata": {"request_id": "REQ-7"}}]
     assert provision.compare(key, mine, "orders", "REQ-7")["action"] == "exists"

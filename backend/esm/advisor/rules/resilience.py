@@ -7,13 +7,14 @@ from typing import Any
 from esm.advisor.facts import ClusterFacts, user_index
 from esm.advisor.rule import CRITICAL, INFO, WARNING, Finding, rule
 from esm.advisor.rules.common import age_days, days, listing, request, size
+from esm.i18n import N_, Join, Msg, T
 
 
 @rule(
     "resilience.no_replicas",
     "resilience",
-    "No replicas",
-    "An index without replicas loses data when its node fails, and searches cannot spread over copies.",
+    N_("No replicas"),
+    N_("An index without replicas loses data when its node fails, and searches cannot spread over copies."),
 )
 def no_replicas(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     if len(facts.data_nodes) < 2:
@@ -32,9 +33,15 @@ def no_replicas(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding
             family_key=key,
             project_id=family.project_id if family else None,
             severity=WARNING if facts.production else INFO,
-            title=f"{family.name if family else names[0]}: {len(names)} index(es) without a replica",
-            detail=f"{listing(sorted(names))}. Set number_of_replicas to 1 in the template and on these "
-            "indices.",
+            title=T(
+                "{pattern}: {count} index(es) without a replica",
+                pattern=family.name if family else names[0],
+                count=len(names),
+            ),
+            detail=T(
+                "{indices}. Set number_of_replicas to 1 in the template and on these indices.",
+                indices=listing(sorted(names)),
+            ),
             evidence={"indices": sorted(names)},
             fix=request("PUT", f"{','.join(sorted(names)[:20])}/_settings", {"index.number_of_replicas": 1}),
         )
@@ -43,9 +50,11 @@ def no_replicas(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding
 @rule(
     "resilience.single_node",
     "resilience",
-    "One data node in production",
-    "With a single data node there are no replicas: when it fails, the cluster stops and its data may be "
-    "lost.",
+    N_("One data node in production"),
+    N_(
+        "With a single data node there are no replicas: when it fails, the cluster stops and its data may be "
+        "lost."
+    ),
 )
 def single_node(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     if facts.production and len(facts.data_nodes) == 1:
@@ -55,19 +64,23 @@ def single_node(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding
             object_kind="cluster",
             object_key=facts.cluster.slug,
             severity=WARNING,
-            title=f"{facts.cluster.name}: one data node in production",
-            detail="Add at least two more nodes (three master-eligible nodes keep a quorum) and set replicas "
-            "to 1.",
+            title=T("{cluster}: one data node in production", cluster=facts.cluster.name),
+            detail=T(
+                "Add at least two more nodes (three master-eligible nodes keep a quorum) and set replicas "
+                "to 1."
+            ),
         )
 
 
 @rule(
     "resilience.read_only",
     "resilience",
-    "Indices blocked for writes",
-    "Elasticsearch blocks writes to every index on a node that passes the flood-stage disk watermark (95%); "
-    "a "
-    "block set by hand stops writes too. Writers get errors until it is removed.",
+    N_("Indices blocked for writes"),
+    N_(
+        "Elasticsearch blocks writes to every index on a node that passes the flood-stage disk watermark "
+        "(95%); a "
+        "block set by hand stops writes too. Writers get errors until it is removed."
+    ),
 )
 def read_only(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     blocked = []
@@ -85,12 +98,17 @@ def read_only(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=CRITICAL if flood else WARNING,
-        title=f"{facts.cluster.name}: {len(blocked)} index(es) blocked for writes",
-        detail=f"{listing([n + ' (' + ', '.join(b) + ')' for n, b in blocked])}."
-        + (
-            " Free disk space first; recent versions lift the flood-stage block by themselves."
-            if flood
-            else ""
+        title=T(
+            "{cluster}: {count} index(es) blocked for writes", cluster=facts.cluster.name, count=len(blocked)
+        ),
+        detail=Join(
+            " ",
+            [
+                T("{indices}.", indices=listing([n + " (" + ", ".join(b) + ")" for n, b in blocked])),
+                T("Free disk space first; recent versions lift the flood-stage block by themselves.")
+                if flood
+                else "",
+            ],
         ),
         evidence={"indices": {n: b for n, b in blocked}},
         fix=request(
@@ -104,10 +122,12 @@ def read_only(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
 @rule(
     "resilience.disk",
     "resilience",
-    "Disk filling up",
-    "At 85% a node takes no new shards, at 90% Elasticsearch moves shards away, and at 95% it blocks writes "
-    "to "
-    "the indices on it.",
+    N_("Disk filling up"),
+    N_(
+        "At 85% a node takes no new shards, at 90% Elasticsearch moves shards away, and at 95% it blocks "
+        "writes to "
+        "the indices on it."
+    ),
     low_pct=85,
     high_pct=90,
 )
@@ -123,9 +143,15 @@ def disk(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
             object_kind="node",
             object_key=node.node_id,
             severity=CRITICAL if used >= values["high_pct"] else WARNING,
-            title=f"{node.name}: disk {used:.0f}% used ({size(stats.get('disk_available'))} free)",
-            detail="Delete or shrink old data (see Reports → Capacity for what grows), add disk, or add "
-            "nodes.",
+            title=T(
+                "{node}: disk {used:.0f}% used ({free} free)",
+                node=node.name,
+                used=used,
+                free=size(stats.get("disk_available")),
+            ),
+            detail=T(
+                "Delete or shrink old data (see Reports → Capacity for what grows), add disk, or add nodes."
+            ),
             evidence={
                 "used_pct": used,
                 "available": stats.get("disk_available"),
@@ -138,9 +164,12 @@ def disk(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
 @rule(
     "resilience.heap",
     "resilience",
-    "Heap pressure",
-    "A node whose heap stays nearly full spends its time in garbage collection, answers slowly, and trips "
-    "circuit breakers.",
+    N_("Heap pressure"),
+    N_(
+        "A node whose heap stays nearly full spends its time in garbage collection, answers slowly, and "
+        "trips "
+        "circuit breakers."
+    ),
     pct=90,
 )
 def heap(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -154,10 +183,12 @@ def heap(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
             object_kind="node",
             object_key=node.node_id,
             severity=WARNING,
-            title=f"{node.name}: heap {used:.0f}% used",
-            detail="Check the node's heap chart for a trend. Fewer shards, smaller aggregations or a bigger "
-            "heap "
-            "(up to about 31 GB) help.",
+            title=T("{node}: heap {used:.0f}% used", node=node.name, used=used),
+            detail=T(
+                "Check the node's heap chart for a trend. Fewer shards, smaller aggregations or a bigger "
+                "heap (up to "
+                "about 31 GB) help."
+            ),
             evidence={"heap_pct": used},
         )
 
@@ -165,9 +196,12 @@ def heap(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
 @rule(
     "resilience.rejections",
     "resilience",
-    "Rejected writes or searches",
-    "When a node's write or search queue is full, Elasticsearch rejects requests (HTTP 429). Clients must "
-    "retry with backoff, or the node needs fewer or bigger bulk requests.",
+    N_("Rejected writes or searches"),
+    N_(
+        "When a node's write or search queue is full, Elasticsearch rejects requests (HTTP 429). Clients "
+        "must "
+        "retry with backoff, or the node needs fewer or bigger bulk requests."
+    ),
 )
 def rejections(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     for node in facts.nodes:
@@ -177,19 +211,28 @@ def rejections(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]
         if not (writes or searches or breakers):
             continue
         uptime = (stats.get("uptime_ms") or 0) / 86_400_000
-        parts = [f"{writes:,} writes" if writes else "", f"{searches:,} searches" if searches else ""]
-        rejected = " and ".join(p for p in parts if p)
-        what = f"{rejected} rejected" if rejected else ""
-        if breakers:
-            what += (", " if what else "") + f"circuit breakers tripped {breakers:,} times"
+        rejected: Msg | str = ""
+        if writes and searches:
+            rejected = T(
+                "{writes:,} writes and {searches:,} searches rejected", writes=writes, searches=searches
+            )
+        elif writes:
+            rejected = T("{writes:,} writes rejected", writes=writes)
+        elif searches:
+            rejected = T("{searches:,} searches rejected", searches=searches)
+        tripped = T("circuit breakers tripped {count:,} times", count=breakers) if breakers else ""
+        what = Join(", ", [rejected, tripped])
         yield Finding(
             rule="resilience.rejections",
             cluster_id=facts.cluster.id,
             object_kind="node",
             object_key=node.node_id,
             severity=WARNING if writes else INFO,
-            title=f"{node.name}: {what}",
-            detail=f"Counted since the node started ({days(uptime)} ago). Check the node's thread pools.",
+            title=T("{node}: {what}", node=node.name, what=what),
+            detail=T(
+                "Counted since the node started ({time} ago). Check the node's thread pools.",
+                time=days(uptime),
+            ),
             evidence={"write_rejected": writes, "search_rejected": searches, "breakers_tripped": breakers},
             fix=request("GET", "_cat/thread_pool/write,search?v&h=node_name,name,active,queue,rejected"),
         )
@@ -198,10 +241,12 @@ def rejections(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]
 @rule(
     "snapshots.missing",
     "resilience",
-    "No snapshots",
-    "Without snapshots, deleted or corrupted data cannot be restored. A snapshot lifecycle (SLM) policy "
-    "takes "
-    "them on a schedule and deletes old ones.",
+    N_("No snapshots"),
+    N_(
+        "Without snapshots, deleted or corrupted data cannot be restored. A snapshot lifecycle (SLM) policy "
+        "takes "
+        "them on a schedule and deletes old ones."
+    ),
 )
 def snapshots_missing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     if not facts.production or facts.objects.get("slm_policy"):
@@ -213,9 +258,14 @@ def snapshots_missing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[F
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=WARNING,
-        title=f"{facts.cluster.name}: no snapshot policy" + ("" if repos else " and no repository"),
-        detail="Register a repository (shared file system or S3-compatible storage) and a nightly SLM "
-        "policy.",
+        title=(
+            T("{cluster}: no snapshot policy", cluster=facts.cluster.name)
+            if repos
+            else T("{cluster}: no snapshot policy and no repository", cluster=facts.cluster.name)
+        ),
+        detail=T(
+            "Register a repository (shared file system or S3-compatible storage) and a nightly SLM policy."
+        ),
         fix=request(
             "PUT",
             "_slm/policy/nightly",
@@ -233,10 +283,12 @@ def snapshots_missing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[F
 @rule(
     "snapshots.failing",
     "resilience",
-    "Snapshots failing or late",
-    "A snapshot policy whose last run failed, or that has not succeeded for more than a day, leaves recent "
-    "data "
-    "without a copy.",
+    N_("Snapshots failing or late"),
+    N_(
+        "A snapshot policy whose last run failed, or that has not succeeded for more than a day, leaves "
+        "recent "
+        "data without a copy."
+    ),
     stale_hours=26,
 )
 def snapshots_failing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -244,19 +296,22 @@ def snapshots_failing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[F
         info = policy.info or {}
         success = (info.get("last_success") or {}).get("time")
         failure = (info.get("last_failure") or {}).get("time")
-        problem = None
+        problem: tuple[Msg, Msg] | None = None  # in the title, in the detail
         severity = WARNING
         if failure and (not success or failure > success):
             details = (info.get("last_failure") or {}).get("details") or ""
-            problem, severity = f"its last run failed: {str(details)[:300]}", CRITICAL
+            failed = T("its last run failed")
+            problem = failed, T("its last run failed: {details}", details=str(details)[:300])
+            severity = CRITICAL
         elif success:
             hours = (facts.now.timestamp() * 1000 - success) / 3_600_000
             if hours > values["stale_hours"]:
-                problem = f"its last successful snapshot is {hours:.0f} hours old"
+                late = T("its last successful snapshot is {hours:.0f} hours old", hours=hours)
+                problem = late, late
         else:
             created = age_days(policy.first_seen_at, facts.now) or 0
             if created * 24 > values["stale_hours"]:
-                problem = "it has never taken a snapshot"
+                problem = T("it has never taken a snapshot"), T("it has never taken a snapshot")
         if not problem:
             continue
         yield Finding(
@@ -265,8 +320,13 @@ def snapshots_failing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[F
             object_kind="object",
             object_key=f"slm_policy:{policy.name}",
             severity=severity,
-            title=f"{facts.cluster.name}: snapshot policy {policy.name} — {problem.split(':')[0]}",
-            detail=f"Policy {policy.name}: {problem}.",
+            title=T(
+                "{cluster}: snapshot policy {policy} — {problem}",
+                cluster=facts.cluster.name,
+                policy=policy.name,
+                problem=problem[0],
+            ),
+            detail=T("Policy {policy}: {problem}.", policy=policy.name, problem=problem[1]),
             evidence={"last_success": success, "last_failure": failure},
             fix=request("POST", f"_slm/policy/{policy.name}/_execute"),
         )
@@ -275,8 +335,8 @@ def snapshots_failing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[F
 @rule(
     "license.expiring",
     "resilience",
-    "License expiring",
-    "When the license expires, security and other paid features stop: clusters may refuse requests.",
+    N_("License expiring"),
+    N_("When the license expires, security and other paid features stop: clusters may refuse requests."),
     warn_days=30,
     critical_days=7,
 )
@@ -294,11 +354,22 @@ def license_expiring(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Fi
         object_key=facts.cluster.slug,
         severity=CRITICAL if left <= values["critical_days"] else WARNING,
         title=(
-            f"{facts.cluster.name}: {facts.cluster.license_type} license expired"
+            T(
+                "{cluster}: {license} license expired",
+                cluster=facts.cluster.name,
+                license=facts.cluster.license_type,
+            )
             if left < 0
-            else f"{facts.cluster.name}: {facts.cluster.license_type} license expires in {days(left)}"
+            else T(
+                "{cluster}: {license} license expires in {time}",
+                cluster=facts.cluster.name,
+                license=facts.cluster.license_type,
+                time=days(left),
+            )
         ),
-        detail=f"Expires {expires:%Y-%m-%d}. Install the new license (PUT _license) before then.",
+        detail=T(
+            "Expires {date}. Install the new license (PUT _license) before then.", date=f"{expires:%Y-%m-%d}"
+        ),
         evidence={"expires_at": expires.isoformat(), "type": facts.cluster.license_type},
     )
 
@@ -306,9 +377,12 @@ def license_expiring(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Fi
 @rule(
     "version.mixed",
     "resilience",
-    "Nodes on different versions",
-    "Nodes on different versions belong in a rolling upgrade only: some features and shard moves wait until "
-    "every node runs the same version.",
+    N_("Nodes on different versions"),
+    N_(
+        "Nodes on different versions belong in a rolling upgrade only: some features and shard moves wait "
+        "until "
+        "every node runs the same version."
+    ),
 )
 def mixed_versions(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     versions: dict[str, list[str]] = defaultdict(list)
@@ -322,9 +396,17 @@ def mixed_versions(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Find
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=WARNING,
-        title=f"{facts.cluster.name}: nodes on {len(versions)} versions",
-        detail="; ".join(f"{v}: {listing(sorted(n), 3)}" for v, n in sorted(versions.items()))
-        + ". Finish the upgrade.",
+        title=T("{cluster}: nodes on {count} versions", cluster=facts.cluster.name, count=len(versions)),
+        detail=T(
+            "{versions}. Finish the upgrade.",
+            versions=Join(
+                "; ",
+                [
+                    T("{version}: {nodes}", version=v, nodes=listing(sorted(n), 3))
+                    for v, n in sorted(versions.items())
+                ],
+            ),
+        ),
         evidence={"versions": {v: sorted(n) for v, n in versions.items()}},
     )
 
@@ -332,9 +414,11 @@ def mixed_versions(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Find
 @rule(
     "version.old",
     "resilience",
-    "Version out of support",
-    "Elastic no longer fixes bugs or security issues in 7.x (end of life January 2026). Upgrade to 8.19, "
-    "then 9.",
+    N_("Version out of support"),
+    N_(
+        "Elastic no longer fixes bugs or security issues in 7.x (end of life January 2026). Upgrade to 8.19, "
+        "then 9."
+    ),
 )
 def old_version(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
     if not facts.cluster.version or facts.version >= (8, 0, 0):
@@ -345,8 +429,12 @@ def old_version(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=WARNING,
-        title=f"{facts.cluster.name}: Elasticsearch {facts.cluster.version} is out of support",
-        detail="Run the Upgrade Assistant in Kibana first: it lists what blocks the upgrade.",
+        title=T(
+            "{cluster}: Elasticsearch {version} is out of support",
+            cluster=facts.cluster.name,
+            version=facts.cluster.version,
+        ),
+        detail=T("Run the Upgrade Assistant in Kibana first: it lists what blocks the upgrade."),
         fix=request("GET", "_migration/deprecations"),
     )
 
@@ -354,9 +442,11 @@ def old_version(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding
 @rule(
     "collection.failing",
     "resilience",
-    "ES Manager cannot collect",
-    "While a cluster cannot be collected, nothing on these pages is current for it, and no change is "
-    "recorded.",
+    N_("ES Manager cannot collect"),
+    N_(
+        "While a cluster cannot be collected, nothing on these pages is current for it, and no change is "
+        "recorded."
+    ),
     minutes=10,
 )
 def collection_failing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
@@ -373,8 +463,15 @@ def collection_failing(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[
         object_kind="cluster",
         object_key=facts.cluster.slug,
         severity=CRITICAL,
-        title=f"{facts.cluster.name}: cannot be collected ({status})",
-        detail=(facts.cluster.status_message or "")
-        + (f" Last collected {since:%Y-%m-%d %H:%M} UTC." if since else " Never collected."),
+        title=T("{cluster}: cannot be collected ({status})", cluster=facts.cluster.name, status=status),
+        detail=Join(
+            " ",
+            [
+                facts.cluster.status_message or "",
+                T("Last collected {when} UTC.", when=f"{since:%Y-%m-%d %H:%M}")
+                if since
+                else T("Never collected."),
+            ],
+        ),
         evidence={"status": status},
     )
