@@ -1,5 +1,28 @@
 # Changes
 
+## 1.3.0
+
+**Help built in.**
+
+- **Help** in the menu: 22 articles on how to use every page of the portal, in Hebrew and English. For teams:
+  getting started, asking for Elasticsearch step by step (each field of the request explained), following a
+  request, using what was set up, their projects and data, the guides, and common questions. For those who
+  see the clusters: the fleet, the data catalog, activity, the advisor and the reports. For the DBA team:
+  setting up a new environment's portal, clusters, reviewing and setting up requests, projects and owners,
+  guides and runbooks, automations, audit logs, users and AD sign-in, and troubleshooting.
+- **Tours** that point at the real buttons and fields of a page, one at a time: the portal, each step of a new
+  request, a request, a project, the guides. Start one from an article (**Show me on the page**), from the
+  **?** button at the top of every page (**Show me around this page**), or from the welcome card on the teams'
+  start page.
+- The **?** button also opens the help article for the page you are on.
+- The articles are Markdown files shipped with the portal (and in the bundle's `docs/help` folder): they work
+  offline and change with every upgrade. Your own guides stay in **Guides**.
+- Hebrew fixes: the request buttons (start review, ask for changes, reject, cancel), the advisor rule
+  settings, and some tooltips now show in Hebrew; a request's "rejected" status and the menu's "Help" have
+  their own words.
+
+Upgrading from 1.2.0: as before (OPERATIONS.md, Upgrades). No database change.
+
 ## 1.2.0
 
 **Guides, runbooks and automations.**

@@ -170,7 +170,7 @@ export function AutomationEditor() {
                     </Form.Item>
                     <Button type="text" danger icon={<DeleteOutlined />} aria-label={t('Remove the field')} onClick={() => remove(item.name)} style={{ marginTop: 30 }} />
                   </Flex>
-                  <Form.Item label={t('Help')} name={[item.name, 'help']} style={{ marginBottom: 0 }}>
+                  <Form.Item label={t('Help text')} name={[item.name, 'help']} style={{ marginBottom: 0 }}>
                     <Input maxLength={500} />
                   </Form.Item>
                   <Form.Item noStyle shouldUpdate>

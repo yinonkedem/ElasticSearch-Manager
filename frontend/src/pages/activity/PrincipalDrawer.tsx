@@ -10,13 +10,13 @@ import { ago, count, dateTime } from '../../utils/format'
 import { useProjects } from '../projects/ProjectsPage'
 import { CATEGORY, KindTag, PrincipalLabel, RefusedCount } from './AuditTags'
 import { timelineSeries } from './WhoTab'
-import { t } from '../../i18n'
+import { msg, t } from '../../i18n'
 
 const SOURCE_TEXT: Record<string, string> = {
-  assigned: 'assigned by an admin',
-  metadata: 'from its metadata',
-  role: 'from its roles',
-  directory: "from the project's AD groups",
+  assigned: msg('assigned by an admin'),
+  metadata: msg('from its metadata'),
+  role: msg('from its roles'),
+  directory: msg("from the project's AD groups"),
 }
 
 function ProjectRow({ principal }: { principal: AuditPrincipal }) {
@@ -47,7 +47,7 @@ function ProjectRow({ principal }: { principal: AuditPrincipal }) {
             <Tag color="blue">{project.slug}</Tag>
           </Link>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {SOURCE_TEXT[project.source] ?? project.source}: {project.detail}
+            {SOURCE_TEXT[project.source] ? t(SOURCE_TEXT[project.source] ?? '') : project.source}: {project.detail}
           </Typography.Text>
         </>
       ) : (

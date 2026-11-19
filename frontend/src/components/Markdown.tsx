@@ -253,6 +253,16 @@ export function direction(text: string): 'rtl' | 'ltr' | undefined {
   return hebrew * 2 >= latin ? 'rtl' : 'ltr'
 }
 
+/**
+ * A block's direction inside a document: its own when it holds a sentence of the other language, the
+ * document's when it is a few words (a heading such as "Dataset" in a Hebrew guide stays on the right).
+ */
+export function blockDirection(text: string, documentDirection?: 'rtl' | 'ltr'): 'rtl' | 'ltr' | undefined {
+  const own = direction(text)
+  if (!own || !documentDirection || own === documentDirection) return own ?? documentDirection
+  return plainText(text).trim().split(/\s+/).length < 4 ? documentDirection : own
+}
+
 function blockText(block: Block): string {
   switch (block.type) {
     case 'heading':
@@ -497,6 +507,7 @@ export interface Checklist {
 interface RenderState extends Context {
   task: number
   checklist?: Checklist
+  dir?: 'rtl' | 'ltr' // the whole document's
 }
 
 function render(blocks: Block[], state: RenderState, tight = false): ReactNode[] {
@@ -506,7 +517,7 @@ function render(blocks: Block[], state: RenderState, tight = false): ReactNode[]
       case 'heading': {
         const Tag = `h${Math.min(6, block.level + 1)}` as 'h2'
         return (
-          <Tag key={key} id={block.id} dir={direction(block.text)}>
+          <Tag key={key} id={block.id} dir={blockDirection(block.text, state.dir)}>
             {inline(block.text, state)}
           </Tag>
         )
@@ -515,7 +526,7 @@ function render(blocks: Block[], state: RenderState, tight = false): ReactNode[]
         return tight ? (
           <Fragment key={key}>{inline(block.text, state)}</Fragment>
         ) : (
-          <p key={key} dir={direction(block.text)}>
+          <p key={key} dir={blockDirection(block.text, state.dir)}>
             {inline(block.text, state)}
           </p>
         )
@@ -532,18 +543,18 @@ function render(blocks: Block[], state: RenderState, tight = false): ReactNode[]
               type={ALERTS[block.alert]}
               showIcon
               title={alertLabel(block.alert)}
-              description={<div dir={direction(blockText(block))}>{render(block.blocks, state)}</div>}
+              description={<div dir={blockDirection(blockText(block), state.dir)}>{render(block.blocks, state)}</div>}
             />
           )
         }
         return (
-          <blockquote key={key} dir={direction(blockText(block))}>
+          <blockquote key={key} dir={blockDirection(blockText(block), state.dir)}>
             {render(block.blocks, state)}
           </blockquote>
         )
       case 'table':
         return (
-          <div key={key} className="esm-md-table" dir={direction(blockText(block))}>
+          <div key={key} className="esm-md-table" dir={blockDirection(blockText(block), state.dir)}>
             <table>
               <thead>
                 <tr>
@@ -575,7 +586,7 @@ function render(blocks: Block[], state: RenderState, tight = false): ReactNode[]
           <ListTag
             key={key}
             start={block.ordered && block.start !== 1 ? block.start : undefined}
-            dir={direction(blockText(block))}
+            dir={blockDirection(blockText(block), state.dir)}
             className={block.items.some((item) => item.task !== null) ? 'esm-md-tasks' : undefined}
           >
             {block.items.map((item, n) => {
@@ -614,5 +625,10 @@ export function countTasks(markdown: string): number {
 /** A guide's Markdown, as a page. `checklist` makes its checklist items tickable (kept by the page). */
 export function Markdown({ text, checklist }: { text: string; checklist?: Checklist }) {
   const blocks = useMemo(() => parseMarkdown(text), [text])
-  return <div className="esm-md">{render(blocks, { key: 0, task: 0, checklist })}</div>
+  const dir = useMemo(() => direction(text), [text])
+  return (
+    <div className="esm-md" dir={dir}>
+      {render(blocks, { key: 0, task: 0, checklist, dir })}
+    </div>
+  )
 }

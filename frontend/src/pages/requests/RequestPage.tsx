@@ -27,16 +27,16 @@ import { TIME_BASED } from './DatasetEditor'
 import { PlanPanel } from './PlanPanel'
 import { RecommendationPanel } from './RecommendationPanel'
 import { RequestStatusTag, statusLabel } from './RequestTags'
-import { t, tx } from '../../i18n'
+import { msg, t, tx } from '../../i18n'
 
 type Action = 'submit' | 'start_review' | 'request_changes' | 'reject' | 'cancel'
 const ASKS_WHY: Action[] = ['request_changes', 'reject']
 const ACTION_LABEL: Record<Action, string> = {
-  submit: 'Send for review',
-  start_review: 'Start review',
-  request_changes: 'Ask for changes',
-  reject: 'Reject',
-  cancel: 'Cancel request',
+  submit: msg('Send for review'),
+  start_review: msg('Start review'),
+  request_changes: msg('Ask for changes'),
+  reject: msg('Reject'),
+  cancel: msg('Cancel request'),
 }
 
 type ProjectSpec = NonNullable<OnboardingRequest['form']['project']>
@@ -295,7 +295,7 @@ export function RequestPage() {
               loading={move.isPending && move.variables?.action === action}
               onClick={() => run(action)}
             >
-              {ACTION_LABEL[action]}
+              {t(ACTION_LABEL[action])}
             </Button>
           ))}
         </Flex>
@@ -332,8 +332,8 @@ export function RequestPage() {
 
       <Modal
         open={asking !== null}
-        title={asking ? ACTION_LABEL[asking] : ''}
-        okText={asking ? ACTION_LABEL[asking] : 'OK'}
+        title={asking ? t(ACTION_LABEL[asking]) : ''}
+        okText={asking ? t(ACTION_LABEL[asking]) : t('OK')}
         okButtonProps={{ danger: asking === 'reject', disabled: asking !== 'cancel' && !why.trim() }}
         confirmLoading={move.isPending}
         onOk={() => asking && move.mutate({ action: asking, comment: why })}

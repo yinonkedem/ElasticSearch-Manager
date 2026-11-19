@@ -5,6 +5,10 @@ teams' requests for new data, and keeps the guides and runbooks for working with
 reads from your clusters, with a read-only account; it changes a cluster only when an admin applies an approved
 request or runs an automation (or runs the script it gives).
 
+The portal has this guide built in, in more detail: **Help** in the menu (in Hebrew and English), and the
+**?** button at the top of every page, which opens the article for that page and can show you around it. The
+same articles are in the bundle's `docs/help` folder.
+
 ## Who sees what
 
 | Role | Sees | Does |

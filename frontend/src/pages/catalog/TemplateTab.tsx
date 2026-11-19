@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Card, Collapse, Descriptions, Empty, Flex, Skeleton, Table, Tag, Tooltip, Typography } from 'antd'
 
 import { api, type FamilyDetail, type TemplateDetail, unwrap } from '../../api/client'
-import { t } from '../../i18n'
+import { msg, t } from '../../i18n'
 
 const DYNAMIC: Record<string, string> = {
-  true: 'true (default): a document with a new field adds it to the mapping',
-  false: 'false: new fields stay in _source only; they cannot be searched',
-  strict: 'strict: documents with a field the mapping does not define are rejected',
-  runtime: 'runtime: new fields become runtime fields (searchable, computed at query time)',
+  true: msg('true (default): a document with a new field adds it to the mapping'),
+  false: msg('false: new fields stay in _source only; they cannot be searched'),
+  strict: msg('strict: documents with a field the mapping does not define are rejected'),
+  runtime: msg('runtime: new fields become runtime fields (searchable, computed at query time)'),
 }
 
 function Paths({ paths, limit = 30 }: { paths: string[]; limit?: number }) {
@@ -113,7 +113,7 @@ export function TemplateTab({ family }: { family: FamilyDetail }) {
               'none'
             ),
           },
-          { key: 'dynamic', label: t('New fields'), span: 2, children: DYNAMIC[dynamicSetting] ?? dynamicSetting },
+          { key: 'dynamic', label: t('New fields'), span: 2, children: DYNAMIC[dynamicSetting] ? t(DYNAMIC[dynamicSetting] ?? '') : dynamicSetting },
         ]}
       />
 

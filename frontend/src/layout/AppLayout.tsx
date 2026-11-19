@@ -13,16 +13,19 @@ import {
   HistoryOutlined,
   LogoutOutlined,
   NotificationOutlined,
+  QuestionCircleOutlined,
   SettingOutlined,
   TeamOutlined,
   ThunderboltOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Avatar, Badge, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
+import { Avatar, Badge, Button, Dropdown, Layout, Menu, Space, Spin, Tag, Typography, type MenuProps } from 'antd'
 import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
+import { helpFor } from '../help/pages'
+import { TourHost, tourFor, withTour } from '../help/tours'
 import { useRequestCounts } from '../pages/requests/counts'
 import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
 import { t } from '../i18n'
@@ -34,15 +37,21 @@ type MenuItem = Required<MenuProps>['items'][number]
 
 /** "Requests", with how many wait for this user: to review (admins), or sent back for changes (requesters). */
 function requestsLabel(waiting: number) {
-  return waiting > 0 ? (
-    <Space size={6}>
-      {t('Requests')}
-      <Badge count={waiting} size="small" title={t('{waiting} waiting for you', { waiting })} />
-    </Space>
-  ) : (
-    t('Requests')
+  return (
+    <span data-tour="nav-requests">
+      {waiting > 0 ? (
+        <Space size={6}>
+          {t('Requests')}
+          <Badge count={waiting} size="small" title={t('{waiting} waiting for you', { waiting })} />
+        </Space>
+      ) : (
+        t('Requests')
+      )}
+    </span>
   )
 }
+
+const guidesLabel = () => <span data-tour="nav-guides">{t('Guides')}</span>
 
 function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): MenuItem[] {
   if (!seesEverything) {
@@ -50,7 +59,8 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
     return [
       { key: '/', icon: <TeamOutlined />, label: t('My projects') },
       { key: '/requests', icon: <FormOutlined />, label: requestsLabel(waiting) },
-      { key: '/guides', icon: <BookOutlined />, label: t('Guides') },
+      { key: '/guides', icon: <BookOutlined />, label: guidesLabel() },
+      { key: '/help', icon: <QuestionCircleOutlined />, label: t('Help') },
     ]
   }
   const items: MenuItem[] = [
@@ -61,7 +71,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
     { key: '/activity', icon: <HistoryOutlined />, label: t('Activity') },
     { key: '/advisor', icon: <BulbOutlined />, label: t('Advisor') },
     { key: '/reports', icon: <BarChartOutlined />, label: t('Reports') },
-    { key: '/guides', icon: <BookOutlined />, label: t('Guides') },
+    { key: '/guides', icon: <BookOutlined />, label: guidesLabel() },
   ]
   if (isAdmin) {
     items.push({
@@ -80,12 +90,13 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
       ],
     })
   }
+  items.push({ key: '/help', icon: <QuestionCircleOutlined />, label: t('Help') })
   return items
 }
 
 /** The longest menu key that prefixes the current path ("/" only matches exactly). */
 function selectedKey(pathname: string): string {
-  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/guides', '/admin/clusters',
+  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/guides', '/help', '/admin/clusters',
     '/admin/environments', '/admin/telemetry', '/admin/automations', '/admin/audit', '/admin/notifications',
     '/admin/users', '/admin/directory']
   return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'
@@ -106,6 +117,17 @@ export function AppLayout() {
   }, [portal?.name])
 
   const preferences = usePreferenceMenu()
+  const pageTour = tourFor(location.pathname, location.search)
+  const helpMenu: MenuProps['items'] = [
+    ...(pageTour ? [{ key: 'tour', label: t('Show me around this page') }] : []),
+    { key: 'page', label: t('Help for this page') },
+    { key: 'all', label: t('All help') },
+  ]
+  const openHelp = (key: string) => {
+    if (key === 'tour' && pageTour) void navigate(withTour(location.pathname, location.search, pageTour.id))
+    else if (key === 'page') void navigate(`/help/${helpFor(location.pathname, isAdmin, hasRole('viewer'))}`)
+    else void navigate('/help')
+  }
   const userMenu: MenuProps['items'] = [
     { key: 'roles', label: <Space size={4}>{user?.roles.map((role) => <Tag key={role}>{roleLabel(role)}</Tag>)}</Space>, disabled: true },
     { type: 'divider' },
@@ -123,6 +145,7 @@ export function AppLayout() {
           {!collapsed && <Typography.Text strong>ES Manager</Typography.Text>}
         </div>
         <Menu
+          data-tour="menu"
           mode="inline"
           items={menuItems(isAdmin, hasRole('viewer'), waiting)}
           selectedKeys={[selectedKey(location.pathname)]}
@@ -135,20 +158,26 @@ export function AppLayout() {
           <div style={{ flex: 1, lineHeight: 'normal' }}>
             <EnvironmentTag portal={portal} />
           </div>
+          <Dropdown menu={{ items: helpMenu, onClick: ({ key }) => openHelp(key) }} trigger={['click']}>
+            <Button type="text" shape="circle" icon={<QuestionCircleOutlined />} aria-label={t('Help')} data-tour="help" />
+          </Dropdown>
           <Dropdown
             menu={{ items: userMenu, selectable: true, selectedKeys: preferences.selected, onClick: ({ key }) => preferences.onClick(key) }}
             trigger={['click']}
           >
-            <Space style={{ cursor: 'pointer' }}>
+            <Space style={{ cursor: 'pointer' }} data-tour="user-menu">
               <Avatar size="small" icon={<UserOutlined />} />
               <Typography.Text style={{ whiteSpace: 'nowrap' }}>{user?.display_name || user?.username}</Typography.Text>
             </Space>
           </Dropdown>
         </Header>
         <Content style={{ padding: '0 24px 24px' }}>
-          <Suspense fallback={<Spin style={{ display: 'block', marginTop: 64 }} />}>
-            <Outlet />
-          </Suspense>
+          <div data-tour="page">
+            <Suspense fallback={<Spin style={{ display: 'block', marginTop: 64 }} />}>
+              <Outlet />
+            </Suspense>
+          </div>
+          <TourHost />
         </Content>
       </Layout>
     </Layout>

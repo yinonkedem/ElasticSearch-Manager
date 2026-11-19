@@ -3,12 +3,12 @@
 #   1. installs the previous release (built from its git commit) and adds data through the API
 #   2. upgrades to this checkout with Helm: the migrations run, the data is kept, the new pages answer
 #   3. backs up, copies the backup off the cluster, loses data, and restores it the way INSTALL.md says
-#   deploy/upgrade-test.sh [previous-commit]     default: 6d941cd (v1.1.0)      (make upgrade-test)
+#   deploy/upgrade-test.sh [previous-commit]     default: 89e7afe (v1.2.0)      (make upgrade-test)
 #   KEEP=1 deploy/upgrade-test.sh                leave the release running afterwards
 # Uses the kind context explicitly: the current kubectl context is never changed.
 set -euo pipefail
 
-OLD_REF=${1:-6d941cd}
+OLD_REF=${1:-89e7afe}
 CLUSTER=esm-test
 NS=esm-upgrade
 CTX="kind-$CLUSTER"

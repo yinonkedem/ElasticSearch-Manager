@@ -103,6 +103,7 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
   return (
     <Card
       size="small"
+      data-tour="dataset"
       title={t('Dataset {value}', { value: datasetName || name + 1 })}
       extra={
         <Button type="text" danger icon={<DeleteOutlined />} onClick={onRemove}>{t('Remove')}</Button>
@@ -155,13 +156,13 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
         label={t('One example document (JSON)')}
         extra={t('Paste a real-looking document without real personal data. ES Manager reads the fields from it.')}
       >
-        <Input.TextArea rows={5} spellCheck={false} style={{ fontFamily: 'monospace' }} placeholder={t('{"@timestamp": "2026-11-17T10:00:00Z", "message": "..."}')} />
+        <Input.TextArea data-tour="dataset-sample" rows={5} spellCheck={false} style={{ fontFamily: 'monospace' }} placeholder={t('{"@timestamp": "2026-11-17T10:00:00Z", "message": "..."}')} />
       </Form.Item>
       <Button icon={<ThunderboltOutlined />} loading={infer.isPending} onClick={() => infer.mutate()} style={{ marginBottom: 12 }}>{t('Fill in the fields from the example')}</Button>
       {infer.isError && <Alert type="error" showIcon title={infer.error.message} style={{ marginBottom: 12 }} />}
       <Form.List name={[name, 'fields']}>
         {(fields, { add, remove }) => (
-          <Flex vertical gap={6} style={{ marginBottom: 16 }}>
+          <Flex vertical gap={6} style={{ marginBottom: 16 }} data-tour="dataset-fields">
             {fields.length > 0 && (
               <Flex gap={8} style={{ fontSize: 12 }}>
                 <Typography.Text type="secondary" style={{ width: 220 }}>{t('Field')}</Typography.Text>
@@ -202,7 +203,7 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
       </Form.List>
 
       <Typography.Title level={5}>{t('How much')}</Typography.Title>
-      <Flex gap={12} wrap>
+      <Flex gap={12} wrap data-tour="dataset-volume">
         {timeBased ? (
           <>
             <Form.Item label={t('Documents per day')} name={[name, 'docs_per_day']}>
@@ -237,10 +238,12 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
         <Form.Item label={t('Average document (bytes)')} name={[name, 'avg_doc_bytes']} extra={t('From the example')}>
           <InputNumber min={1} style={{ width: 140 }} />
         </Form.Item>
-        <Form.Item label={t('Written by')} name={[name, 'ingest']}>
-          <Select options={tOptions(INGEST)} style={{ width: 260 }} />
-        </Form.Item>
-        <RelatedGuides tags={ingest ? [ingest] : []} title={t('Guides for writing this way')} />
+        <Flex gap={12} wrap data-tour="dataset-ingest">
+          <Form.Item label={t('Written by')} name={[name, 'ingest']}>
+            <Select options={tOptions(INGEST)} style={{ width: 260 }} />
+          </Form.Item>
+          <RelatedGuides tags={ingest ? [ingest] : []} title={t('Guides for writing this way')} />
+        </Flex>
       </Flex>
 
       <Typography.Title level={5}>{t('Searches')}</Typography.Title>

@@ -6,7 +6,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { api, type Guide, type GuideVersion, type GuideVersionDetail, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { type Checklist, countTasks, Markdown, outline } from '../../components/Markdown'
+import { Contents } from '../../components/Contents'
+import { type Checklist, countTasks, Markdown } from '../../components/Markdown'
 import { t } from '../../i18n'
 import { ago, dateTime } from '../../utils/format'
 import { TeamOnlyTag } from './shared'
@@ -44,32 +45,6 @@ function useChecklist(slug: string): Checklist & { clear: () => void } {
     },
     clear: () => save(new Set()),
   }
-}
-
-function Contents({ body }: { body: string }) {
-  const headings = useMemo(() => outline(body), [body])
-  if (headings.length < 2) return null
-  const top = Math.min(...headings.map((h) => h.level))
-  return (
-    <Card size="small" title={t('Contents')} className="esm-no-print" style={{ position: 'sticky', top: 16 }}>
-      <Flex vertical gap={4}>
-        {headings.map((heading) => (
-          <a
-            key={heading.id}
-            href={`#${heading.id}`}
-            dir="auto"
-            style={{ paddingInlineStart: (heading.level - top) * 12 }}
-            onClick={(event) => {
-              event.preventDefault()
-              document.getElementById(heading.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }}
-          >
-            {heading.text}
-          </a>
-        ))}
-      </Flex>
-    </Card>
-  )
 }
 
 function History({ guide, open, onClose }: { guide: Guide; open: boolean; onClose: () => void }) {

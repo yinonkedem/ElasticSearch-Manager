@@ -39,6 +39,8 @@ test('add a cluster with a connection test, see it collected, then remove it', a
   await expect(form.getByText('Users, roles and API keys')).toBeVisible()
 
   await form.getByRole('button', { name: 'Add cluster' }).click()
+  // The dialog closes when the portal has saved it: allow for a busy machine (parallel tests, collections).
+  await expect(form).toBeHidden({ timeout: 20_000 })
   await expect(page.getByRole('link', { name: NAME })).toBeVisible()
 
   // The worker picks the new cluster up within ~15 seconds and collects it right away.

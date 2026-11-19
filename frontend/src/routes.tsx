@@ -33,6 +33,8 @@ const RequestWizard = lazy(() => import('./pages/requests/RequestWizard').then((
 const GuidesPage = lazy(() => import('./pages/guides/GuidesPage').then((m) => ({ default: m.GuidesPage })))
 const GuidePage = lazy(() => import('./pages/guides/GuidePage').then((m) => ({ default: m.GuidePage })))
 const GuideEditor = lazy(() => import('./pages/guides/GuideEditor').then((m) => ({ default: m.GuideEditor })))
+const HelpPage = lazy(() => import('./pages/help/HelpPage').then((m) => ({ default: m.HelpPage })))
+const HelpArticlePage = lazy(() => import('./pages/help/HelpArticlePage').then((m) => ({ default: m.HelpArticlePage })))
 const AutomationsPage = lazy(() =>
   import('./pages/automations/AutomationsPage').then((m) => ({ default: m.AutomationsPage })),
 )
@@ -93,6 +95,9 @@ export const routes: RouteObject[] = [
       },
       { path: 'requests/:requestId', element: <RequestPage /> },
       { path: 'requests/:requestId/edit', element: <RequestWizard /> },
+      // ES Manager's own help: every article this person may read (the page checks the audience).
+      { path: 'help', element: <HelpPage /> },
+      { path: 'help/:slug', element: <HelpArticlePage /> },
       // Everyone reads the guides; runbooks (the DBA team's) only show for admins (the API decides).
       { path: 'guides', element: <GuidesPage /> },
       {

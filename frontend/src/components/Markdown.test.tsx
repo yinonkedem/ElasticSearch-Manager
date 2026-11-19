@@ -3,7 +3,7 @@ import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { countTasks, direction, Markdown, outline, parseMarkdown, safeHref, safeImage } from './Markdown'
+import { blockDirection, countTasks, direction, Markdown, outline, parseMarkdown, safeHref, safeImage } from './Markdown'
 
 function show(text: string) {
   return render(
@@ -81,6 +81,9 @@ describe('Markdown', () => {
     expect(direction('Logstash צריך פתיחת FW לפני שמתחילים')).toBe('rtl')
     expect(direction('Ask the team (צוות) before deleting indices')).toBe('ltr')
     expect(direction('`PUT _ilm/policy/x` יש להריץ')).toBe('rtl')
+    expect(blockDirection('Dataset', 'rtl')).toBe('rtl') // a heading of one English word in a Hebrew guide
+    expect(blockDirection('Send logs with Logstash to the cluster', 'rtl')).toBe('ltr') // an English sentence
+    expect(blockDirection('1.', 'rtl')).toBe('rtl')
     expect(outline('# Install\n## Steps\n## Steps\n#### deep\n## שלבים')).toEqual([
       { level: 1, text: 'Install', id: 'install' },
       { level: 2, text: 'Steps', id: 'steps' },

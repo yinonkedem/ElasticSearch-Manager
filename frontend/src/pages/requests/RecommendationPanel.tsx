@@ -88,7 +88,7 @@ function SetupCard({
             label: t('Rollover'),
             children: s.rollover_max_age ? t('at {size} per shard or after {age}', { size: s.rollover_max_primary_size, age: s.rollover_max_age }) : t('none'),
           },
-          { label: t('Unknown fields'), children: setup.dynamic === 'strict' ? t('rejected') : setup.dynamic === 'true' ? t('added') : t('kept, not indexed') },
+          { label: t('Unknown fields'), children: setup.dynamic === 'strict' ? t('refused') : setup.dynamic === 'true' ? t('added') : t('kept, not indexed') },
           { label: t('Template'), children: <Typography.Text code>{setup.template}</Typography.Text> },
         ]}
       />

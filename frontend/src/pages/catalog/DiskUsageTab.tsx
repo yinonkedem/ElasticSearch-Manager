@@ -6,7 +6,7 @@ import { api, type DiskUsageReport, type FamilyDetail, unwrap } from '../../api/
 import { useAuth } from '../../auth/AuthContext'
 import { SERIES } from '../../theme/viz'
 import { bytes, dateTime } from '../../utils/format'
-import { t } from '../../i18n'
+import { msg, t } from '../../i18n'
 
 interface Sizes {
   total: number
@@ -31,13 +31,13 @@ interface Row extends Sizes {
 }
 
 const META_HELP: Record<string, string> = {
-  _source: 'The original documents, as sent',
-  _id: 'Document IDs',
-  _seq_no: 'Sequence numbers (replication bookkeeping)',
-  _primary_term: 'Replication bookkeeping',
-  _version: 'Document versions',
-  _recovery_source: 'Kept briefly for replica recovery',
-  _ignored_source: 'Values kept for synthetic _source',
+  _source: msg('The original documents, as sent'),
+  _id: msg('Document IDs'),
+  _seq_no: msg('Sequence numbers (replication bookkeeping)'),
+  _primary_term: msg('Replication bookkeeping'),
+  _version: msg('Document versions'),
+  _recovery_source: msg('Kept briefly for replica recovery'),
+  _ignored_source: msg('Values kept for synthetic _source'),
 }
 
 function Share({ value }: { value: number }) {
@@ -69,7 +69,7 @@ function ResultTable({ result }: { result: Result }) {
           dataIndex: 'path',
           render: (p: string) =>
             META_HELP[p] ? (
-              <Tooltip title={META_HELP[p]}>
+              <Tooltip title={t(META_HELP[p] ?? '')}>
                 <Typography.Text code>{p}</Typography.Text>
               </Tooltip>
             ) : (

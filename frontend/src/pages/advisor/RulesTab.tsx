@@ -4,38 +4,38 @@ import { useState } from 'react'
 
 import { type AdvisorRule, api, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { t } from '../../i18n'
+import { msg, t } from '../../i18n'
 
 /** Words for the rules' settings; anything else shows its own name. */
 const VALUE_LABEL: Record<string, string> = {
-  small_gb: 'Small below (GB per shard)',
-  warn_primaries: 'Warning from (primary shards)',
-  max_gb: 'Largest shard (GB)',
-  max_docs: 'Most documents per shard',
-  warn_ratio: 'Warning at (share)',
-  critical_ratio: 'Critical at (share)',
-  ratio: 'Ratio',
-  min_difference: 'At least (shards apart)',
-  slack_days: 'Grace (days)',
-  age_factor: 'Older than (times max_age)',
-  size_factor: 'Bigger than (times max size)',
-  warn_gb: 'Warning from (GB)',
-  warn_indices: 'Warning from (indices)',
-  fields_per_week: 'New fields in a week',
-  min_fields: 'From (fields)',
-  max_used_ratio: 'Used at most (share)',
-  min_days: 'Watched at least (days)',
-  low_pct: 'Warning at (%)',
-  high_pct: 'Critical at (%)',
-  pct: 'At (%)',
-  stale_hours: 'Late after (hours)',
-  warn_days: 'Warning (days before)',
-  critical_days: 'Critical (days before)',
-  minutes: 'After (minutes)',
-  allowed: 'Allowed',
-  days: 'Unused for (days)',
-  min_bytes: 'From (bytes)',
-  min_gb: 'From (GB)',
+  small_gb: msg('Small below (GB per shard)'),
+  warn_primaries: msg('Warning from (primary shards)'),
+  max_gb: msg('Largest shard (GB)'),
+  max_docs: msg('Most documents per shard'),
+  warn_ratio: msg('Warning at (share)'),
+  critical_ratio: msg('Critical at (share)'),
+  ratio: msg('Ratio'),
+  min_difference: msg('At least (shards apart)'),
+  slack_days: msg('Grace (days)'),
+  age_factor: msg('Older than (times max_age)'),
+  size_factor: msg('Bigger than (times max size)'),
+  warn_gb: msg('Warning from (GB)'),
+  warn_indices: msg('Warning from (indices)'),
+  fields_per_week: msg('New fields in a week'),
+  min_fields: msg('From (fields)'),
+  max_used_ratio: msg('Used at most (share)'),
+  min_days: msg('Watched at least (days)'),
+  low_pct: msg('Warning at (%)'),
+  high_pct: msg('Critical at (%)'),
+  pct: msg('At (%)'),
+  stale_hours: msg('Late after (hours)'),
+  warn_days: msg('Warning (days before)'),
+  critical_days: msg('Critical (days before)'),
+  minutes: msg('After (minutes)'),
+  allowed: msg('Allowed'),
+  days: msg('Unused for (days)'),
+  min_bytes: msg('From (bytes)'),
+  min_gb: msg('From (GB)'),
 }
 
 function RuleEditor({ rule, environments }: { rule: AdvisorRule; environments: string[] }) {
@@ -61,20 +61,20 @@ function RuleEditor({ rule, environments }: { rule: AdvisorRule; environments: s
         {Object.entries(rule.defaults).map(([name, fallback]) => (
           <Flex key={name} vertical gap={2}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {VALUE_LABEL[name] ?? name}
+              {VALUE_LABEL[name] ? t(VALUE_LABEL[name] ?? '') : name}
             </Typography.Text>
             {Array.isArray(fallback) ? (
               <Select
                 mode="tags"
                 style={{ minWidth: 220 }}
-                aria-label={VALUE_LABEL[name] ?? name}
+                aria-label={VALUE_LABEL[name] ? t(VALUE_LABEL[name] ?? '') : name}
                 value={(values[name] as string[]) ?? []}
                 onChange={(next: string[]) => setValues((v) => ({ ...v, [name]: next }))}
               />
             ) : (
               <InputNumber
                 min={0}
-                aria-label={VALUE_LABEL[name] ?? name}
+                aria-label={VALUE_LABEL[name] ? t(VALUE_LABEL[name] ?? '') : name}
                 value={values[name] as number}
                 onChange={(next) => setValues((v) => ({ ...v, [name]: next ?? fallback }))}
               />

@@ -16,6 +16,8 @@ const SRC = join(__dirname, '..')
 const CALLS = new Set(['t', 'tx', 'msg'])
 // Shown as they are in both languages: the product, Kibana, a file format.
 const SAME_IN_BOTH = new Set(['ES Manager', 'Kibana', 'CSV'])
+// Keys of module-level tables whose values are not shown to people (selectors, URLs, code).
+const NOT_SHOWN = new Set(['target', 'path', 'href', 'method', 'query', 'pattern', 'example', 'code'])
 // Props that people read; their English must go through t().
 const VISIBLE = new Set([
   'title', 'label', 'placeholder', 'tooltip', 'okText', 'cancelText', 'description', 'message', 'extra', 'help',
@@ -69,6 +71,15 @@ function scan(): Found {
       }
       if (ts.isJsxText(node) && english(node.text.trim()) && !SAME_IN_BOTH.has(node.text.trim()) && !inCode(node, sf)) {
         found.untranslated.push(`${at(node)} "${node.text.trim()}"`)
+      }
+      // Tables of labels written at module level: their sentences must be marked with msg() to be translated.
+      if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.initializer) && / /.test(node.initializer.text)) {
+        let inFunction = false
+        for (let p: ts.Node | undefined = node.parent; p; p = p.parent) if (ts.isFunctionLike(p)) inFunction = true
+        const text = node.initializer.text
+        if (!inFunction && english(text) && !SAME_IN_BOTH.has(text) && !NOT_SHOWN.has(node.name.getText(sf))) {
+          found.untranslated.push(`${at(node)} ${node.name.getText(sf)}: "${text}"`)
+        }
       }
       if (ts.isJsxAttribute(node) && node.initializer && ts.isStringLiteral(node.initializer)) {
         if (VISIBLE.has(node.name.getText(sf)) && english(node.initializer.text) && node.initializer.text !== 'ES Manager') {

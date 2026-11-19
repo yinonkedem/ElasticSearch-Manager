@@ -10,6 +10,8 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Guides, runbooks and automations:** step-by-step guides for the teams, the DBA team's runbooks, and changes
   made from a few fields (an AD group's access like an existing role, on other index patterns) with a dry run.
 - **Hebrew and English, light and dark:** each person chooses; everything works offline.
+- **Help built in:** articles for every page and tours that point at the real buttons, for teams and for the
+  DBA team.
 
 Guides: [using it](docs/USER-GUIDE.md), [running it](docs/OPERATIONS.md), [installing it](deploy/airgap/INSTALL.md),
 [preparing the clusters](deploy/es-setup/README.md), [what changed](docs/CHANGELOG.md).
@@ -34,6 +36,7 @@ Every page shows which environment the portal manages, by name and color.
 | M8 | Hardening and v1.0: 2 clusters of 10,000 indices stay responsive, v0.2 upgrades to v1.0 with its data, a backup copied off the cluster restores, image hardening, optional outbound network policy, operations guide, user guide, SBOM and scan | done: **v1.0.0** |
 | M9 | Hebrew (right to left) and English, light and dark theme: every page and every sentence the server writes, chosen per person and kept in the account | done: **v1.1.0** |
 | M10 | Guides for the teams and runbooks for the DBA team (Markdown with pictures, versions, import of Markdown and text files, export to another environment's portal), shown in requests by the way the data is written; automations: changes made from a few fields (AD group access like an existing role, read-only access, S3 repository, lifecycle policy, and your own) with a dry run, apply or script, and a run history | done: **v1.2.0** |
+| M11 | Help built in: articles on every page for teams, viewers and the DBA team (Hebrew and English, also in the bundle as Markdown), tours that point at a page's real buttons and fields, and a help button on every page | done: **v1.3.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
