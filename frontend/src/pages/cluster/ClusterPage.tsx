@@ -14,6 +14,7 @@ import { STATUS } from '../../theme/viz'
 import { ago, bytes, count, dateTime, daysUntil, ms, pct, rate } from '../../utils/format'
 import { DataStreamsTab, IndicesTab, NodesTab } from './InventoryTabs'
 import { LifecycleTab, SecurityTab, SettingsTab, SnapshotsTab, TemplatesTab } from './ObjectTabs'
+import { ReportTab } from './ReportTab'
 import { t } from '../../i18n'
 
 function Tile({ label, value, note, alert }: { label: string; value: string; note?: string; alert?: boolean }) {
@@ -246,6 +247,7 @@ export function ClusterPage() {
         destroyOnHidden
         items={[
           { key: 'overview', label: t('Overview'), children: <Overview cluster={cluster} /> },
+          { key: 'report', label: t('Report'), children: <ReportTab clusterId={clusterId} /> },
           {
             key: 'findings',
             label: t('Advisor'),

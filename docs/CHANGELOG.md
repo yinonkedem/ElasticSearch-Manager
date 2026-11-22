@@ -1,5 +1,36 @@
 # Changes
 
+## 1.5.0
+
+**The cluster report.**
+
+- A **Report** tab on every cluster's page, from the DBA team's own report script: every index by **system** (the
+  first word of its name) and **pattern** (the first two words), with each pattern's type (daily, weekly, monthly,
+  yearly, rollover, data stream), health, indices, shards, documents, sizes, share, oldest and newest index, and its
+  **project**. Click a pattern for its indices; group by system; filter; CSV.
+- A **data stream** is one pattern under its own name; in Elastic's names (`logs-`, `metrics-`, `traces-`) the
+  system is the dataset's first word, so `logs-orders.events-prod` and `orders-customers-v1` are one system.
+- **Cluster health and disk**: the disk of each data node, what is free before the **low watermark taken from the
+  cluster's settings** (a percent, a ratio or bytes; from 8.5, the 200 GB headroom of large disks), and the time
+  left at the growth ES Manager measured in the last 30 days. The Capacity report uses the same watermark now
+  (it assumed 85% before).
+- **Storage per month and year of data**, by system, and the **size ES Manager measured** each day.
+- **Scan now**: the worker collects the cluster at once (every job but field usage), and the report refreshes when
+  it ends. Viewers and admins may scan; scans are audited.
+- **Download HTML**: the whole report as one page, in the reader's language (Hebrew right to left too), that opens
+  anywhere, also offline.
+- **Systems and projects**: a project rule can now be a **system** (`orders`: every index whose first word is
+  orders, on every cluster). **Link…** in the report gives a system without a project to a project, or to a new
+  one of the same name. Admins set the naming rule (the separators, patterns of your own, internal indices).
+- **The report without the portal**: `tools/es_index_report.py` in the bundle, Python 3.6+ and the standard library
+  only. Fixed against the original script: data streams were missing (their `.ds-` indices were skipped), the
+  watermark was always 85%, a year without data between older and newer indices stopped the report, times mixed
+  local and UTC, and the `--serve` page's refresh button could be pressed by another site.
+- Help: a new article (**The cluster report**); the articles on clusters, projects and reports cover it.
+
+Upgrading from 1.4.0: as before (OPERATIONS.md, Upgrades). The migration (0014) adds the kind of an ownership rule
+and the table of scans; it rewrites nothing.
+
 ## 1.4.0
 
 **Change and retire requests, the project report, guides from Word.**

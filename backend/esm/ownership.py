@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.db.models import EsFamily, EsIndex, EsObject, FamilyAssignment, OwnershipRule, Project
 from esm.i18n import N_, t
+from esm.reports.naming import Naming, family_systems, load_naming
 
 # _meta keys that name a project, in order. ES Manager's own provisioning writes "project".
 META_KEYS = ("project", "team")
@@ -63,11 +64,19 @@ class RuleRef:
     pattern: str
     cluster_id: int | None
     priority: int
+    kind: str = "pattern"  # pattern: matched against names; system: the first word of the names
 
-    def matches(self, cluster_id: int, names: list[str]) -> bool:
+    def matches(self, cluster_id: int, names: list[str], systems: set[str] | None = None) -> bool:
         if self.cluster_id is not None and self.cluster_id != cluster_id:
             return False
+        if self.kind == "system":
+            return self.pattern.lower() in (systems or set())
         return any(fnmatchcase(name, self.pattern) for name in names)
+
+    @property
+    def detail(self) -> str:
+        """Why a family belongs to the project, as stored (English)."""
+        return f"system {self.pattern}" if self.kind == "system" else f"rule {self.pattern}"
 
 
 def ordered(rules: list[RuleRef]) -> list[RuleRef]:
@@ -91,14 +100,15 @@ def resolve(
     assigned: int | None,
     projects: dict[str, ProjectRef],
     rules: list[RuleRef],
+    systems: set[str] | None = None,
 ) -> Owner | None:
     if assigned is not None:
         return Owner(assigned, "assigned", N_("assigned by an admin"))
     if meta_value and meta_value.lower() in projects:
         return Owner(projects[meta_value.lower()].id, "meta", f"_meta of its {meta_source or 'template'}")
     for rule in rules:
-        if rule.matches(cluster_id, names):
-            return Owner(rule.project_id, "rule", f"rule {rule.pattern}")
+        if rule.matches(cluster_id, names, systems):
+            return Owner(rule.project_id, "rule", rule.detail)
     return None
 
 
@@ -111,6 +121,8 @@ def detail_out(source: str | None, detail: str | None) -> str | None:
         return detail
     if source == "rule" and detail.startswith("rule "):
         return t("rule {pattern}", pattern=detail.removeprefix("rule "))
+    if source == "rule" and detail.startswith("system "):
+        return t("system {name}", name=detail.removeprefix("system "))
     if source == "meta" and detail.startswith("_meta of its "):
         return t("_meta of its {source}", source=t(detail.removeprefix("_meta of its ")))
     return t(detail) if source == "assigned" else detail
@@ -121,10 +133,11 @@ async def assign_owners(db: AsyncSession, cluster_id: int | None = None) -> int:
     projects = by_name([ProjectRef.of(p) for p in await db.scalars(select(Project))])
     rules = ordered(
         [
-            RuleRef(r.id, r.project_id, r.pattern, r.cluster_id, r.priority)
+            RuleRef(r.id, r.project_id, r.pattern, r.cluster_id, r.priority, r.kind)
             for r in await db.scalars(select(OwnershipRule))
         ]
     )
+    naming: Naming | None = await load_naming(db) if any(r.kind == "system" for r in rules) else None
     assignments = {
         (a.cluster_id, a.family_key): a.project_id for a in await db.scalars(select(FamilyAssignment))
     }
@@ -149,6 +162,7 @@ async def assign_owners(db: AsyncSession, cluster_id: int | None = None) -> int:
             assigned=assignments.get((fam.cluster_id, fam.key)),
             projects=projects,
             rules=rules,
+            systems=family_systems(fam.name, fam.pattern, fam.kind, naming) if naming else None,
         )
         new = (owner.project_id, owner.source, owner.detail) if owner else (None, None, None)
         if (fam.project_id, fam.owner_source, fam.owner_detail) != new:

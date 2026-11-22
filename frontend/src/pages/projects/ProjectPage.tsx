@@ -15,6 +15,7 @@ import {
   Popconfirm,
   Result,
   Row,
+  Segmented,
   Select,
   Skeleton,
   Table,
@@ -262,16 +263,21 @@ function Rules({ project }: { project: ProjectDetail }) {
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const admin = hasRole('admin')
-  const [form] = Form.useForm<{ pattern: string; priority: number; note?: string }>()
+  const [form] = Form.useForm<RuleValues>()
+  const kind = (Form.useWatch('kind', form) as RuleValues['kind'] | undefined) ?? 'pattern'
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['project', project.id] })
     void queryClient.invalidateQueries({ queryKey: ['unowned'] })
   }
   const add = useMutation({
-    mutationFn: async (values: { pattern: string; priority: number; note?: string }) =>
+    mutationFn: async (values: RuleValues) =>
       unwrap(await api.POST('/api/projects/{project_id}/rules', { params: { path: { project_id: project.id } }, body: { ...values, note: values.note || null } })),
     onSuccess: (rule) => {
-      void message.success(t('Rule {pattern} owns {count} index pattern(s)', { pattern: rule.pattern, count: rule.owns }))
+      void message.success(
+        rule.kind === 'system'
+          ? t('System {system} owns {count} index pattern(s)', { system: rule.pattern, count: rule.owns })
+          : t('Rule {pattern} owns {count} index pattern(s)', { pattern: rule.pattern, count: rule.owns }),
+      )
       form.resetFields()
       refresh()
     },
@@ -285,10 +291,19 @@ function Rules({ project }: { project: ProjectDetail }) {
   return (
     <Flex vertical gap={12}>
       <Typography.Text type="secondary">{t("Index name patterns this project owns, on every cluster of this portal. A pattern's _meta and an admin's assignment come first; among rules, the higher priority wins, then the more specific pattern.")}</Typography.Text>
+      <Typography.Text type="secondary">{t('A system rule gives the project every index whose first word is the system, by the naming rule of the cluster report (orders: orders-events-2026.11.01, orders_api, logs-orders.events-prod).')}</Typography.Text>
       {admin && (
-        <Form form={form} layout="inline" initialValues={{ priority: 100 }} onFinish={(values) => add.mutate(values)}>
-          <Form.Item name="pattern" rules={[{ required: true, message: t('Enter a pattern') }]}>
-            <Input placeholder={t('orders-*')} style={{ width: 220 }} />
+        <Form form={form} layout="inline" initialValues={{ kind: 'pattern', priority: 100 }} onFinish={(values) => add.mutate(values)}>
+          <Form.Item name="kind">
+            <Segmented
+              options={[
+                { value: 'pattern', label: t('Index pattern') },
+                { value: 'system', label: t('System') },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item name="pattern" rules={[{ required: true, message: kind === 'system' ? t('Enter a system') : t('Enter a pattern') }]}>
+            <Input placeholder={kind === 'system' ? t('orders') : t('orders-*')} style={{ width: 220 }} />
           </Form.Item>
           <Form.Item name="priority" tooltip={t('Higher wins')}>
             <InputNumber min={0} max={1000} style={{ width: 90 }} />
@@ -306,7 +321,16 @@ function Rules({ project }: { project: ProjectDetail }) {
         pagination={false}
         locale={{ emptyText: t('No rules.') }}
         columns={[
-          { title: t('Pattern'), dataIndex: 'pattern', render: (p: string) => <Typography.Text code>{p}</Typography.Text> },
+          {
+            title: t('Pattern'),
+            dataIndex: 'pattern',
+            render: (p: string, r) => (
+              <Flex gap={6} align="center">
+                {r.kind === 'system' && <Tag color="blue">{t('system')}</Tag>}
+                <Typography.Text code>{p}</Typography.Text>
+              </Flex>
+            ),
+          },
           { title: t('Cluster'), dataIndex: 'cluster', render: (c: string | null) => c ?? t('every cluster') },
           { title: t('Priority'), dataIndex: 'priority', align: 'right' },
           { title: t('Owns now'), dataIndex: 'owns', align: 'right' },
@@ -327,6 +351,13 @@ function Rules({ project }: { project: ProjectDetail }) {
       />
     </Flex>
   )
+}
+
+interface RuleValues {
+  kind: 'pattern' | 'system'
+  pattern: string
+  priority: number
+  note?: string
 }
 
 function Activity({ events }: { events: ChangeEvent[] }) {

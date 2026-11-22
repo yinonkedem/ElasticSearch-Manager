@@ -18,9 +18,21 @@ async function signIn(page: Page) {
   await expect(page.getByRole('heading', { name: 'Fleet overview' })).toBeVisible()
 }
 
+type Admin = { id: number; name: string }
+
+/** A cluster an earlier run left behind (it stopped before removing it) would block adding it again. */
+async function removeLeftover(page: Page, csrf: string) {
+  const clusters = (await (await page.request.get('/api/admin/clusters')).json()) as Admin[]
+  for (const cluster of clusters.filter((c) => c.name === NAME)) {
+    await page.request.delete(`/api/admin/clusters/${cluster.id}`, { headers: { 'X-CSRF-Token': csrf } })
+  }
+}
+
 test('add a cluster with a connection test, see it collected, then remove it', async ({ page }) => {
   test.setTimeout(120_000)
   await signIn(page)
+  const csrf = (await (await page.request.get('/api/auth/me')).json()) as { csrf_token: string }
+  await removeLeftover(page, csrf.csrf_token)
 
   await page.goto('/admin/clusters')
   await page.getByRole('button', { name: 'Add cluster' }).first().click()
@@ -49,6 +61,11 @@ test('add a cluster with a connection test, see it collected, then remove it', a
   await expect(card).toBeVisible()
   await expect(card.getByText('8.19.25')).toBeVisible({ timeout: 60_000 })
 
+  // Its indices come a few seconds after its version (a later job): wait for them before opening the tab.
+  const id = ((await (await page.request.get('/api/admin/clusters')).json()) as Admin[]).find((c) => c.name === NAME)?.id
+  await expect
+    .poll(async () => JSON.stringify(await (await page.request.get(`/api/clusters/${id}/indices`)).json()), { timeout: 60_000 })
+    .toContain('orders-prod')
   await card.click()
   await expect(page.getByRole('heading', { name: NAME })).toBeVisible()
   await page.getByRole('tab', { name: 'Indices' }).click()

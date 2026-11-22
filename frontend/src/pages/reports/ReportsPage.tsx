@@ -4,11 +4,12 @@ import { Alert, Button, Card, Empty, Flex, Segmented, Statistic, Table, Tabs, Ta
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { api, unwrap } from '../../api/client'
+import { api, type ReportWatermark, unwrap } from '../../api/client'
 import { TimeSeriesChart } from '../../components/TimeSeriesChart'
 import { INK, SERIES } from '../../theme/viz'
 import { bytes, count, date as formatDate, dateTime, rate } from '../../utils/format'
 import { language, t } from '../../i18n'
+import { watermarkText } from '../cluster/watermark'
 
 type Row = Record<string, unknown>
 
@@ -42,7 +43,7 @@ function Forecast({ row }: { row: Row }) {
     return days > 3650 ? (
       <Typography.Text>{t('more than 10 years')}</Typography.Text>
     ) : (
-      <Tooltip title={t('At {size} a day', { size: bytes(row.growth_per_day as number) })}>
+      <Tooltip title={t('At {size} a day; low watermark {watermark}', { size: bytes(row.growth_per_day as number), watermark: watermarkText(row.watermark as ReportWatermark | null) })}>
         <Typography.Text strong={days < 90} type={days < 30 ? 'danger' : undefined}>{t('in {days} days ({date})', { days: Math.round(days), date: formatDate(date.toISOString()) })}</Typography.Text>
       </Tooltip>
     )
@@ -58,7 +59,7 @@ function CapacityTab() {
     <Flex vertical gap={12}>
       <Flex justify="space-between" align="center" wrap gap={8}>
         <Typography.Text type="secondary">
-          {t("When each cluster's disks reach {pct}% (the low watermark: no new shards go there), at the pace the stored data grew in the last 30 days.", { pct: Math.round((data?.watermark ?? 0.85) * 100) })}
+          {t("When each cluster's data nodes reach their low watermark (from the cluster's settings: no new shards go there), at the pace the stored data grew in the last 30 days.")}
         </Typography.Text>
         <Csv path="/api/reports/capacity.csv" />
       </Flex>

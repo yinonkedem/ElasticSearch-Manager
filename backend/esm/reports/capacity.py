@@ -1,5 +1,5 @@
-"""Disk capacity: how full each cluster is, how fast it fills, when it reaches the 85% watermark, and which
-index patterns grow."""
+"""Disk capacity: how full each cluster is, how fast it fills, when it reaches its low disk watermark (each
+data node's, from the cluster settings), and which index patterns grow."""
 
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -9,10 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm.advisor.facts import is_data_node
-from esm.db.models import Cluster, EsFamily, EsNode, Project
+from esm.db.models import Cluster, EsFamily, EsNode, EsObject, Project
+from esm.reports import es_index_report as core
 from esm.telemetry.store import TelemetryStore
 
-WATERMARK = 0.85  # Elasticsearch stops placing shards on a node past its low watermark
+WATERMARK = core.DEFAULT_LOW  # the default low watermark: past it, no new shards go to a node
 MIN_HISTORY_DAYS = 2  # a slope from less history says little
 TOP_FAMILIES = 50
 
@@ -31,6 +32,8 @@ class ClusterCapacity:
     history_days: float
     days_to_watermark: float | None  # None: not growing, or not enough history
     points: list[tuple[int, float]] = field(default_factory=list)  # (ms, store bytes) behind the trend
+    headroom_bytes: int = 0  # what the data nodes may still take before their low watermark
+    watermark: dict[str, Any] | None = None  # the low watermark, as the cluster report shows it
 
 
 def slope(points: list[tuple[int, float]]) -> float | None:
@@ -46,11 +49,27 @@ def slope(points: list[tuple[int, float]]) -> float | None:
     return sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True)) / spread
 
 
-def forecast(total: int, used: int, per_day: float | None) -> float | None:
-    """Days until the disk is WATERMARK full, at that pace; None when it is not filling up."""
-    if not per_day or per_day <= 0 or not total:
+def forecast(headroom: int, per_day: float | None) -> float | None:
+    """Days until the data nodes reach their low watermark, at that pace; None when not filling up."""
+    if not per_day or per_day <= 0:
         return None
-    return max(0.0, (total * WATERMARK - used) / per_day)
+    return max(0.0, headroom / per_day)
+
+
+async def watermarks(db: AsyncSession) -> dict[int, dict[str, Any]]:
+    """Each cluster's low watermark, from its collected settings."""
+    rows = await db.execute(
+        select(Cluster.id, Cluster.version, EsObject.body).outerjoin(
+            EsObject,
+            (EsObject.cluster_id == Cluster.id)
+            & (EsObject.kind == "cluster_settings")
+            & EsObject.deleted_at.is_(None),
+        )
+    )
+    return {
+        cluster_id: core.low_watermark(core.disk_settings(body) if body else None, version)
+        for cluster_id, version, body in rows.all()
+    }
 
 
 async def capacity(
@@ -61,11 +80,18 @@ async def capacity(
     for node in await db.scalars(select(EsNode).where(EsNode.left_at.is_(None))):
         if is_data_node(node.roles):
             nodes.setdefault(node.cluster_id, []).append(node)
+    limits = await watermarks(db)
     out = []
     for cluster in clusters:
         mine = nodes.get(cluster.id, [])
         total = sum(int((n.stats or {}).get("disk_total") or 0) for n in mine)
         free = sum(int((n.stats or {}).get("disk_available") or 0) for n in mine)
+        watermark = limits.get(cluster.id) or core.low_watermark(None, cluster.version)
+        headroom = 0
+        for n in mine:
+            node_total = int((n.stats or {}).get("disk_total") or 0)
+            node_used = node_total - int((n.stats or {}).get("disk_available") or 0)
+            headroom += max(0, core.watermark_limit(node_total, watermark) - node_used)
         percents = [float(p) for n in mine if (p := (n.stats or {}).get("disk_pct")) is not None]
         fullest = max(percents) if percents else None
         points: list[tuple[int, float]] = []
@@ -93,8 +119,10 @@ async def capacity(
                 store_bytes=int(points[-1][1]) if points else None,
                 growth_per_day=per_day,
                 history_days=round(history, 1),
-                days_to_watermark=forecast(total, used, per_day),
+                days_to_watermark=forecast(headroom, per_day) if total else None,
                 points=points,
+                headroom_bytes=headroom,
+                watermark=core.watermark_out(watermark),
             )
         )
     return out

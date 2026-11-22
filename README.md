@@ -7,6 +7,8 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Activity:** every change and every user action, from cluster state and security audit logs.
 - **Onboarding:** a request form for new teams that turns their answers into a best-practice setup.
 - **Advisor and reports:** best-practice checks with fixes, capacity forecasts, usage by project.
+- **Cluster report:** every index of a cluster by system and pattern, with its project, storage per month and the
+  disk left before the watermark; a Scan now button, and the report as one HTML page (also as a standalone tool).
 - **Guides, runbooks and automations:** step-by-step guides for the teams, the DBA team's runbooks, and changes
   made from a few fields (an AD group's access like an existing role, on other index patterns) with a dry run.
 - **Hebrew and English, light and dark:** each person chooses; everything works offline.
@@ -38,6 +40,7 @@ Every page shows which environment the portal manages, by name and color.
 | M10 | Guides for the teams and runbooks for the DBA team (Markdown with pictures, versions, import of Markdown and text files, export to another environment's portal), shown in requests by the way the data is written; automations: changes made from a few fields (AD group access like an existing role, read-only access, S3 repository, lifecycle policy, and your own) with a dry run, apply or script, and a run history | done: **v1.2.0** |
 | M11 | Help built in: articles on every page for teams, viewers and the DBA team (Hebrew and English, also in the bundle as Markdown), tours that point at a page's real buttons and fields, and a help button on every page | done: **v1.3.0** |
 | M12 | Change and retire requests from a project's page (a change starts from what is set up and updates only what differs; retiring ends the project's access and keeps its data), a project report of everything it has on Elasticsearch (with a delete script for the DBA team, never run by the portal), and guides imported from Word documents, kept for download | done: **v1.4.0** |
+| M13 | The cluster report (from the DBA team's own report script): every index by system (the first word of its name) and pattern, with its project, health, shards, sizes, storage per month of data and measured size, the disk left before the cluster's real low watermark; Scan now (the worker collects at once), the report as one HTML page in the reader's language, systems given to projects with one rule; the script fixed and shipped on its own for hosts without the portal | done: **v1.5.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout
@@ -176,7 +179,7 @@ longer used, or when the UI shows English without `t()`. Elasticsearch terms sta
 ```bash
 make image                # image for this machine, esm:dev
 make k8s-test             # install the chart into kind with Pod Security "restricted" enforced
-make upgrade-test         # v1.0.0 -> this version in kind, then a backup / off-cluster copy / restore drill
+make upgrade-test         # the previous release -> this version in kind, then a backup / restore drill
 make scale-check          # 2 synthetic clusters of 10,000 indices: collection, advisor and API pages on budget
 make bundle               # dist/esm-bundle-<version>.tar: linux/amd64 images, chart, helm, docs, SBOM, scan
 make airgap-smoke         # run the bundled amd64 image on a network with no internet access

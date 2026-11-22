@@ -2021,6 +2021,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clusters/{cluster_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description Every index of the cluster by system and pattern, from what ES Manager collected.
+         */
+        get: operations["get_report_api_clusters__cluster_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/report.html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Page
+         * @description The report as one self-contained page, in the reader's language: it opens anywhere, offline.
+         */
+        get: operations["report_page_api_clusters__cluster_id__report_html_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-naming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Naming
+         * @description How the report groups indices: system = first word, subsystem = second word.
+         */
+        get: operations["get_naming_api_report_naming_get"];
+        /** Put Naming */
+        put: operations["put_naming_api_report_naming_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Scan
+         * @description Collect the cluster now (every job but field usage). A scan already asked for is given back.
+         */
+        post: operations["request_scan_api_clusters__cluster_id__scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clusters/{cluster_id}/scans/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Scan */
+        get: operations["latest_scan_api_clusters__cluster_id__scans_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2764,6 +2862,63 @@ export interface components {
             jobs: {
                 [key: string]: unknown;
             };
+        };
+        /** ClusterHealthDisk */
+        ClusterHealthDisk: {
+            /** Status */
+            status: string | null;
+            /** Nodes */
+            nodes: number | null;
+            /** Data Nodes */
+            data_nodes: number | null;
+            /** Active Primary Shards */
+            active_primary_shards: number | null;
+            /** Active Shards */
+            active_shards: number | null;
+            /** Relocating Shards */
+            relocating_shards: number | null;
+            /** Initializing Shards */
+            initializing_shards: number | null;
+            /** Unassigned Shards */
+            unassigned_shards: number | null;
+            /** Active Shards Percent */
+            active_shards_percent: number | null;
+            /** Disk Nodes */
+            disk_nodes: components["schemas"]["ReportNode"][];
+            /** Disk Total */
+            disk_total: number;
+            /** Disk Used */
+            disk_used: number;
+            /** Headroom Bytes */
+            headroom_bytes: number;
+            watermark: components["schemas"]["ReportWatermark"];
+            /** Growth Per Day */
+            growth_per_day: number | null;
+            /** Growth Method */
+            growth_method: string | null;
+            /** Growth Basis */
+            growth_basis: number | null;
+            /** Runway Days */
+            runway_days: number | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ClusterReport */
+        ClusterReport: {
+            meta: components["schemas"]["ReportMeta"];
+            totals: components["schemas"]["ReportTotals"];
+            /** Groups */
+            groups: components["schemas"]["ReportPatternRow"][];
+            /** Systems */
+            systems: components["schemas"]["ReportSystem"][];
+            timeline: components["schemas"]["ReportTimeline"];
+            /** History */
+            history: components["schemas"]["ReportSnapshot"][];
+            cluster: components["schemas"]["ClusterHealthDisk"] | null;
+            /** Links */
+            links: components["schemas"]["SystemLink"][];
+            /** Collected At */
+            collected_at: string | null;
         };
         /** ClusterUpdate */
         ClusterUpdate: {
@@ -4022,6 +4177,30 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** NamingIn */
+        NamingIn: {
+            /**
+             * Separators
+             * @default -_
+             */
+            separators: string;
+            /** Patterns */
+            patterns?: string[];
+            /**
+             * Include System
+             * @default false
+             */
+            include_system: boolean;
+        };
+        /** NamingOut */
+        NamingOut: {
+            /** Separators */
+            separators: string;
+            /** Patterns */
+            patterns: string[];
+            /** Include System */
+            include_system: boolean;
+        };
         /** NewKey */
         NewKey: {
             /** Name */
@@ -4578,6 +4757,15 @@ export interface components {
             /** Fits */
             fits: components["schemas"]["FitOut"][];
         };
+        /** ReportBySystem */
+        ReportBySystem: {
+            /** S */
+            s: number;
+            /** P */
+            p: number;
+            /** N */
+            n: number;
+        };
         /** ReportCluster */
         ReportCluster: {
             /** Id */
@@ -4637,6 +4825,83 @@ export interface components {
             /** Lifecycle Error */
             lifecycle_error: string | null;
         };
+        /** ReportMember */
+        ReportMember: {
+            /** Index */
+            index: string;
+            /** Health */
+            health: string;
+            /** Status */
+            status: string;
+            /** Pri */
+            pri: number;
+            /** Rep */
+            rep: number;
+            /** Shards */
+            shards: number;
+            /** Docs */
+            docs: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Created */
+            created: string;
+            /** Month */
+            month: string | null;
+            /** Month Src */
+            month_src: string | null;
+        };
+        /** ReportMeta */
+        ReportMeta: {
+            /** Cluster Name */
+            cluster_name: string;
+            /** Es Version */
+            es_version: string;
+            /** Source */
+            source: string;
+            /** Generated */
+            generated: string;
+            /** Timezone */
+            timezone: string;
+            /** Include System */
+            include_system: boolean;
+            /** Separators */
+            separators: string;
+            /** Explicit Patterns */
+            explicit_patterns: string[];
+            /** Projects */
+            projects: boolean;
+            /** History Source */
+            history_source: string | null;
+            /** History Note */
+            history_note: string | null;
+        };
+        /** ReportNode */
+        ReportNode: {
+            /** Node */
+            node: string;
+            /** Host */
+            host: string;
+            /** Ip */
+            ip: string;
+            /** Shards */
+            shards: number;
+            /** Indices Bytes */
+            indices_bytes: number;
+            /** Used Bytes */
+            used_bytes: number;
+            /** Avail Bytes */
+            avail_bytes: number;
+            /** Total Bytes */
+            total_bytes: number;
+            /** Limit Bytes */
+            limit_bytes: number;
+            /** Limit Pct */
+            limit_pct: number | null;
+            /** Percent */
+            percent: number;
+        };
         /** ReportObject */
         ReportObject: {
             /** Kind */
@@ -4649,6 +4914,15 @@ export interface components {
             managed: boolean;
             /** Detail */
             detail: string | null;
+        };
+        /** ReportOwner */
+        ReportOwner: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
         };
         /** ReportPattern */
         ReportPattern: {
@@ -4689,6 +4963,90 @@ export interface components {
             /** Index List */
             index_list: components["schemas"]["ReportIndex"][];
         };
+        /** ReportPatternRow */
+        ReportPatternRow: {
+            /** Pattern */
+            pattern: string;
+            /** System */
+            system: string;
+            /** Subsystem */
+            subsystem: string;
+            /** Granularity */
+            granularity: string;
+            /** Index Count */
+            index_count: number;
+            /** Pri Shards */
+            pri_shards: number;
+            /** Rep Shards */
+            rep_shards: number;
+            /** Total Shards */
+            total_shards: number;
+            /** Docs */
+            docs: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Avg Index Bytes */
+            avg_index_bytes: number;
+            /** Avg Pri Index Bytes */
+            avg_pri_index_bytes: number;
+            /** Avg Pri Shard Bytes */
+            avg_pri_shard_bytes: number;
+            /** Max Index Bytes */
+            max_index_bytes: number;
+            /** Pct */
+            pct: number;
+            /** Health */
+            health: string;
+            /** Health Counts */
+            health_counts: {
+                [key: string]: number;
+            };
+            /** Closed */
+            closed: number;
+            /** Replicas */
+            replicas: number[];
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
+            /** First Created */
+            first_created: string;
+            /** Last Created */
+            last_created: string;
+            /** Owners */
+            owners: components["schemas"]["ReportOwner"][];
+            /** Unowned */
+            unowned: number;
+            /** Members */
+            members: components["schemas"]["ReportMember"][];
+        };
+        /** ReportPeriod */
+        ReportPeriod: {
+            /** Period */
+            period: string;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Index Count */
+            index_count: number;
+            /** Docs */
+            docs: number;
+            /** By System */
+            by_system: {
+                [key: string]: components["schemas"]["ReportBySystem"];
+            };
+            /** Partial */
+            partial: boolean;
+            /** Cumulative Bytes */
+            cumulative_bytes: number;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Months */
+            months?: number | null;
+        };
         /** ReportRequest */
         ReportRequest: {
             /** Id */
@@ -4708,6 +5066,104 @@ export interface components {
             created_at: string;
             /** Decided At */
             decided_at: string | null;
+        };
+        /** ReportSnapshot */
+        ReportSnapshot: {
+            /** Time */
+            time: string;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Index Count */
+            index_count: number | null;
+        };
+        /** ReportSystem */
+        ReportSystem: {
+            /** System */
+            system: string;
+            /** Patterns */
+            patterns: string[];
+            /** Pattern Count */
+            pattern_count: number;
+            /** Index Count */
+            index_count: number;
+            /** Pri Shards */
+            pri_shards: number;
+            /** Rep Shards */
+            rep_shards: number;
+            /** Total Shards */
+            total_shards: number;
+            /** Docs */
+            docs: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Avg Index Bytes */
+            avg_index_bytes: number;
+            /** Pct */
+            pct: number;
+            /** Owners */
+            owners: components["schemas"]["ReportOwner"][];
+            /** Unowned */
+            unowned: number;
+        };
+        /** ReportTimeline */
+        ReportTimeline: {
+            /** Months */
+            months: components["schemas"]["ReportPeriod"][];
+            /** Years */
+            years: components["schemas"]["ReportPeriod"][];
+            undated: components["schemas"]["ReportUndated"];
+            /** Sources */
+            sources: {
+                [key: string]: number;
+            };
+        };
+        /** ReportTotals */
+        ReportTotals: {
+            /** Index Count */
+            index_count: number;
+            /** Pri Shards */
+            pri_shards: number;
+            /** Rep Shards */
+            rep_shards: number;
+            /** Total Shards */
+            total_shards: number;
+            /** Docs */
+            docs: number;
+            /** Store Bytes */
+            store_bytes: number;
+            /** Pri Store Bytes */
+            pri_store_bytes: number;
+            /** Patterns */
+            patterns: number;
+            /** Systems */
+            systems: number;
+            /** Avg Index Bytes */
+            avg_index_bytes: number;
+        };
+        /** ReportUndated */
+        ReportUndated: {
+            /** Index Count */
+            index_count: number;
+            /** Store Bytes */
+            store_bytes: number;
+        };
+        /** ReportWatermark */
+        ReportWatermark: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ratio" | "bytes" | "off";
+            /** Pct */
+            pct: number | null;
+            /** Free Bytes */
+            free_bytes: number | null;
+            /** Headroom Bytes */
+            headroom_bytes: number | null;
+            /** Explicit */
+            explicit: boolean | null;
         };
         /** RequestContact */
         RequestContact: {
@@ -4896,6 +5352,12 @@ export interface components {
         };
         /** RuleIn */
         RuleIn: {
+            /**
+             * Kind
+             * @default pattern
+             * @enum {string}
+             */
+            kind: "pattern" | "system";
             /** Pattern */
             pattern: string;
             /** Cluster Id */
@@ -4912,6 +5374,11 @@ export interface components {
         RuleOut: {
             /** Id */
             id: number;
+            /**
+             * Kind
+             * @default pattern
+             */
+            kind: string;
             /** Pattern */
             pattern: string;
             /** Cluster Id */
@@ -4996,6 +5463,35 @@ export interface components {
             sorted_by: string | null;
             /** Saved Account */
             saved_account: string | null;
+        };
+        /** ScanOut */
+        ScanOut: {
+            /** Id */
+            id: number;
+            /** Cluster Id */
+            cluster_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "running" | "done" | "failed";
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Jobs */
+            jobs: {
+                [key: string]: unknown;
+            };
+            /** Error */
+            error: string | null;
         };
         /** ScriptIn */
         ScriptIn: {
@@ -5300,6 +5796,21 @@ export interface components {
             schema_revision: string | null;
             /** Portal Id */
             portal_id?: string | null;
+        };
+        /** SystemLink */
+        SystemLink: {
+            /** System */
+            system: string;
+            /** Rule Id */
+            rule_id: number | null;
+            /** Rule Project Id */
+            rule_project_id: number | null;
+            /** Rule Project */
+            rule_project: string | null;
+            /** Suggest Project Id */
+            suggest_project_id: number | null;
+            /** Suggest Project */
+            suggest_project: string | null;
         };
         /** TargetRow */
         TargetRow: {
@@ -9757,6 +10268,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_clusters__cluster_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_page_api_clusters__cluster_id__report_html_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_naming_api_report_naming_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamingOut"];
+                };
+            };
+        };
+    };
+    put_naming_api_report_naming_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_scan_api_clusters__cluster_id__scans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_scan_api_clusters__cluster_id__scans_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanOut"] | null;
                 };
             };
             /** @description Validation Error */

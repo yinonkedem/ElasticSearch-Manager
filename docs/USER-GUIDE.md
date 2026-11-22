@@ -43,6 +43,15 @@ indexes and searches. A cluster that cannot be collected says why.
 ## A cluster
 
 - **Overview**: charts of the last hours to 90 days (from the telemetry store).
+- **Report**: every index by **system** (the first word of its name) and **pattern** (the first two words): the
+  cluster's health and disk, what is free before the low watermark (from the cluster's settings) and the time left
+  at the measured growth, the share of storage by system, every pattern with its type, health, shards, documents,
+  sizes, oldest and newest index and its project (click one for its indices), the storage per month or year of data,
+  and the size ES Manager measured each day. A data stream is one pattern; in `logs-`, `metrics-` and `traces-`
+  names, the system is the dataset's first word (`logs-orders.events-prod` is system `orders`). **Scan now**
+  collects the cluster at once (the report refreshes when the scan ends); **Download HTML** gives the whole report
+  as one page, in your language, that opens anywhere, also offline. Admins: **Link…** gives a system without a
+  project to a project (a system rule), and **Naming rule…** sets the separators (`-` and `_`) and your own patterns.
 - **Advisor**: its findings (see Advisor).
 - **Nodes, Indices, Data streams**: what is there, with sizes, shards and lifecycle state.
 - **Templates, Lifecycle, Snapshots, Security, Settings**: index and component templates, ILM policies,
@@ -72,7 +81,8 @@ On an index pattern's page:
 
 A project is a team's use of Elasticsearch: its people, contacts, criticality, and the index patterns it owns.
 An index pattern belongs to a project because an admin assigned it, because its `_meta.project` names the
-project (ES Manager's own setups always do), or because one of the project's ownership rules matches its name.
+project (ES Manager's own setups always do), or because one of the project's ownership rules matches its name: a
+pattern such as `orders-*`, or a **system** such as `orders` (every index whose first word is `orders`).
 **Unowned** lists the patterns nobody owns, with likely owners. A project's page shows its patterns, growth,
 credentials (roles, users and API keys that may use its data), people, rules, activity, and its findings.
 
@@ -215,7 +225,8 @@ never runs them.
 
 Each report downloads as CSV.
 
-- **Capacity**: when each cluster's disks reach 85% at the pace its data grew in the last 30 days.
+- **Capacity**: when each cluster's data nodes reach their low watermark (from the cluster's settings), at the pace
+  its data grew in the last 30 days.
 - **Growth**: the index patterns that grew most in 7 or 30 days.
 - **Usage by project**: storage, shards, documents, indexing and search, and the requests the audit logs counted
   on each project's data.

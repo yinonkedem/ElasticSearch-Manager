@@ -48,15 +48,16 @@ class ProjectMember(Base):
 
 
 class OwnershipRule(Base):
-    """An index name pattern a project owns, on one cluster or on all of them."""
+    """An index name pattern a project owns, or a whole system (by the naming rule), on one cluster or on
+    all of them."""
 
     __tablename__ = "ownership_rules"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
-    pattern: Mapped[str] = mapped_column(
-        String(400)
-    )  # e.g. orders-* (matched against patterns and index names)
+    # pattern: orders-* (matched against patterns and index names); system: orders (the first word)
+    kind: Mapped[str] = mapped_column(String(16), default="pattern", server_default="pattern")
+    pattern: Mapped[str] = mapped_column(String(400))
     cluster_id: Mapped[int | None] = mapped_column(ForeignKey("clusters.id", ondelete="CASCADE"))
     priority: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
     note: Mapped[str | None] = mapped_column(Text)

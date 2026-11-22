@@ -130,6 +130,40 @@ project has access). It never deletes data. To delete a retired project's data, 
 snapshot if needed, and runs it in Kibana Dev Tools. The project, its requests and its report stay in the
 portal; deleting the project in **Projects** removes only the portal's record.
 
+## The cluster report
+
+- Each cluster's **Report** tab is built from what the portal already collected: it makes no call to the cluster.
+  Its numbers come from the same code as the standalone tool below (`backend/esm/reports/es_index_report.py`).
+- **Scan now** asks the worker to run the cluster's collection jobs at once (all but field usage). The worker picks
+  it up within 2 seconds; one scan per cluster runs at a time, a scan that does not end in 10 minutes is marked
+  failed, and so is one the worker could not finish (a restart, or the cluster's connection changed). Scans are
+  audited as `cluster.scan`; viewers and admins may scan.
+- The low watermark comes from the cluster's settings (`cluster.routing.allocation.disk.watermark.low`, its
+  `max_headroom` on 8.5 and later, and `threshold_enabled`), per data node; the Capacity report uses it too.
+- **Naming rule…** (admins, audited as `report.naming`) is one setting for the portal: the separators between the
+  words of a name, forced patterns, and whether internal indices count. System rules of projects follow it.
+- **Download HTML** is rendered by the server in the reader's language; the file loads nothing from outside.
+
+## The cluster report without the portal
+
+`tools/es_index_report.py` (in the bundle, and in the repository) is the same report as a single file: Python 3.6 or
+later, standard library only, nothing to install. It reads a cluster with read-only calls (`/`, `_cat/indices`,
+`_data_stream`, `_cluster/health`, `_cat/allocation`, the disk settings of `_cluster/settings`; the `monitor`
+privilege is enough) and writes one self-contained HTML page (plus CSV or JSON on request):
+
+```bash
+# a live cluster; the password from the environment (or a prompt)
+ES_PASSWORD=... ./es_index_report.py --url https://es01:9200 --user elastic --cacert ca.crt --csv
+# offline: a saved _cat/indices on one host, the report on another
+./es_index_report.py --from-file indices.json
+# measured growth: run it monthly with the same history file
+./es_index_report.py --url https://es01:9200 --user elastic --cacert ca.crt --history /var/lib/es-report/history.json
+# a small web page that refreshes every 30 minutes (localhost; --web-user asks for a login)
+ES_PASSWORD=... ./es_index_report.py --url https://es01:9200 --user elastic --cacert ca.crt --serve --interval 30
+```
+
+`--help` lists every option (`--pattern`, `--separators`, `--include-system`, `--index-filter`, `--api-key`).
+
 ## Logs
 
 Every pod logs one JSON object per line to stdout (`ESM_LOG_JSON`). Useful events:
@@ -142,6 +176,7 @@ Every pod logs one JSON object per line to stdout (`ESM_LOG_JSON`). Useful event
 | `advisor.notify_failed` | The webhook or the mail server refused a message (messages go out in the language set in Admin → Notifications) |
 | `telemetry.write_failed` | The telemetry store refused points (see Troubleshooting) |
 | `housekeeping.done` | The daily cleanup and how many rows it removed |
+| `collect.scan_started`, `collect.scan_done`, `collect.scans_failed` | Scan now: a scan began, ended (`failed` lists the jobs that failed), or the worker could not read the scans |
 | `worker.leader_acquired`, `worker.standby` | Which worker replica leads |
 
 ## Size and limits

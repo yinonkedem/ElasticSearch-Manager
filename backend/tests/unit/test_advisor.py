@@ -492,8 +492,8 @@ def test_capacity_trend_and_forecast() -> None:
     points = [(n * day, 100.0 * GB + n * 2 * GB) for n in range(10)]
     per_day = slope(points)
     assert per_day == pytest.approx(2 * GB)
-    assert forecast(1000 * GB, 800 * GB, per_day) == pytest.approx(25.0)  # 850 GB is 85%
-    assert forecast(1000 * GB, 800 * GB, -1.0) is None and slope(points[:2]) is None
+    assert forecast(50 * GB, per_day) == pytest.approx(25.0)  # 50 GB left before the low watermark
+    assert forecast(50 * GB, -1.0) is None and slope(points[:2]) is None
 
 
 def test_csv_cells_never_run_as_formulas() -> None:

@@ -45,6 +45,9 @@ packages = ["esm"]
 line-length = 110
 target-version = "py313"
 
+[tool.ruff.format]
+exclude = ["esm/reports/es_index_report.py"]  # the standalone report keeps its own (Python 3.6) layout
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
 ignore = ["S101", "B008"]
@@ -53,6 +56,8 @@ allowed-confusables = ["ו"]  # Hebrew in tests: vav is a letter, not a Latin l
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106"]
 "esm/migrations/**" = ["E501"]
+# The standalone report runs on Python 3.6+ hosts without the portal: no 3.13 upgrades, and its page is one long string.
+"esm/reports/es_index_report.py" = ["UP", "E501", "B007", "B905", "RUF001", "RUF005", "RUF007", "S104", "S310"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -63,6 +68,15 @@ exclude = ["esm/migrations/"]
 [[tool.mypy.overrides]]
 module = ["asyncpg.*", "ldap3.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The standalone report keeps its own style: only the functions ES Manager calls are typed.
+module = ["esm.reports.es_index_report"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+check_untyped_defs = false
+warn_return_any = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

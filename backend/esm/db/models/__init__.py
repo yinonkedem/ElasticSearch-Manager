@@ -15,7 +15,7 @@ from esm.db.models.es import (
     MappingField,
 )
 from esm.db.models.guides import Automation, AutomationRun, Guide, GuideFile, GuideImage, GuideRevision
-from esm.db.models.inventory import ChangeEvent, Cluster, ClusterState, Collector, Environment
+from esm.db.models.inventory import ChangeEvent, Cluster, ClusterScan, ClusterState, Collector, Environment
 from esm.db.models.portal import AppSetting, PortalAudit
 from esm.db.models.projects import FamilyAssignment, OwnershipRule, Project, ProjectMember
 from esm.db.models.requests import OnboardingRequest, ProvisioningPlan, RequestActivity
@@ -29,6 +29,7 @@ __all__ = [
     "AutomationRun",
     "ChangeEvent",
     "Cluster",
+    "ClusterScan",
     "ClusterState",
     "Collector",
     "DiskUsageReport",

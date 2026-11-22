@@ -94,6 +94,30 @@ class ClusterState(Base):
     )
 
 
+class ClusterScan(Base):
+    """A collection of one cluster asked for now (Scan now): the worker runs the cluster's jobs at once."""
+
+    __tablename__ = "cluster_scans"
+    __table_args__ = (
+        Index(
+            "uq_cluster_scans_open",
+            "cluster_id",
+            unique=True,
+            postgresql_where=text("status IN ('requested', 'running')"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cluster_id: Mapped[int] = mapped_column(ForeignKey("clusters.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="requested", server_default="requested")
+    requested_by: Mapped[str | None] = mapped_column(String(128))
+    requested_at: Mapped[datetime] = created_at_column()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    jobs: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")  # job: {ok, error}
+    error: Mapped[str | None] = mapped_column(Text)
+
+
 class ChangeEvent(Base):
     """One change in one cluster: index created, mapping changed, template updated, node left..."""
 

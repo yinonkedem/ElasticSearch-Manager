@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -6402,6 +6402,244 @@
           }
         }
       }
+    },
+    "/api/clusters/{cluster_id}/report": {
+      "get": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Get Report",
+        "description": "Every index of the cluster by system and pattern, from what ES Manager collected.",
+        "operationId": "get_report_api_clusters__cluster_id__report_get",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{cluster_id}/report.html": {
+      "get": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Report Page",
+        "description": "The report as one self-contained page, in the reader's language: it opens anywhere, offline.",
+        "operationId": "report_page_api_clusters__cluster_id__report_html_get",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/report-naming": {
+      "get": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Get Naming",
+        "description": "How the report groups indices: system = first word, subsystem = second word.",
+        "operationId": "get_naming_api_report_naming_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamingOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Put Naming",
+        "operationId": "put_naming_api_report_naming_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{cluster_id}/scans": {
+      "post": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Request Scan",
+        "description": "Collect the cluster now (every job but field usage). A scan already asked for is given back.",
+        "operationId": "request_scan_api_clusters__cluster_id__scans_post",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{cluster_id}/scans/latest": {
+      "get": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Latest Scan",
+        "operationId": "latest_scan_api_clusters__cluster_id__scans_latest_get",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ScanOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Latest Scan Api Clusters  Cluster Id  Scans Latest Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8812,6 +9050,281 @@
           "jobs"
         ],
         "title": "ClusterDetail"
+      },
+      "ClusterHealthDisk": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "nodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nodes"
+          },
+          "data_nodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Nodes"
+          },
+          "active_primary_shards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Primary Shards"
+          },
+          "active_shards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Shards"
+          },
+          "relocating_shards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relocating Shards"
+          },
+          "initializing_shards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initializing Shards"
+          },
+          "unassigned_shards": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unassigned Shards"
+          },
+          "active_shards_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Shards Percent"
+          },
+          "disk_nodes": {
+            "items": {
+              "$ref": "#/components/schemas/ReportNode"
+            },
+            "type": "array",
+            "title": "Disk Nodes"
+          },
+          "disk_total": {
+            "type": "integer",
+            "title": "Disk Total"
+          },
+          "disk_used": {
+            "type": "integer",
+            "title": "Disk Used"
+          },
+          "headroom_bytes": {
+            "type": "integer",
+            "title": "Headroom Bytes"
+          },
+          "watermark": {
+            "$ref": "#/components/schemas/ReportWatermark"
+          },
+          "growth_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Per Day"
+          },
+          "growth_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Method"
+          },
+          "growth_basis": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Basis"
+          },
+          "runway_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runway Days"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "nodes",
+          "data_nodes",
+          "active_primary_shards",
+          "active_shards",
+          "relocating_shards",
+          "initializing_shards",
+          "unassigned_shards",
+          "active_shards_percent",
+          "disk_nodes",
+          "disk_total",
+          "disk_used",
+          "headroom_bytes",
+          "watermark",
+          "growth_per_day",
+          "growth_method",
+          "growth_basis",
+          "runway_days",
+          "warnings"
+        ],
+        "title": "ClusterHealthDisk"
+      },
+      "ClusterReport": {
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/ReportMeta"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ReportTotals"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ReportPatternRow"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSystem"
+            },
+            "type": "array",
+            "title": "Systems"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/ReportTimeline"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSnapshot"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "cluster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClusterHealthDisk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/SystemLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "collected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meta",
+          "totals",
+          "groups",
+          "systems",
+          "timeline",
+          "history",
+          "cluster",
+          "links",
+          "collected_at"
+        ],
+        "title": "ClusterReport"
       },
       "ClusterUpdate": {
         "properties": {
@@ -12971,6 +13484,58 @@
         ],
         "title": "MemberOut"
       },
+      "NamingIn": {
+        "properties": {
+          "separators": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 1,
+            "title": "Separators",
+            "default": "-_"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Patterns"
+          },
+          "include_system": {
+            "type": "boolean",
+            "title": "Include System",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "NamingIn"
+      },
+      "NamingOut": {
+        "properties": {
+          "separators": {
+            "type": "string",
+            "title": "Separators"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "include_system": {
+            "type": "boolean",
+            "title": "Include System"
+          }
+        },
+        "type": "object",
+        "required": [
+          "separators",
+          "patterns",
+          "include_system"
+        ],
+        "title": "NamingOut"
+      },
       "NewKey": {
         "properties": {
           "name": {
@@ -14843,6 +15408,29 @@
         ],
         "title": "RecommendationOut"
       },
+      "ReportBySystem": {
+        "properties": {
+          "s": {
+            "type": "integer",
+            "title": "S"
+          },
+          "p": {
+            "type": "integer",
+            "title": "P"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "s",
+          "p",
+          "n"
+        ],
+        "title": "ReportBySystem"
+      },
       "ReportCluster": {
         "properties": {
           "id": {
@@ -15101,6 +15689,238 @@
         ],
         "title": "ReportIndex"
       },
+      "ReportMember": {
+        "properties": {
+          "index": {
+            "type": "string",
+            "title": "Index"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pri": {
+            "type": "integer",
+            "title": "Pri"
+          },
+          "rep": {
+            "type": "integer",
+            "title": "Rep"
+          },
+          "shards": {
+            "type": "integer",
+            "title": "Shards"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          },
+          "pri_store_bytes": {
+            "type": "integer",
+            "title": "Pri Store Bytes"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "month_src": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month Src"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "health",
+          "status",
+          "pri",
+          "rep",
+          "shards",
+          "docs",
+          "store_bytes",
+          "pri_store_bytes",
+          "created",
+          "month",
+          "month_src"
+        ],
+        "title": "ReportMember"
+      },
+      "ReportMeta": {
+        "properties": {
+          "cluster_name": {
+            "type": "string",
+            "title": "Cluster Name"
+          },
+          "es_version": {
+            "type": "string",
+            "title": "Es Version"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "generated": {
+            "type": "string",
+            "title": "Generated"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "include_system": {
+            "type": "boolean",
+            "title": "Include System"
+          },
+          "separators": {
+            "type": "string",
+            "title": "Separators"
+          },
+          "explicit_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Explicit Patterns"
+          },
+          "projects": {
+            "type": "boolean",
+            "title": "Projects"
+          },
+          "history_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Source"
+          },
+          "history_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_name",
+          "es_version",
+          "source",
+          "generated",
+          "timezone",
+          "include_system",
+          "separators",
+          "explicit_patterns",
+          "projects",
+          "history_source",
+          "history_note"
+        ],
+        "title": "ReportMeta"
+      },
+      "ReportNode": {
+        "properties": {
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "ip": {
+            "type": "string",
+            "title": "Ip"
+          },
+          "shards": {
+            "type": "integer",
+            "title": "Shards"
+          },
+          "indices_bytes": {
+            "type": "integer",
+            "title": "Indices Bytes"
+          },
+          "used_bytes": {
+            "type": "integer",
+            "title": "Used Bytes"
+          },
+          "avail_bytes": {
+            "type": "integer",
+            "title": "Avail Bytes"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "title": "Total Bytes"
+          },
+          "limit_bytes": {
+            "type": "integer",
+            "title": "Limit Bytes"
+          },
+          "limit_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Pct"
+          },
+          "percent": {
+            "type": "number",
+            "title": "Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "host",
+          "ip",
+          "shards",
+          "indices_bytes",
+          "used_bytes",
+          "avail_bytes",
+          "total_bytes",
+          "limit_bytes",
+          "limit_pct",
+          "percent"
+        ],
+        "title": "ReportNode"
+      },
       "ReportObject": {
         "properties": {
           "kind": {
@@ -15140,6 +15960,29 @@
           "detail"
         ],
         "title": "ReportObject"
+      },
+      "ReportOwner": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "title": "ReportOwner"
       },
       "ReportPattern": {
         "properties": {
@@ -15300,6 +16143,235 @@
         ],
         "title": "ReportPattern"
       },
+      "ReportPatternRow": {
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "system": {
+            "type": "string",
+            "title": "System"
+          },
+          "subsystem": {
+            "type": "string",
+            "title": "Subsystem"
+          },
+          "granularity": {
+            "type": "string",
+            "title": "Granularity"
+          },
+          "index_count": {
+            "type": "integer",
+            "title": "Index Count"
+          },
+          "pri_shards": {
+            "type": "integer",
+            "title": "Pri Shards"
+          },
+          "rep_shards": {
+            "type": "integer",
+            "title": "Rep Shards"
+          },
+          "total_shards": {
+            "type": "integer",
+            "title": "Total Shards"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          },
+          "pri_store_bytes": {
+            "type": "integer",
+            "title": "Pri Store Bytes"
+          },
+          "avg_index_bytes": {
+            "type": "integer",
+            "title": "Avg Index Bytes"
+          },
+          "avg_pri_index_bytes": {
+            "type": "integer",
+            "title": "Avg Pri Index Bytes"
+          },
+          "avg_pri_shard_bytes": {
+            "type": "integer",
+            "title": "Avg Pri Shard Bytes"
+          },
+          "max_index_bytes": {
+            "type": "integer",
+            "title": "Max Index Bytes"
+          },
+          "pct": {
+            "type": "number",
+            "title": "Pct"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "health_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Health Counts"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "replicas": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Replicas"
+          },
+          "first": {
+            "type": "string",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "title": "Last"
+          },
+          "first_created": {
+            "type": "string",
+            "title": "First Created"
+          },
+          "last_created": {
+            "type": "string",
+            "title": "Last Created"
+          },
+          "owners": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOwner"
+            },
+            "type": "array",
+            "title": "Owners"
+          },
+          "unowned": {
+            "type": "integer",
+            "title": "Unowned"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ReportMember"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern",
+          "system",
+          "subsystem",
+          "granularity",
+          "index_count",
+          "pri_shards",
+          "rep_shards",
+          "total_shards",
+          "docs",
+          "store_bytes",
+          "pri_store_bytes",
+          "avg_index_bytes",
+          "avg_pri_index_bytes",
+          "avg_pri_shard_bytes",
+          "max_index_bytes",
+          "pct",
+          "health",
+          "health_counts",
+          "closed",
+          "replicas",
+          "first",
+          "last",
+          "first_created",
+          "last_created",
+          "owners",
+          "unowned",
+          "members"
+        ],
+        "title": "ReportPatternRow"
+      },
+      "ReportPeriod": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          },
+          "pri_store_bytes": {
+            "type": "integer",
+            "title": "Pri Store Bytes"
+          },
+          "index_count": {
+            "type": "integer",
+            "title": "Index Count"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "by_system": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReportBySystem"
+            },
+            "type": "object",
+            "title": "By System"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          },
+          "cumulative_bytes": {
+            "type": "integer",
+            "title": "Cumulative Bytes"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "store_bytes",
+          "pri_store_bytes",
+          "index_count",
+          "docs",
+          "by_system",
+          "partial",
+          "cumulative_bytes",
+          "change_pct"
+        ],
+        "title": "ReportPeriod"
+      },
       "ReportRequest": {
         "properties": {
           "id": {
@@ -15351,6 +16423,298 @@
           "decided_at"
         ],
         "title": "ReportRequest"
+      },
+      "ReportSnapshot": {
+        "properties": {
+          "time": {
+            "type": "string",
+            "title": "Time"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          },
+          "index_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "store_bytes",
+          "index_count"
+        ],
+        "title": "ReportSnapshot"
+      },
+      "ReportSystem": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "title": "System"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "pattern_count": {
+            "type": "integer",
+            "title": "Pattern Count"
+          },
+          "index_count": {
+            "type": "integer",
+            "title": "Index Count"
+          },
+          "pri_shards": {
+            "type": "integer",
+            "title": "Pri Shards"
+          },
+          "rep_shards": {
+            "type": "integer",
+            "title": "Rep Shards"
+          },
+          "total_shards": {
+            "type": "integer",
+            "title": "Total Shards"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          },
+          "pri_store_bytes": {
+            "type": "integer",
+            "title": "Pri Store Bytes"
+          },
+          "avg_index_bytes": {
+            "type": "integer",
+            "title": "Avg Index Bytes"
+          },
+          "pct": {
+            "type": "number",
+            "title": "Pct"
+          },
+          "owners": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOwner"
+            },
+            "type": "array",
+            "title": "Owners"
+          },
+          "unowned": {
+            "type": "integer",
+            "title": "Unowned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system",
+          "patterns",
+          "pattern_count",
+          "index_count",
+          "pri_shards",
+          "rep_shards",
+          "total_shards",
+          "docs",
+          "store_bytes",
+          "pri_store_bytes",
+          "avg_index_bytes",
+          "pct",
+          "owners",
+          "unowned"
+        ],
+        "title": "ReportSystem"
+      },
+      "ReportTimeline": {
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/ReportPeriod"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/ReportPeriod"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "undated": {
+            "$ref": "#/components/schemas/ReportUndated"
+          },
+          "sources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "years",
+          "undated",
+          "sources"
+        ],
+        "title": "ReportTimeline"
+      },
+      "ReportTotals": {
+        "properties": {
+          "index_count": {
+            "type": "integer",
+            "title": "Index Count"
+          },
+          "pri_shards": {
+            "type": "integer",
+            "title": "Pri Shards"
+          },
+          "rep_shards": {
+            "type": "integer",
+            "title": "Rep Shards"
+          },
+          "total_shards": {
+            "type": "integer",
+            "title": "Total Shards"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          },
+          "pri_store_bytes": {
+            "type": "integer",
+            "title": "Pri Store Bytes"
+          },
+          "patterns": {
+            "type": "integer",
+            "title": "Patterns"
+          },
+          "systems": {
+            "type": "integer",
+            "title": "Systems"
+          },
+          "avg_index_bytes": {
+            "type": "integer",
+            "title": "Avg Index Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index_count",
+          "pri_shards",
+          "rep_shards",
+          "total_shards",
+          "docs",
+          "store_bytes",
+          "pri_store_bytes",
+          "patterns",
+          "systems",
+          "avg_index_bytes"
+        ],
+        "title": "ReportTotals"
+      },
+      "ReportUndated": {
+        "properties": {
+          "index_count": {
+            "type": "integer",
+            "title": "Index Count"
+          },
+          "store_bytes": {
+            "type": "integer",
+            "title": "Store Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index_count",
+          "store_bytes"
+        ],
+        "title": "ReportUndated"
+      },
+      "ReportWatermark": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ratio",
+              "bytes",
+              "off"
+            ],
+            "title": "Kind"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct"
+          },
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          },
+          "headroom_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headroom Bytes"
+          },
+          "explicit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "pct",
+          "free_bytes",
+          "headroom_bytes",
+          "explicit"
+        ],
+        "title": "ReportWatermark"
       },
       "RequestContact": {
         "properties": {
@@ -15946,6 +17310,15 @@
       },
       "RuleIn": {
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pattern",
+              "system"
+            ],
+            "title": "Kind",
+            "default": "pattern"
+          },
           "pattern": {
             "type": "string",
             "maxLength": 400,
@@ -15995,6 +17368,11 @@
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "pattern"
           },
           "pattern": {
             "type": "string",
@@ -16268,6 +17646,97 @@
           "saved_account"
         ],
         "title": "SamplesOut"
+      },
+      "ScanOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "jobs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Jobs"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cluster_id",
+          "status",
+          "requested_by",
+          "requested_at",
+          "started_at",
+          "finished_at",
+          "jobs",
+          "error"
+        ],
+        "title": "ScanOut"
       },
       "ScriptIn": {
         "properties": {
@@ -17211,6 +18680,79 @@
           "schema_revision"
         ],
         "title": "SystemInfo"
+      },
+      "SystemLink": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "title": "System"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "rule_project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Project Id"
+          },
+          "rule_project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Project"
+          },
+          "suggest_project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggest Project Id"
+          },
+          "suggest_project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggest Project"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system",
+          "rule_id",
+          "rule_project_id",
+          "rule_project",
+          "suggest_project_id",
+          "suggest_project"
+        ],
+        "title": "SystemLink"
       },
       "TargetRow": {
         "properties": {

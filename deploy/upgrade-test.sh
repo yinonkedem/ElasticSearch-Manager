@@ -3,12 +3,12 @@
 #   1. installs the previous release (built from its git commit) and adds data through the API
 #   2. upgrades to this checkout with Helm: the migrations run, the data is kept, the new pages answer
 #   3. backs up, copies the backup off the cluster, loses data, and restores it the way INSTALL.md says
-#   deploy/upgrade-test.sh [previous-commit]     default: 6dca4e5 (v1.3.0)      (make upgrade-test)
+#   deploy/upgrade-test.sh [previous-commit]     default: a50b55e (v1.4.0)      (make upgrade-test)
 #   KEEP=1 deploy/upgrade-test.sh                leave the release running afterwards
 # Uses the kind context explicitly: the current kubectl context is never changed.
 set -euo pipefail
 
-OLD_REF=${1:-6dca4e5}
+OLD_REF=${1:-a50b55e}
 CLUSTER=esm-test
 NS=esm-upgrade
 CTX="kind-$CLUSTER"
@@ -114,6 +114,12 @@ docx=$(base64 < "$ROOT/frontend/e2e/fixtures/logstash-guide.docx" | tr -d '\n')
 api POST /api/guides/import "{\"files\":[{\"name\":\"drill-word.docx\",\"data\":\"$docx\"}]}" >/dev/null
 word_file=$(api GET /api/guides/drill-word | python3 -c 'import json,sys; print(json.load(sys.stdin)["files"][0]["id"])') \
   || { echo "FAIL: a Word document does not become a guide with its document"; exit 1; }
+# 1.5: a project rule may be a whole system (migration 0014), and the cluster report's naming rule answers.
+api POST "/api/projects/$project_id/rules" '{"kind":"system","pattern":"drill","priority":100}' \
+  | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["kind"] == "system" else 1)' \
+  || { echo "FAIL: a system rule cannot be saved"; exit 1; }
+api GET /api/report-naming | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["separators"] == "-_" else 1)' \
+  || { echo "FAIL: the report's naming rule does not answer"; exit 1; }
 echo "    data kept; the new pages answer, also in Hebrew; readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 
 echo "==> [3/3] Restore drill: back up, copy the backup off the cluster, lose data, restore"

@@ -17,6 +17,7 @@ Open a card for everything about the cluster:
 | Tab | What it shows |
 |---|---|
 | **Overview** | Health, disk and heap of the fullest node, shards, charts of indexing and search over time |
+| **Report** | Every index by system and pattern, with its project, the storage per month and the disk left: see [The cluster report](/help/cluster-report). **Scan now** collects the cluster at once |
 | **Nodes** | Every node: roles, tier, version, disk, heap, CPU |
 | **Indices** | Every index: health, documents, size, shards, lifecycle phase |
 | **Data streams** | Every data stream, its backing indices and its template |

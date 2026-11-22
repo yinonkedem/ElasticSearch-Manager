@@ -17,6 +17,7 @@ order: 110
 | לשונית | מה יש בה |
 |---|---|
 | **סקירה** | בריאות, הדיסק וה-heap של ה-node המלא ביותר, shards, גרפים של כתיבה וחיפוש לאורך זמן |
+| **דוח** | כל index לפי מערכת ו-pattern, עם הפרויקט, האחסון לפי חודש והדיסק שנשאר: ראו [דוח ה-cluster](/help/cluster-report). **סריקה עכשיו** אוספת את ה-cluster מיד |
 | **Nodes** | כל node: תפקידים, tier, גרסה, דיסק, heap, CPU |
 | **Indices** | כל index: בריאות, מסמכים, גודל, shards, שלב במחזור החיים |
 | **Data streams** | כל data stream, ה-backing indices שלו וה-template שלו |

@@ -28,6 +28,7 @@ from esm.db.models import (
 )
 from esm.i18n import t
 from esm.portal_audit import record
+from esm.reports.naming import load_naming
 from esm.telemetry.reader import FAMILY_SERIES
 
 router = APIRouter(prefix="/api", tags=["projects"])
@@ -269,6 +270,7 @@ class MemberOut(BaseModel):
 
 class RuleOut(BaseModel):
     id: int
+    kind: str = "pattern"  # pattern | system
     pattern: str
     cluster_id: int | None
     cluster: str | None
@@ -347,6 +349,7 @@ async def project_detail(project_id: int, db: DbSession, user: AnyUser) -> Proje
     rules = [
         RuleOut(
             id=r.id,
+            kind=r.kind,
             pattern=r.pattern,
             cluster_id=r.cluster_id,
             cluster=clusters.get(r.cluster_id) if r.cluster_id else None,
@@ -354,7 +357,7 @@ async def project_detail(project_id: int, db: DbSession, user: AnyUser) -> Proje
             note=r.note,
             created_by=r.created_by,
             created_at=r.created_at,
-            owns=rule_counts.get(f"rule {r.pattern}", 0),
+            owns=rule_counts.get(_rule_detail(r), 0),
         )
         for r in await db.scalars(
             select(OwnershipRule).where(OwnershipRule.project_id == project_id).order_by(OwnershipRule.id)
@@ -479,6 +482,8 @@ async def remove_member(
 
 
 class RuleIn(BaseModel):
+    # pattern: an index name pattern (orders-*); system: every index whose first word is this (orders)
+    kind: Literal["pattern", "system"] = "pattern"
     pattern: str = Field(min_length=1, max_length=400, pattern=r"^[^\s,]+$")
     cluster_id: int | None = None  # None: on every cluster of this portal
     priority: int = Field(default=100, ge=0, le=1000)
@@ -494,6 +499,13 @@ class RuleIn(BaseModel):
         return value
 
 
+def _rule_detail(rule: OwnershipRule) -> str:
+    """The reason assign_owners stores for the families a rule decides."""
+    return ownership.RuleRef(
+        rule.id, rule.project_id, rule.pattern, rule.cluster_id, rule.priority, rule.kind
+    ).detail
+
+
 @router.post("/projects/{project_id}/rules", status_code=status.HTTP_201_CREATED)
 async def add_rule(
     project_id: int, body: RuleIn, request: Request, db: DbSession, admin: AdminUser
@@ -501,6 +513,32 @@ async def add_rule(
     await _project_or_404(db, project_id)
     if body.cluster_id is not None and await db.get(Cluster, body.cluster_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, t("Cluster not found"))
+    if body.kind == "system":
+        naming = await load_naming(db)
+        if "*" in body.pattern or any(c in body.pattern for c in naming.separators):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                t("A system is one word, without * or {separators}", separators=" ".join(naming.separators)),
+            )
+        same = await db.scalar(
+            select(OwnershipRule).where(
+                OwnershipRule.kind == "system",
+                func.lower(OwnershipRule.pattern) == body.pattern.lower(),
+                OwnershipRule.cluster_id.is_(None)
+                if body.cluster_id is None
+                else OwnershipRule.cluster_id == body.cluster_id,
+            )
+        )
+        if same is not None:
+            owner = await db.get(Project, same.project_id)
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                t(
+                    "System {system} already belongs to {project}",
+                    system=body.pattern,
+                    project=owner.name if owner else same.project_id,
+                ),
+            )
     rule = OwnershipRule(project_id=project_id, created_by=admin.username, **body.model_dump())
     db.add(rule)
     await db.flush()
@@ -519,13 +557,14 @@ async def add_rule(
     owns = await db.scalar(
         select(func.count()).where(
             EsFamily.project_id == project_id,
-            EsFamily.owner_detail == f"rule {rule.pattern}",
+            EsFamily.owner_detail == _rule_detail(rule),
             EsFamily.deleted_at.is_(None),
         )
     )
     cluster = await db.get(Cluster, rule.cluster_id) if rule.cluster_id else None
     return RuleOut(
         id=rule.id,
+        kind=rule.kind,
         pattern=rule.pattern,
         cluster_id=rule.cluster_id,
         cluster=cluster.name if cluster else None,
@@ -553,7 +592,7 @@ async def delete_rule(
         user=admin,
         target_type="project",
         target_id=project_id,
-        details={"pattern": rule.pattern},
+        details={"kind": rule.kind, "pattern": rule.pattern},
         ip=client_ip(request),
     )
     await db.commit()

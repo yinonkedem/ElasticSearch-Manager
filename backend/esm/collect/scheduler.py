@@ -4,18 +4,21 @@ import asyncio
 import hashlib
 import random
 import time
+from collections.abc import Callable, Coroutine
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from esm.clusters import cluster_connection, secret_box
 from esm.collect.jobs import JOBS, Job, run_job
 from esm.config import Settings
 from esm.crypto import MasterKeyMissing
-from esm.db.models import Cluster, Collector
+from esm.db.models import Cluster, ClusterScan, Collector
 from esm.es.client import ClusterConnection, ESClient
 from esm.ingest.ingestor import Ingestor
 
@@ -25,6 +28,21 @@ log = structlog.get_logger("esm.collect")
 ALWAYS_RUN = frozenset({"identity", "health"})
 UNREACHABLE_RETRY_SECONDS = 30
 CONCURRENT_JOBS_PER_CLUSTER = 2
+# Scan now: every job but field usage (hourly, and the heaviest), and how long a scan may take.
+SCAN_JOBS = frozenset(job.name for job in JOBS if job.name != "usage")
+SCAN_POLL_SECONDS = 2
+SCAN_TIMEOUT = timedelta(minutes=10)
+
+ScanDone = Callable[[int, dict[str, Any]], Coroutine[Any, Any, None]]
+
+
+@dataclass
+class _Scan:
+    id: int
+    started: float  # monotonic: a job counts once a run started after this
+    pending: set[str]
+    on_done: ScanDone
+    results: dict[str, Any] = field(default_factory=dict)
 
 
 def fingerprint(cluster: Cluster) -> str:
@@ -51,39 +69,80 @@ class ClusterRunner:
         self._ingestor = ingestor
         self._slots = asyncio.Semaphore(CONCURRENT_JOBS_PER_CLUSTER)
         self._tasks: list[asyncio.Task[None]] = []
+        self._wake = {job.name: asyncio.Event() for job in JOBS}
+        self._scan: _Scan | None = None
+        self._finishing: set[asyncio.Task[None]] = set()
 
     def start(self) -> None:
         self._tasks = [
             asyncio.create_task(self._loop(job), name=f"collect:{self.slug}:{job.name}") for job in JOBS
         ]
 
-    async def stop(self) -> None:
+    async def stop(self) -> int | None:
+        """Stop collecting; returns the scan that was running, if any (it cannot finish now)."""
         for task in self._tasks:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
+        await asyncio.gather(*self._finishing, return_exceptions=True)
         await self._es.aclose()
+        scan, self._scan = self._scan, None
+        return scan.id if scan else None
+
+    def scan(self, scan_id: int, on_done: ScanDone) -> None:
+        """Run every scan job now (each right after its current run, if one is under way)."""
+        self._scan = _Scan(scan_id, time.monotonic(), set(SCAN_JOBS), on_done)
+        for name in SCAN_JOBS:
+            self._wake[name].set()
+
+    def _report(self, job: str, started: float, result: dict[str, Any]) -> None:
+        scan = self._scan
+        if scan is None or job not in scan.pending or started < scan.started:
+            return
+        scan.pending.discard(job)
+        scan.results[job] = result
+        if not scan.pending:
+            self._scan = None
+            task = asyncio.create_task(
+                scan.on_done(scan.id, scan.results), name=f"scan:{self.slug}:{scan.id}"
+            )
+            self._finishing.add(task)
+            task.add_done_callback(self._finishing.discard)
+
+    async def _sleep(self, job: str, seconds: float) -> None:
+        """Wait for the next run: the job's interval, or until a scan wakes it."""
+        wake = self._wake[job]
+        try:
+            await asyncio.wait_for(wake.wait(), timeout=seconds)
+        except TimeoutError:
+            pass
+        wake.clear()
 
     async def _loop(self, job: Job) -> None:
-        await asyncio.sleep(job.first_delay + random.uniform(0, 1.5))  # noqa: S311 - jitter, not security
+        await self._sleep(job.name, job.first_delay + random.uniform(0, 1.5))  # noqa: S311 - jitter, not security
         while True:
             started = time.monotonic()
             try:
                 ctx = await self._ingestor.job_context(self.cluster_id)
                 if not ctx.reachable and job.name not in ALWAYS_RUN:
-                    await asyncio.sleep(UNREACHABLE_RETRY_SECONDS)
+                    self._report(job.name, started, {"ok": False, "error": "the cluster is unreachable"})
+                    await self._sleep(job.name, UNREACHABLE_RETRY_SECONDS)
                     continue
                 async with self._slots:
                     item = await asyncio.wait_for(run_job(job, self._es, ctx), timeout=job.timeout)
                 await self._ingestor.apply(self.cluster_id, item)
+                self._report(job.name, started, {"ok": True, "ms": item.get("duration_ms")})
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
+                self._report(
+                    job.name, started, {"ok": False, "error": (str(exc) or type(exc).__name__)[:300]}
+                )
                 try:
                     await self._ingestor.apply_error(self.cluster_id, job.name, exc)
                 except Exception:
                     log.exception("collect.error_not_recorded", cluster=self.slug, job=job.name)
             wait = max(1.0, job.interval - (time.monotonic() - started))
-            await asyncio.sleep(wait * random.uniform(0.97, 1.03))  # noqa: S311 - jitter, not security
+            await self._sleep(job.name, wait * random.uniform(0.97, 1.03))  # noqa: S311 - jitter, not security
 
 
 class Scheduler:
@@ -99,19 +158,72 @@ class Scheduler:
 
     async def run(self, stop: asyncio.Event) -> None:
         try:
+            await self._end_scans(None, "The worker restarted before the scan finished.")
+        except Exception:
+            log.exception("collect.scans_not_cleared")
+        reloaded = 0.0
+        try:
             while not stop.is_set():
+                if time.monotonic() - reloaded >= self.RELOAD_SECONDS:
+                    reloaded = time.monotonic()
+                    try:
+                        await self._reconcile()
+                    except Exception:
+                        log.exception("collect.reload_failed")
                 try:
-                    await self._reconcile()
+                    await self._scans()
                 except Exception:
-                    log.exception("collect.reload_failed")
+                    log.exception("collect.scans_failed")
                 try:
-                    await asyncio.wait_for(stop.wait(), timeout=self.RELOAD_SECONDS)
+                    await asyncio.wait_for(stop.wait(), timeout=SCAN_POLL_SECONDS)
                 except TimeoutError:
                     pass
         finally:
             for _, runner in self._runners.values():
                 await runner.stop()
             self._runners.clear()
+
+    async def _scans(self) -> None:
+        """Start the scans asked for; end the ones that took too long or have no cluster to scan."""
+        now = datetime.now(UTC)
+        async with self._sessionmaker() as db:
+            for scan in await db.scalars(
+                select(ClusterScan).where(ClusterScan.status.in_(("requested", "running"))).with_for_update()
+            ):
+                runner = self._runners.get(scan.cluster_id)
+                if now - (scan.started_at or scan.requested_at) > SCAN_TIMEOUT:
+                    scan.status, scan.finished_at = "failed", now
+                    scan.error = "The scan did not finish in 10 minutes."
+                elif scan.status == "requested" and runner is not None:
+                    scan.status, scan.started_at = "running", now
+                    runner[1].scan(scan.id, self._scan_done)
+                    log.info("collect.scan_started", cluster=runner[1].slug, scan=scan.id)
+                elif scan.status == "requested" and now - scan.requested_at > timedelta(seconds=30):
+                    scan.status, scan.finished_at = "failed", now
+                    scan.error = "The worker does not collect this cluster."
+            await db.commit()
+
+    async def _scan_done(self, scan_id: int, results: dict[str, Any]) -> None:
+        failed = sorted(name for name, result in results.items() if not result.get("ok"))
+        async with self._sessionmaker() as db:
+            scan = await db.get(ClusterScan, scan_id)
+            if scan is None or scan.status != "running":
+                return
+            scan.status, scan.finished_at, scan.jobs = "done", datetime.now(UTC), results
+            scan.error = "Some jobs failed: " + ", ".join(failed) if failed else None
+            await db.commit()
+        log.info("collect.scan_done", scan=scan_id, failed=failed)
+
+    async def _end_scans(self, scan_ids: list[int] | None, reason: str) -> None:
+        """Mark open scans failed: the given ones, or every running one (None)."""
+        query = update(ClusterScan).where(ClusterScan.status == "running")
+        if scan_ids is not None:
+            if not scan_ids:
+                return
+            query = query.where(ClusterScan.id.in_(scan_ids))
+        async with self._sessionmaker() as db:
+            await db.execute(query.values(status="failed", finished_at=datetime.now(UTC), error=reason))
+            await db.commit()
 
     async def _reconcile(self) -> None:
         async with self._sessionmaker() as db:
@@ -123,12 +235,16 @@ class Scheduler:
                 )
             )
         wanted = {c.id: c for c in clusters}
+        stopped: list[int] = []
         for cluster_id in list(self._runners):
             cluster = wanted.get(cluster_id)
             if cluster is None or fingerprint(cluster) != self._runners[cluster_id][0]:
                 _, runner = self._runners.pop(cluster_id)
-                await runner.stop()
+                scan_id = await runner.stop()
+                if scan_id is not None:
+                    stopped.append(scan_id)
                 log.info("collect.cluster_stopped", cluster=runner.slug)
+        await self._end_scans(stopped, "The cluster's connection changed during the scan: scan again.")
         if not any(cid not in self._runners for cid in wanted):
             return
         try:

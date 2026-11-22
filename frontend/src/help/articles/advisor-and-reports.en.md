@@ -19,7 +19,7 @@ Admins can **Acknowledge** a finding (known, it stays listed) or **Suppress…**
 
 Every report downloads as **CSV**.
 
-- **Capacity**: when each cluster's disks reach 85%, at the pace its data grew in the last 30 days.
+- **Capacity**: when each cluster's data nodes reach their low watermark (from the cluster's settings), at the pace its data grew in the last 30 days.
 - **Growth**: the index patterns that grew most in the last 7 or 30 days.
 - **Usage by project**: storage, shards, documents, indexing and search per project, and the requests the audit logs counted on each project's data.
 - **Request turnaround**: how long requests wait for a first review, a decision, and their setup.

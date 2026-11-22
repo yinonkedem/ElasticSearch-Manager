@@ -21,7 +21,7 @@ ES Manager decides the owner of every index pattern, in this order:
 
 1. An admin's choice: **Change owner…** on the index pattern's page.
 2. `_meta` in the data: a `project` (or `team`) key in the mapping, the data stream or the template. Everything ES Manager sets up carries it.
-3. The project's **Rules**: a pattern such as `orders-*`, optionally on one cluster, with a **Priority** (**Higher wins**).
+3. The project's **Rules**: a pattern such as `orders-*`, optionally on one cluster, with a **Priority** (**Higher wins**). Or a **System**, such as `orders`: every index whose first word is `orders` (`orders-events-2026.11.01`, `orders_api`, `logs-orders.events-prod`), by the naming rule of [the cluster report](/help/cluster-report), where **Link…** adds one in a click.
 
 ## Unowned index patterns
 

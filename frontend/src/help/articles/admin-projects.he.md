@@ -21,7 +21,7 @@ ES Manager מחליט מי הבעלים של כל index pattern, בסדר הזה
 
 1. בחירה של מנהל: **החלפת בעלים…** בדף של ה-index pattern.
 2. `_meta` בנתונים: מפתח `project` (או `team`) ב-mapping, ב-data stream או ב-template. כל מה ש-ES Manager מקים נושא אותו.
-3. ה**כללים** של הפרויקט: pattern כמו `orders-*`, אפשר גם ב-cluster אחד בלבד, עם **עדיפות** (**הגבוה מנצח**).
+3. ה**כללים** של הפרויקט: pattern כמו `orders-*`, אפשר גם ב-cluster אחד בלבד, עם **עדיפות** (**הגבוה מנצח**). או **מערכת**, כמו `orders`: כל index שהמילה הראשונה שלו היא `orders` (`orders-events-2026.11.01`, `orders_api`, `logs-orders.events-prod`), לפי כלל השמות של [דוח ה-cluster](/help/cluster-report), שבו **שיוך…** מוסיף כלל כזה בלחיצה.
 
 ## Index patterns ללא בעלים
 

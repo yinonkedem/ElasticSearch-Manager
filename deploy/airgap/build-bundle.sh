@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds dist/esm-bundle-<version>.tar: everything needed to install ES Manager inside an air-gapped
 # network that has Docker and Kubernetes (Tanzu) but no internet. Run it on a machine WITH internet.
-#   deploy/airgap/build-bundle.sh 1.4.0          (make bundle)
-#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 1.4.0   # skip the SBOM / vulnerability scan
+#   deploy/airgap/build-bundle.sh 1.5.0          (make bundle)
+#   SKIP_SCAN=1 deploy/airgap/build-bundle.sh 1.5.0   # skip the SBOM / vulnerability scan
 set -euo pipefail
 
 VERSION=${1:?usage: build-bundle.sh <version>}
@@ -49,6 +49,8 @@ cp "$ROOT/deploy/airgap/INSTALL.md" "$ROOT"/docs/*.md "$OUT/docs/"
 # The portal's own help (also inside the portal, under Help): one Markdown file per article and language.
 mkdir -p "$OUT/docs/help" && cp "$ROOT"/frontend/src/help/articles/*.md "$OUT/docs/help/"
 mkdir -p "$OUT/es-setup" && cp "$ROOT"/deploy/es-setup/* "$OUT/es-setup/"
+# The cluster report on its own, for hosts without the portal (Python 3.6+, standard library only).
+mkdir -p "$OUT/tools" && cp -L "$ROOT/tools/es_index_report.py" "$OUT/tools/" && chmod 755 "$OUT/tools/es_index_report.py"
 echo "$VERSION" > "$OUT/VERSION"
 
 if [[ -z "${SKIP_SCAN:-}" ]]; then

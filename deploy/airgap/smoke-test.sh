@@ -2,7 +2,7 @@
 # Air-gap rehearsal: runs the BUNDLED linux/amd64 image on a Docker network without internet access,
 # restricted like Kubernetes "restricted" pods (non-root, read-only root, no capabilities), and checks
 # the portal migrates, becomes ready, serves the UI, signs in the admin - and cannot reach the internet.
-#   deploy/airgap/smoke-test.sh 1.4.0      (make airgap-smoke, after make bundle)
+#   deploy/airgap/smoke-test.sh 1.5.0      (make airgap-smoke, after make bundle)
 set -euo pipefail
 
 VERSION=${1:?usage: smoke-test.sh <version>}
