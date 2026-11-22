@@ -26,7 +26,7 @@ Once a field has a type, it stays with it in that index. Ask the DBA team: with 
 
 ## Documents are rejected: "strict" mapping
 
-Your dataset accepts only the fields it was set up with (**New fields over time**: **Never**). To add fields, open a new request and mention the first one.
+Your dataset accepts only the fields it was set up with (**New fields over time**: **Never**). To add fields, **Ask for a change** on the project's page: see [Change or retire a project](/help/change-or-retire).
 
 ## Who do I ask?
 

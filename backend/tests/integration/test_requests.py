@@ -4,6 +4,7 @@ account entered for that apply only, checks the cluster, and the request becomes
 import base64
 import json
 import re
+from fnmatch import fnmatchcase
 from typing import Any
 
 import httpx
@@ -48,6 +49,15 @@ def _nested(settings: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _merge(into: dict[str, Any], properties: dict[str, Any]) -> None:
+    for name, node in properties.items():
+        if isinstance(node, dict) and node.get("properties") and isinstance(into.get(name), dict):
+            into[name].setdefault("properties", {})
+            _merge(into[name]["properties"], node["properties"])
+        else:
+            into[name] = node
+
+
 def _missing() -> httpx.Response:
     error = {"type": "resource_not_found_exception", "reason": "not found"}
     return httpx.Response(404, json={"error": {"root_cause": [error], **error}, "status": 404})
@@ -60,6 +70,30 @@ class FakeCluster:
         self.objects: dict[str, dict[str, Any]] = {}
         self.keys: list[dict[str, Any]] = []
         self.writes: list[str] = []
+        self.mappings: dict[str, dict[str, Any]] = {}  # data stream or index -> the properties of its indices
+
+    def _template_fields(self, name: str) -> dict[str, Any]:
+        """The fields a new index (or data stream) gets from the index template that matches its name."""
+        out: dict[str, Any] = {}
+        for path, body in self.objects.items():
+            if path.startswith("/_index_template/") and any(
+                fnmatchcase(name, p) for p in body.get("index_patterns", [])
+            ):
+                for part in body.get("composed_of", []):
+                    stored = self.objects.get(f"/_component_template/{part}", {})
+                    _merge(
+                        out, ((stored.get("template") or {}).get("mappings") or {}).get("properties") or {}
+                    )
+                _merge(out, ((body.get("template") or {}).get("mappings") or {}).get("properties") or {})
+        return out
+
+    def _target(self, name: str) -> str | None:
+        if name in self.mappings:
+            return name
+        for path, body in self.objects.items():  # an alias: the index behind it
+            if name in (body.get("aliases") or {}) and path.strip("/") in self.mappings:
+                return path.strip("/")
+        return None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         method, path = request.method, request.url.path
@@ -74,10 +108,39 @@ class FakeCluster:
             return httpx.Response(
                 200, json={"has_all_requested": allowed, "cluster": cluster, "index": index}
             )
+        if path == "/_security/_query/api_key":  # a read: the portal's own account may
+            project = next(
+                (
+                    f["term"]["metadata.project"]
+                    for f in body["query"]["bool"]["filter"]
+                    if "metadata.project" in f.get("term", {})
+                ),
+                None,
+            )
+            found = [k for k in self.keys if not k["invalidated"] and k["metadata"].get("project") == project]
+            return httpx.Response(200, json={"api_keys": found, "total": len(found), "count": len(found)})
+        if method == "DELETE":
+            if request.headers.get("authorization") != basic(*ADMIN_ACCOUNT):
+                return httpx.Response(403, json={"error": {"type": "security_exception", "reason": "denied"}})
+            self.writes.append(f"DELETE {path}")
+            if path == "/_security/api_key":
+                for key in self.keys:
+                    if key["id"] in body["ids"]:
+                        key["invalidated"] = True
+                return httpx.Response(200, json={"invalidated_api_keys": body["ids"]})
+            if self.objects.pop(path, None) is None:
+                return httpx.Response(404, json={"found": False})
+            return httpx.Response(200, json={"found": True})
         if method in ("PUT", "POST"):
             if request.headers.get("authorization") != basic(*ADMIN_ACCOUNT):
                 return httpx.Response(403, json={"error": {"type": "security_exception", "reason": "denied"}})
             self.writes.append(f"{method} {path}")
+            if path.endswith("/_mapping"):
+                target = self._target(path.split("/")[1])
+                if target is None:
+                    return _missing()
+                _merge(self.mappings[target], body.get("properties") or {})
+                return httpx.Response(200, json={"acknowledged": True})
             if path == "/_security/api_key":
                 key = {"id": f"k{len(self.keys) + 1}", "name": body["name"], "metadata": body["metadata"]}
                 self.keys.append({**key, "invalidated": False})
@@ -85,10 +148,20 @@ class FakeCluster:
                     200, json={**key, "api_key": "s3cret-key", "encoded": "ZW5jb2RlZC1rZXk="}
                 )
             self.objects[path] = body or {}
+            name = path.rsplit("/", 1)[1]
+            if path.startswith("/_data_stream/") or (path.count("/") == 1 and not path.startswith("/_")):
+                self.mappings[name] = self._template_fields(name)  # a new data stream or index
             return httpx.Response(200, json={"acknowledged": True})
         return self._get(request, path)
 
     def _get(self, request: httpx.Request, path: str) -> httpx.Response:
+        if path.endswith("/_mapping"):
+            target = self._target(path.split("/")[1])
+            if target is None:
+                return _missing()
+            return httpx.Response(
+                200, json={f"{target}-000001": {"mappings": {"properties": self.mappings[target]}}}
+            )
         if path == "/_security/_authenticate":  # every account of the fake signs in; writes need the admin
             return httpx.Response(200, json={"username": "someone"})
         if path == "/_security/api_key":

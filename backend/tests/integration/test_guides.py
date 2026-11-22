@@ -140,3 +140,46 @@ async def test_files_and_exports_are_imported(
         "/api/guides/import", json={"files": [{"name": "x.zip", "data": b64(b"nope")}]}, headers=admin
     )
     assert broken.status_code == 400 and "x.zip" in broken.json()["detail"]
+
+
+async def test_a_word_document_becomes_a_guide_and_stays_downloadable(
+    client: httpx.AsyncClient, make_user: MakeUser, login: Login
+) -> None:
+    from tests.unit.test_docx import docx
+
+    await make_user("admin1")
+    admin = {"X-CSRF-Token": await login("admin1")}
+    word = docx()
+    files = [{"name": "Logstash guide.docx", "data": b64(word)}]
+    imported = await client.post(
+        "/api/guides/import", json={"files": files, "audience": "everyone"}, headers=admin
+    )
+    assert imported.status_code == 200, imported.text
+    assert [(g["slug"], g["title"]) for g in imported.json()["guides"]] == [
+        ("logstash-guide", "Send logs with Logstash")
+    ]
+    guide = (await client.get("/api/guides/logstash-guide")).json()
+    assert (
+        "Ask for a **firewall** rule" in guide["body"] and "![the rule](/api/guides/images/" in guide["body"]
+    )
+    assert [(f["filename"], f["size"]) for f in guide["files"]] == [("Logstash guide.docx", len(word))]
+    original = await client.get(f"/api/guides/logstash-guide/files/{guide['files'][0]['id']}")
+    assert original.status_code == 200 and original.content == word
+    assert "filename*=UTF-8''Logstash%20guide.docx" in original.headers["content-disposition"]
+
+    # The export carries the Word file; importing it again keeps one original, not two.
+    exported = (await client.get("/api/guides/export")).content
+    with zipfile.ZipFile(io.BytesIO(exported)) as z:
+        assert "files/logstash-guide/Logstash guide.docx" in z.namelist()
+    again = await client.post(
+        "/api/guides/import",
+        json={"files": [{"name": "export.zip", "data": b64(exported)}], "replace": True},
+        headers=admin,
+    )
+    assert [g["slug"] for g in again.json()["guides"]] == ["logstash-guide"]
+    assert len((await client.get("/api/guides/logstash-guide")).json()["files"]) == 1
+
+    broken = await client.post(
+        "/api/guides/import", json={"files": [{"name": "old.docx", "data": b64(b"PK no")}]}, headers=admin
+    )
+    assert broken.status_code == 400 and "old.docx" in broken.json()["detail"]

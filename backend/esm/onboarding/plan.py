@@ -26,7 +26,11 @@ CLUSTER_PRIVILEGE = {
     "role": "manage_security",
     "role_mapping": "manage_security",
     "api_key": "manage_own_api_key",
+    "delete_role": "manage_security",
+    "delete_role_mapping": "manage_security",
+    "invalidate_keys": "manage_api_key",
 }
+RETIRE_KINDS = frozenset({"invalidate_keys", "delete_role_mapping", "delete_role"})
 CREATE_ONCE = frozenset({"data_stream", "index", "api_key"})
 
 
@@ -86,8 +90,17 @@ def role_bodies(form: RequestForm, setups: list[DatasetSetup]) -> tuple[dict[str
 
 
 def build_steps(
-    form: RequestForm, setups: list[DatasetSetup], overrides: Overrides, number: str, groups: list[str]
+    form: RequestForm,
+    setups: list[DatasetSetup],
+    overrides: Overrides,
+    number: str,
+    groups: list[str],
+    *,
+    existing: frozenset[str] = frozenset(),
 ) -> list[Step]:
+    """The setup of a request. `existing`: for a change request, the datasets already set up; their new fields
+    are added to the data at once, and API keys are made only when the team asks for new ones."""
+    change = bool(existing)
     project = form.project.slug
     m = meta(project, number)
     steps: list[Step] = []
@@ -191,6 +204,19 @@ def build_steps(
                     T("The index {index}, behind the alias {alias}", index=s.first_index, alias=s.name),
                 )
             )
+        if s.dataset in existing:
+            # The template makes the next indices; new fields go into the data being written now too.
+            only_write = "?write_index_only=true" if s.kind == "data_stream" else ""
+            steps.append(
+                _step(
+                    "mapping",
+                    s.name,
+                    "PUT",
+                    f"/{s.name}/_mapping{only_write}",
+                    {"properties": (s.mapping or {}).get("properties") or {}},
+                    T("New fields of {name}, in the data being written now", name=s.name),
+                )
+            )
 
     writer, reader = role_bodies(form, setups)
     role_meta = {"managed_by": "esm", "project": project, "request_ids": [number]}
@@ -229,7 +255,7 @@ def build_steps(
         (form.access.writer_key, "writer", writer),
         (form.access.reader_key, "reader", reader),
     ):
-        if wanted:
+        if wanted and (not change or form.access.new_keys):
             steps.append(
                 _step(
                     "api_key",
@@ -247,6 +273,44 @@ def build_steps(
                     else T("API key for the reader application, valid {days} days", days=days),
                 )
             )
+    return steps
+
+
+def retire_steps(project: str, roles: list[str], mappings: list[str]) -> list[Step]:
+    """A retire request: the project's access ends. Its data, templates and policies stay: only the DBA team
+    deletes data. Invalidating keys and removing roles can be undone by setting them up again."""
+    steps = [
+        _step(
+            "invalidate_keys",
+            project,
+            "DELETE",
+            "/_security/api_key",
+            None,
+            T("Invalidate the API keys ES Manager made for {project}", project=project),
+        )
+    ]
+    for name in mappings:
+        steps.append(
+            _step(
+                "delete_role_mapping",
+                name,
+                "DELETE",
+                f"/_security/role_mapping/{name}",
+                None,
+                T("Remove the role mapping {name}", name=name),
+            )
+        )
+    for name in roles:
+        steps.append(
+            _step(
+                "delete_role",
+                name,
+                "DELETE",
+                f"/_security/role/{name}",
+                None,
+                T("Remove the role {name}", name=name),
+            )
+        )
     return steps
 
 
@@ -270,6 +334,11 @@ def _role_entries(indices: list[dict[str, Any]]) -> list[tuple[tuple[str, ...], 
     )
 
 
+def _meta_of(meta: Any) -> Any:
+    """_meta without the request number that last set it: a change request updates real changes only."""
+    return {k: v for k, v in meta.items() if k != "request_id"} if isinstance(meta, dict) else meta
+
+
 def digest(kind: str, body: dict[str, Any] | None) -> Any:
     """The parts of an object that matter, in a form that compares equal when nothing really changed."""
     body = body or {}
@@ -278,7 +347,7 @@ def digest(kind: str, body: dict[str, Any] | None) -> Any:
         return {
             "settings": flat_settings(template.get("settings") or {}),
             "mappings": template.get("mappings") or {},
-            "_meta": body.get("_meta"),
+            "_meta": _meta_of(body.get("_meta")),
         }
     if kind == "index_template":
         return {
@@ -286,7 +355,7 @@ def digest(kind: str, body: dict[str, Any] | None) -> Any:
             "composed_of": body.get("composed_of") or [],
             "priority": body.get("priority"),
             "data_stream": "data_stream" in body,
-            "_meta": body.get("_meta"),
+            "_meta": _meta_of(body.get("_meta")),
         }
     if kind == "lifecycle":
         policy = body.get("policy", body)
@@ -298,9 +367,9 @@ def digest(kind: str, body: dict[str, Any] | None) -> Any:
                 "actions": sorted(actions),
                 "rollover": actions.get("rollover"),
             }
-        return {"phases": phases, "_meta": policy.get("_meta")}
+        return {"phases": phases, "_meta": _meta_of(policy.get("_meta"))}
     if kind == "pipeline":
-        return {"processors": body.get("processors"), "_meta": body.get("_meta")}
+        return {"processors": body.get("processors"), "_meta": _meta_of(body.get("_meta"))}
     if kind == "role":
         return {
             "cluster": sorted(body.get("cluster") or []),

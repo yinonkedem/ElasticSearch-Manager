@@ -4,6 +4,7 @@ import base64
 import binascii
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import Response
@@ -14,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from esm import guides
 from esm.api.deps import AdminUser, AnyUser, AppSettings, DbSession, client_ip
 from esm.auth.rbac import ADMIN
-from esm.db.models import Guide, GuideImage, GuideRevision, User
+from esm.db.models import Guide, GuideFile, GuideImage, GuideRevision, User
 from esm.db.models.guides import EVERYONE
 from esm.i18n import t
 from esm.portal_audit import record
@@ -37,8 +38,17 @@ class GuideSummary(BaseModel):
     updated_by: str | None
 
 
+class GuideFileOut(BaseModel):
+    id: int
+    filename: str
+    size: int
+    created_at: datetime
+    created_by: str | None
+
+
 class GuideOut(GuideSummary):
     body: str
+    files: list[GuideFileOut] = Field(default_factory=list)  # the Word file it was made from, to download
 
 
 class GuideIn(BaseModel):
@@ -79,13 +89,13 @@ class GuideImageOut(BaseModel):
     markdown: str
 
 
-class GuideFile(BaseModel):
+class GuideUpload(BaseModel):
     name: str = Field(min_length=1, max_length=300)
     data: str  # base64
 
 
 class GuideImportIn(BaseModel):
-    files: list[GuideFile] = Field(min_length=1, max_length=50)
+    files: list[GuideUpload] = Field(min_length=1, max_length=50)
     audience: Audience = "team"  # files without a manifest: runbooks unless chosen otherwise
     category: str | None = Field(default=None, max_length=80)
     replace: bool = False  # a guide whose short name exists is updated (a new version) instead of added
@@ -110,6 +120,21 @@ def _is_admin(user: User) -> bool:
 
 def _summary(guide: Guide) -> GuideSummary:
     return GuideSummary.model_validate(guide, from_attributes=True)
+
+
+async def _guide_out(db: AsyncSession, guide: Guide) -> GuideOut:
+    rows = (
+        await db.execute(
+            select(
+                GuideFile.id, GuideFile.filename, GuideFile.size, GuideFile.created_at, GuideFile.created_by
+            )
+            .where(GuideFile.guide_id == guide.id)
+            .order_by(GuideFile.created_at)
+        )
+    ).all()
+    out = GuideOut.model_validate(guide, from_attributes=True)
+    out.files = [GuideFileOut.model_validate(row, from_attributes=True) for row in rows]
+    return out
 
 
 def _clean_tags(tags: list[str]) -> list[str]:
@@ -191,6 +216,9 @@ async def categories(db: DbSession, user: AnyUser) -> list[str]:
 async def export_guides(request: Request, db: DbSession, admin: AdminUser, settings: AppSettings) -> Response:
     """Every guide and runbook with its pictures, as one .zip another environment's portal imports."""
     rows = list(await db.scalars(select(Guide).order_by(Guide.slug)))
+    originals: dict[int, list[tuple[str, bytes]]] = {}
+    for kept in await db.scalars(select(GuideFile).order_by(GuideFile.id)):
+        originals.setdefault(kept.guide_id, []).append((kept.filename, kept.data))
     images = {
         image.id: (image.filename, image.data)
         for image in await db.scalars(select(GuideImage).where(GuideImage.guide_id.is_not(None)))
@@ -199,7 +227,14 @@ async def export_guides(request: Request, db: DbSession, admin: AdminUser, setti
     content = guides.export_zip(
         [
             guides.ExportedGuide(
-                g.slug, g.title, g.summary, g.audience, g.category, list(g.tags or []), g.body
+                g.slug,
+                g.title,
+                g.summary,
+                g.audience,
+                g.category,
+                list(g.tags or []),
+                g.body,
+                originals.get(g.id, []),
             )
             for g in rows
         ],
@@ -275,6 +310,22 @@ async def import_guides(
             urls[link] = guides.image_url(image.id)
         guide.body = guides.replace_images(imported.body, urls)
         db.add(_revision(guide, admin.username))
+        for original in imported.originals:  # the Word file it came from: replaces an older one of that name
+            await db.execute(
+                delete(GuideFile).where(
+                    GuideFile.guide_id == guide.id, GuideFile.filename == original.filename
+                )
+            )
+            db.add(
+                GuideFile(
+                    guide_id=guide.id,
+                    filename=original.filename[:200],
+                    content_type=original.content_type,
+                    size=len(original.data),
+                    data=original.data,
+                    created_by=admin.username,
+                )
+            )
         out.append(
             GuideImported(
                 slug=guide.slug,
@@ -312,6 +363,39 @@ async def image(image_id: int, db: DbSession, user: AnyUser) -> Response:
     )
 
 
+@router.get("/{slug}/files/{file_id}")
+async def download_file(slug: str, file_id: int, db: DbSession, user: AnyUser) -> Response:
+    """The Word file a guide was made from."""
+    guide = await _visible(db, user, slug)
+    kept = await db.get(GuideFile, file_id)
+    if kept is None or kept.guide_id != guide.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("File not found"))
+    ascii_name = kept.filename.encode("ascii", "ignore").decode() or "guide.docx"
+    disposition = (
+        f"attachment; filename=\"{ascii_name.replace('"', '')}\"; filename*=UTF-8''{quote(kept.filename)}"
+    )
+    return Response(kept.data, media_type=kept.content_type, headers={"Content-Disposition": disposition})
+
+
+@router.delete("/{slug}/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_file(slug: str, file_id: int, request: Request, db: DbSession, admin: AdminUser) -> None:
+    guide = await _visible(db, admin, slug)
+    kept = await db.get(GuideFile, file_id)
+    if kept is None or kept.guide_id != guide.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("File not found"))
+    record(
+        db,
+        "guide.file_delete",
+        user=admin,
+        target_type="guide",
+        target_id=guide.id,
+        details={"slug": slug, "file": kept.filename},
+        ip=client_ip(request),
+    )
+    await db.delete(kept)
+    await db.commit()
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_guide(body: GuideIn, request: Request, db: DbSession, admin: AdminUser) -> GuideOut:
     now = datetime.now(UTC)
@@ -342,12 +426,12 @@ async def create_guide(body: GuideIn, request: Request, db: DbSession, admin: Ad
         ip=client_ip(request),
     )
     await db.commit()
-    return GuideOut.model_validate(guide, from_attributes=True)
+    return await _guide_out(db, guide)
 
 
 @router.get("/{slug}")
 async def get_guide(slug: str, db: DbSession, user: AnyUser) -> GuideOut:
-    return GuideOut.model_validate(await _visible(db, user, slug), from_attributes=True)
+    return await _guide_out(db, await _visible(db, user, slug))
 
 
 @router.put("/{slug}")
@@ -383,7 +467,7 @@ async def update_guide(
         ip=client_ip(request),
     )
     await db.commit()
-    return GuideOut.model_validate(guide, from_attributes=True)
+    return await _guide_out(db, guide)
 
 
 @router.delete("/{slug}", status_code=status.HTTP_204_NO_CONTENT)
@@ -447,7 +531,7 @@ async def restore(slug: str, version: int, request: Request, db: DbSession, admi
         ip=client_ip(request),
     )
     await db.commit()
-    return GuideOut.model_validate(guide, from_attributes=True)
+    return await _guide_out(db, guide)
 
 
 @router.post("/{slug}/images")

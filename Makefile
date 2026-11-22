@@ -92,7 +92,7 @@ image: ## Build the image for this machine (arm64 on Apple Silicon) as esm:dev
 k8s-test: image ## Install the chart into a local kind cluster that enforces Pod Security "restricted"
 	deploy/k8s-test.sh $(IMAGE):dev
 
-upgrade-test: ## Upgrade v1.2.0 -> this checkout in kind, then a backup / off-cluster copy / restore drill
+upgrade-test: ## Upgrade v1.3.0 -> this checkout in kind, then a backup / off-cluster copy / restore drill
 	deploy/upgrade-test.sh
 
 scale-check: ## Collection, advisor and API pages with 2 synthetic clusters of 10,000 indices (dev PostgreSQL)

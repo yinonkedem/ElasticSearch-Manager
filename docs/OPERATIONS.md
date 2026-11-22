@@ -111,12 +111,24 @@ A new key: `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.ura
 
 ## Guides and runbooks
 
-- Guides, their versions and their pictures are in the database: the daily backup has them.
+- Guides, their versions, their pictures and the Word documents they were made from are in the database: the
+  daily backup has them.
 - To give another environment's portal the same guides, **Export all (.zip)** here and **Import** the file
   there (with **Update guides that have the same short name** to update rather than add copies). The file
   keeps titles, categories, tags, who reads each guide (everyone or the DBA team) and the pictures.
-- Limits: a picture up to 2 MB (PNG, JPEG, GIF or WebP); a text up to 1 MB; an import up to 50 MB and 500 files.
+- The export keeps the Word documents too, so the other portal offers them as well.
+- Limits: a picture up to 2 MB (PNG, JPEG, GIF or WebP; a larger picture in a Word document is left out, and
+  the import says which); a text up to 1 MB; a Word document up to 20 MB; an import up to 50 MB and 500 files.
   Pictures uploaded while writing a new guide that is never saved are removed after 7 days.
+
+## Retired projects
+
+A retire request ends a project's access: ES Manager invalidates the API keys it made for the project and
+removes the roles and role mappings it made, on the cluster of the request (one request per cluster where the
+project has access). It never deletes data. To delete a retired project's data, an admin downloads
+**Delete script…** from the project's **Report** (audited as `project.delete_script`), reads it, takes a
+snapshot if needed, and runs it in Kibana Dev Tools. The project, its requests and its report stay in the
+portal; deleting the project in **Projects** removes only the portal's record.
 
 ## Logs
 

@@ -38,7 +38,7 @@ If you asked that your team reads in Kibana, sign in to Kibana with your AD acco
 
 ## Need more?
 
-For new fields, another dataset, longer retention or more keys, open a new request and mention the number of the first one.
+For new fields, another dataset, longer retention or more keys, **Ask for a change** on the project's page: see [Change or retire a project](/help/change-or-retire).
 
 > [!TIP]
 > Below the guide, **More guides for the way you write your data** lists the DBA team's guides for your way of writing (Logstash, Beats...).

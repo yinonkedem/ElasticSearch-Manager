@@ -31,6 +31,16 @@ The **Setup** tab holds the plan: lifecycle policy, templates, pipeline, roles, 
 > [!WARNING]
 > A conflict means an object with that name exists on the cluster and ES Manager does not manage it for this project. Rename or remove it (or change the request), then **Dry run** again.
 
+## Change requests
+
+A change request starts from what is set up now. **Request** shows **What changes** (fields added or retyped, retention, volumes, access), and the review and setup work as for a new request, with the DBA team's earlier choices kept. Its plan updates only what differs: the dry run shows **unchanged** for the rest, and a step adds the new fields to the data being written now. It makes API keys only when the team asks for **New API keys**. A field that changes its type in an index behind an alias is a conflict: it needs a reindex to a new index, which you do by hand.
+
+## Retire requests
+
+The team says why the project stops and what they want for its data. On **Review**, choose the cluster and **Approve**. The plan only ends the project's access: it invalidates the API keys ES Manager made for it, and removes its role mapping and roles (those ES Manager made). **Nothing is deleted from its data.** A retire request ends the access on one cluster: **Review** lists where ES Manager last saw the project's access, and a project with access on more than one cluster needs a retire request for each. The project shows **retired** when no cluster has its access.
+
+To delete the data later, open the project's **Report**: **Delete script…** gives the Kibana Dev Tools requests that delete its data streams, indices, templates, policies, pipelines and access. Read it, take a snapshot if anyone may need the data, and run it yourself: ES Manager never deletes data.
+
 ## 3. The team's guide
 
 Once approved, the team's **Guide** tab explains where to write, with which key, and how to search, for their data. Tag your own guides `logstash`, `beats`, `kafka`, `fluent_bit` or `application` to show them there too.

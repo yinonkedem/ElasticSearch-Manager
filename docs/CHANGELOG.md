@@ -1,5 +1,36 @@
 # Changes
 
+## 1.4.0
+
+**Change and retire requests, the project report, guides from Word.**
+
+- **Ask for a change** on a project's page, for anyone in the project (or the DBA team). The request starts
+  from what is set up now: change fields, retention, volumes, readers, add a dataset, or ask for **New API
+  keys**. The project's short name and the names of datasets already set up stay, and a change cannot remove a
+  dataset. The last step and the request page show **What changes**, compared with what is set up.
+- The DBA team reviews a change like a new request, with its earlier choices kept. The plan updates only what
+  differs (the dry run shows the rest unchanged), adds new fields to the data being written now, and makes API
+  keys only when the team asks for new ones.
+- **Retire the project…**: the team says why, and what they want for its data. Setting it up invalidates the
+  API keys ES Manager made for the project and removes the role mappings and roles it made. **Nothing is
+  deleted from the data**: indices, data streams, templates, policies and pipelines stay; only the DBA team
+  deletes data. A project with access on more than one cluster needs a retire request for each, and shows
+  **retired** when no cluster has its access.
+- **Report** on every project: everything it has on Elasticsearch, cluster by cluster (index patterns with
+  their indices and data streams, the templates, policies and pipelines that make them, the roles, role
+  mappings, users and API keys that reach its data), its requests and the advisor's findings. Print it or
+  download CSV. For a retired project, admins get **Delete script…**: the Kibana Dev Tools requests that would
+  delete all of it, to read and run themselves. ES Manager never runs it.
+- **Guides from Word**: **Import files…** takes Word documents (`.docx`). Headings, numbered steps, lists,
+  tables, bold and italics, links, code and pictures become the guide; its title is the document's title (or
+  first heading). The document stays with the guide (**Made from**) for readers to download, and goes with an
+  export to another portal.
+- Help: a new article for teams (**Change or retire a project**); the articles on projects, requests and
+  guides cover the new pages, and the project tour shows the new buttons.
+
+Upgrading from 1.3.0: as before (OPERATIONS.md, Upgrades). The migration (0013) adds the kind of a request,
+the retired state of a project, and the guides' original files; it rewrites nothing.
+
 ## 1.3.0
 
 **Help built in.**

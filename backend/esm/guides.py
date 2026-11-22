@@ -14,6 +14,7 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
+from esm import docx
 from esm.i18n import t
 
 IMAGE_TYPES = {  # the formats a browser shows safely, recognised by their first bytes
@@ -24,7 +25,10 @@ IMAGE_TYPES = {  # the formats a browser shows safely, recognised by their first
 }
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 TEXT_SUFFIXES = (".md", ".markdown", ".txt")
+WORD_SUFFIX = ".docx"
+WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 MAX_IMAGE = 2 * 1024 * 1024
+MAX_ORIGINAL = 20 * 1024 * 1024  # a Word file kept with its guide
 MAX_TEXT = 1024 * 1024
 MAX_IMPORT = 50 * 1024 * 1024  # all files of one import, unpacked
 MAX_FILES = 500
@@ -89,6 +93,13 @@ class ImportedImage:
 
 
 @dataclass
+class ImportedFile:
+    filename: str
+    content_type: str
+    data: bytes
+
+
+@dataclass
 class ImportedGuide:
     source: str  # the file it came from
     title: str
@@ -100,6 +111,7 @@ class ImportedGuide:
     tags: list[str] = field(default_factory=list)
     images: dict[str, ImportedImage] = field(default_factory=dict)  # the link in the body -> the picture
     missing: list[str] = field(default_factory=list)  # pictures the body links to that the files do not have
+    originals: list[ImportedFile] = field(default_factory=list)  # the Word file it was made from
 
 
 @dataclass
@@ -137,8 +149,8 @@ def _entries(name: str, data: bytes) -> dict[str, bytes]:
 
 
 def read_files(files: list[tuple[str, bytes]], *, category: str | None = None) -> ImportResult:
-    """Guides from uploaded .md/.txt files and .zip archives (Markdown files with their pictures, or an export
-    of another portal, whose manifest keeps titles, audiences, categories and tags)."""
+    """Guides from uploaded .md, .txt and .docx files and .zip archives (Markdown or Word files with their
+    pictures, or an export of another portal, whose manifest keeps titles, audiences, categories and tags)."""
     entries: dict[str, bytes] = {}
     for name, data in files:
         entries.update(_entries(name, data))
@@ -154,11 +166,21 @@ def read_files(files: list[tuple[str, bytes]], *, category: str | None = None) -
             for item in manifest.get("guides") or []:
                 if isinstance(item, dict) and item.get("file"):
                     described[posixpath.normpath(posixpath.join(base, str(item["file"])))] = item
+    # Files an export keeps with its guides (the Word originals): attached, not imported as guides.
+    attached = {
+        posixpath.normpath(posixpath.join(posixpath.dirname(path), str(name)))
+        for path, content in manifests.items()
+        for item in (_manifest_items(content) or [])
+        for name in item.get("files") or []
+    }
     guides: list[ImportedGuide] = []
     skipped: list[str] = []
     for path, content in sorted(entries.items()):
         lower = path.lower()
-        if posixpath.basename(path) == MANIFEST or lower.endswith(IMAGE_SUFFIXES):
+        if posixpath.basename(path) == MANIFEST or lower.endswith(IMAGE_SUFFIXES) or path in attached:
+            continue
+        if lower.endswith(WORD_SUFFIX):
+            guides.append(_from_word(path, content, category))
             continue
         if not lower.endswith(TEXT_SUFFIXES):
             skipped.append(path)
@@ -186,6 +208,14 @@ def read_files(files: list[tuple[str, bytes]], *, category: str | None = None) -
             or (folder or None),
             tags=[str(t)[:40] for t in item.get("tags") or []][:20],
         )
+        for name in item.get("files") or []:
+            kept = posixpath.normpath(posixpath.join(posixpath.dirname(path), "..", str(name)))
+            for candidate in (kept, posixpath.normpath(str(name))):
+                if candidate in entries:
+                    guide.originals.append(
+                        ImportedFile(posixpath.basename(candidate), _file_type(candidate), entries[candidate])
+                    )
+                    break
         for match in IMAGE_LINK.finditer(body):
             src = match["src"]
             if re.match(r"^[a-z]+:", src) or src.startswith(("/", "#")):
@@ -201,6 +231,46 @@ def read_files(files: list[tuple[str, bytes]], *, category: str | None = None) -
                 guide.missing.append(src)
         guides.append(guide)
     return ImportResult(guides, skipped)
+
+
+def _manifest_items(content: bytes) -> list[dict[str, Any]] | None:
+    try:
+        manifest = json.loads(content)
+    except ValueError:
+        return None
+    if not isinstance(manifest, dict) or manifest.get("format") != FORMAT:
+        return None
+    return [item for item in manifest.get("guides") or [] if isinstance(item, dict)]
+
+
+def _file_type(name: str) -> str:
+    return WORD_TYPE if name.lower().endswith(WORD_SUFFIX) else "application/octet-stream"
+
+
+def _from_word(path: str, content: bytes, category: str | None) -> ImportedGuide:
+    """A guide from a Word document: its text as Markdown, its pictures, and the document kept as it is."""
+    if len(content) > MAX_ORIGINAL:
+        raise ImportError_(t("{file}: larger than {size} MB", file=path, size=MAX_ORIGINAL // (1024 * 1024)))
+    try:
+        result = docx.to_markdown(content)
+    except docx.DocxError as exc:
+        raise ImportError_(t("{file}: could not be read as a Word document", file=path)) from exc
+    name = posixpath.splitext(posixpath.basename(path))[0]
+    folder = posixpath.dirname(path).split("/")[0] if "/" in path else ""
+    guide = ImportedGuide(
+        source=path,
+        title=(result.title or name.replace("-", " ").replace("_", " ").strip())[:200],
+        body=result.markdown,
+        category=category or folder or None,
+        originals=[ImportedFile(posixpath.basename(path), WORD_TYPE, content)],
+    )
+    for link, picture in result.images.items():
+        content_type = image_type(picture)
+        if content_type and len(picture) <= MAX_IMAGE:
+            guide.images[link] = ImportedImage(link, posixpath.basename(link), content_type, picture)
+        elif link not in guide.missing:
+            guide.missing.append(link)  # EMF, TIFF or too large: the page shows its name instead
+    return guide
 
 
 def replace_images(body: str, urls: dict[str, str]) -> str:
@@ -227,6 +297,7 @@ class ExportedGuide:
     category: str | None
     tags: list[str]
     body: str
+    files: list[tuple[str, bytes]] = field(default_factory=list)  # (file name, content): Word originals
 
 
 def export_zip(
@@ -248,6 +319,12 @@ def export_zip(
                         archive.writestr(target, data)
             file = f"guides/{guide.slug}.md"
             archive.writestr(file, f"# {guide.title}\n\n{replace_images(guide.body, files)}\n")
+            kept = []
+            for filename, data in guide.files:
+                target = f"files/{guide.slug}/{posixpath.basename(filename)}"
+                if target not in archive.namelist():
+                    archive.writestr(target, data)
+                kept.append(target)
             items.append(
                 {
                     "file": file,
@@ -257,6 +334,7 @@ def export_zip(
                     "audience": guide.audience,
                     "category": guide.category,
                     "tags": guide.tags,
+                    "files": kept,
                 }
             )
         manifest = {"format": FORMAT, "version": 1, "portal": portal, "exported_at": when, "guides": items}

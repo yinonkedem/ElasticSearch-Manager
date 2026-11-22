@@ -46,9 +46,12 @@ function ProjectList({ onNew }: { onNew: () => void }) {
             key: 'name',
             render: (_, p) => (
               <Flex vertical gap={2}>
-                <Link to={`/projects/${p.id}`}>
-                  <Typography.Text strong>{p.name}</Typography.Text>
-                </Link>
+                <Flex gap={6} align="center" wrap>
+                  <Link to={`/projects/${p.id}`}>
+                    <Typography.Text strong>{p.name}</Typography.Text>
+                  </Link>
+                  {p.retired_at && <Tag>{t('retired')}</Tag>}
+                </Flex>
                 <Flex gap={2} wrap>
                   <Typography.Text code>{p.slug}</Typography.Text>
                   <CriticalityTag value={p.criticality} />

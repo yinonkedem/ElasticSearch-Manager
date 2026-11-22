@@ -37,5 +37,5 @@ Every save is a version. **Versions** lists them; **View** one, then **Restore t
 
 ## Import and export
 
-- **Import files…**: Markdown (`.md`) or text (`.txt`) files, or a `.zip` of a folder with its pictures. The first `# heading` becomes the title, a folder becomes the category, and the pictures the text links to are stored with it. Imported files are runbooks unless you choose **Everyone who signs in**.
+- **Import files…**: Word (`.docx`), Markdown (`.md`) or text (`.txt`) files, or a `.zip` of a folder with its pictures. A Word document becomes a guide with its headings, numbered steps, lists, tables, bold, links and pictures; its title is the document's title (or first heading), and the document itself stays with the guide for readers to download (**Made from**). In Markdown files, the first `# heading` becomes the title. A folder becomes the category, and the pictures the text links to are stored with it. Imported files are runbooks unless you choose **Everyone who signs in**. Old `.doc` files: save them as `.docx` first.
 - **Export all (.zip)**: every guide and runbook with its pictures. Import that file in another environment's portal (with **Update guides that have the same short name…**) to have the same guides there.

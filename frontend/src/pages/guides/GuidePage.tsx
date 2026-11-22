@@ -1,6 +1,6 @@
-import { DeleteOutlined, EditOutlined, HistoryOutlined, PrinterOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, FileWordOutlined, HistoryOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Breadcrumb, Button, Card, Col, Drawer, Flex, Modal, Row, Skeleton, Table, Tag, Typography } from 'antd'
+import { Alert, App, Breadcrumb, Button, Card, Col, Drawer, Flex, Modal, Popconfirm, Row, Skeleton, Table, Tag, Typography } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -9,7 +9,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { Contents } from '../../components/Contents'
 import { type Checklist, countTasks, Markdown } from '../../components/Markdown'
 import { t } from '../../i18n'
-import { ago, dateTime } from '../../utils/format'
+import { ago, bytes, dateTime } from '../../utils/format'
 import { TeamOnlyTag } from './shared'
 
 /** Ticks of a guide's checklist, kept in this browser only (a person going through a runbook). */
@@ -150,6 +150,12 @@ export function GuidePage() {
     },
     onError: (error) => void message.error(error.message),
   })
+  const removeFile = useMutation({
+    mutationFn: async (fileId: number) =>
+      unwrap(await api.DELETE('/api/guides/{slug}/files/{file_id}', { params: { path: { slug, file_id: fileId } } })),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['guide', slug] }),
+    onError: (error) => void message.error(error.message),
+  })
   const tasks = useMemo(() => countTasks(guide.data?.body ?? ''), [guide.data?.body])
 
   if (guide.isPending) return <Skeleton active />
@@ -175,6 +181,31 @@ export function GuidePage() {
             <Typography.Text type="secondary" dir="auto">
               {g.summary}
             </Typography.Text>
+          )}
+          {(g.files ?? []).length > 0 && (
+            <Flex gap={8} wrap align="center" className="esm-no-print">
+              <Typography.Text type="secondary">{t('Made from')}</Typography.Text>
+              {(g.files ?? []).map((file) => (
+                <Flex key={file.id} gap={4} align="center">
+                  <a href={`/api/guides/${g.slug}/files/${file.id}`} download>
+                    <FileWordOutlined /> {file.filename}
+                  </a>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    ({bytes(file.size)})
+                  </Typography.Text>
+                  {isAdmin && (
+                    <Popconfirm
+                      title={t('Remove the file {name}?', { name: file.filename })}
+                      description={t('The guide stays; only the original file goes.')}
+                      okText={t('Remove')}
+                      onConfirm={() => removeFile.mutate(file.id)}
+                    >
+                      <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={t('Remove the file {name}?', { name: file.filename })} />
+                    </Popconfirm>
+                  )}
+                </Flex>
+              ))}
+            </Flex>
           )}
           <Flex gap={4} wrap align="center">
             {g.tags.map((tag) => (

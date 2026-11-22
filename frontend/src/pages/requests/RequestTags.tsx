@@ -2,18 +2,21 @@ import {
   CheckCircleFilled,
   ClockCircleOutlined,
   CloseCircleFilled,
+  DeleteOutlined,
   EditOutlined,
   ExclamationCircleFilled,
   MinusCircleOutlined,
   PlusCircleOutlined,
   SendOutlined,
+  StopOutlined,
+  SwapOutlined,
   SyncOutlined,
   WarningFilled,
 } from '@ant-design/icons'
 import { Tag, Tooltip } from 'antd'
 import type { ReactNode } from 'react'
 
-import type { RequestStatus } from '../../api/client'
+import type { RequestKind, RequestStatus } from '../../api/client'
 import { msg, t } from '../../i18n'
 
 const STATUS: Record<RequestStatus, { label: string; color?: string; icon: ReactNode }> = {
@@ -48,6 +51,7 @@ const ACTIONS: Record<string, { color?: string; icon: ReactNode; label: string }
   unchanged: { icon: <CheckCircleFilled />, label: msg('unchanged') },
   exists: { icon: <CheckCircleFilled />, label: msg('exists') },
   conflict: { color: 'error', icon: <CloseCircleFilled />, label: msg('conflict') },
+  delete: { color: 'red', icon: <DeleteOutlined />, label: msg('delete') },
 }
 
 /** What the dry run found for one step of a provisioning plan. */
@@ -76,4 +80,20 @@ export function FitTag({ level, reasons }: { level: string; reasons?: string[] }
     </Tag>
   )
   return reasons && reasons.length > 0 ? <Tooltip title={reasons.join('; ')}>{tag}</Tooltip> : tag
+}
+
+const KINDS: Record<string, { color: string; icon: ReactNode; label: string }> = {
+  change: { color: 'geekblue', icon: <SwapOutlined />, label: msg('change') },
+  retire: { color: 'volcano', icon: <StopOutlined />, label: msg('retire') },
+}
+
+/** What a request asks for: a change to a project's setup, or its retirement (new requests have no tag). */
+export function KindTag({ kind }: { kind: RequestKind | undefined }) {
+  const k = kind ? KINDS[kind] : undefined
+  if (!k) return null
+  return (
+    <Tag color={k.color} icon={k.icon}>
+      {t(k.label)}
+    </Tag>
+  )
 }

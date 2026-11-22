@@ -103,6 +103,7 @@ class ProjectOut(BaseModel):
     indexing_rate: float
     search_rate: float
     members: int
+    retired_at: datetime | None = None  # retired: access off, the data stays until the DBA team deletes it
 
 
 async def _totals(db: AsyncSession) -> tuple[dict[int, tuple[Any, ...]], dict[int, int]]:
@@ -149,6 +150,7 @@ def _out(project: Project, totals: tuple[Any, ...] | None, members: int) -> Proj
         indexing_rate=round(float(indexing), 3),
         search_rate=round(float(search), 3),
         members=members,
+        retired_at=project.retired_at,
     )
 
 

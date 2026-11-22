@@ -1015,6 +1015,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Project Request
+         * @description A change or retire request, opened by anyone in the project (or an admin). A change starts from the
+         *     project's current setup; a retire request keeps the data: only the DBA team deletes data.
+         */
+        post: operations["project_request_api_projects__project_id__requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/{request_id}": {
         parameters: {
             query?: never;
@@ -1694,6 +1715,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/guides/{slug}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download File
+         * @description The Word file a guide was made from.
+         */
+        get: operations["download_file_api_guides__slug__files__file_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete File */
+        delete: operations["delete_file_api_guides__slug__files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/guides/{slug}": {
         parameters: {
             query?: never;
@@ -1942,6 +1984,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Report */
+        get: operations["project_report_api_projects__project_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/report/delete-script": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Delete Script
+         * @description For a retired project: a script that deletes all it has, for the DBA team to review and run.
+         */
+        get: operations["report_delete_script_api_projects__project_id__report_delete_script_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1965,6 +2044,18 @@ export interface components {
              * @default false
              */
             kibana: boolean;
+            /**
+             * New Keys
+             * @default false
+             */
+            new_keys: boolean;
+        };
+        /** AccessCluster */
+        AccessCluster: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** AccountIn */
         AccountIn: {
@@ -2436,6 +2527,21 @@ export interface components {
             denied: number;
             /** Failed */
             failed: number;
+        };
+        /** ChangeOut */
+        ChangeOut: {
+            /** Scope */
+            scope: string;
+            /** Key */
+            key: string;
+            /** Change */
+            change: string;
+            /** Dataset */
+            dataset: string | null;
+            /** Before */
+            before: unknown;
+            /** After */
+            after: unknown;
         };
         /** ClusterAdminOut */
         ClusterAdminOut: {
@@ -3576,12 +3682,21 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        /** GuideFile */
-        GuideFile: {
-            /** Name */
-            name: string;
-            /** Data */
-            data: string;
+        /** GuideFileOut */
+        GuideFileOut: {
+            /** Id */
+            id: number;
+            /** Filename */
+            filename: string;
+            /** Size */
+            size: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
         };
         /** GuideImageIn */
         GuideImageIn: {
@@ -3602,7 +3717,7 @@ export interface components {
         /** GuideImportIn */
         GuideImportIn: {
             /** Files */
-            files: components["schemas"]["GuideFile"][];
+            files: components["schemas"]["GuideUpload"][];
             /**
              * Audience
              * @default team
@@ -3685,6 +3800,8 @@ export interface components {
             updated_by: string | null;
             /** Body */
             body: string;
+            /** Files */
+            files?: components["schemas"]["GuideFileOut"][];
         };
         /** GuideSection */
         GuideSection: {
@@ -3719,6 +3836,13 @@ export interface components {
             updated_at: string | null;
             /** Updated By */
             updated_by: string | null;
+        };
+        /** GuideUpload */
+        GuideUpload: {
+            /** Name */
+            name: string;
+            /** Data */
+            data: string;
         };
         /** GuideVersion */
         GuideVersion: {
@@ -4216,6 +4340,8 @@ export interface components {
             search_rate: number;
             /** Members */
             members: number;
+            /** Retired At */
+            retired_at?: string | null;
             /** Families */
             families: components["schemas"]["FamilyOut"][];
             /** People */
@@ -4318,6 +4444,74 @@ export interface components {
             search_rate: number;
             /** Members */
             members: number;
+            /** Retired At */
+            retired_at?: string | null;
+        };
+        /** ProjectReport */
+        ProjectReport: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Team */
+            team: string | null;
+            /** Description */
+            description: string | null;
+            /** Criticality */
+            criticality: string;
+            /** Classification */
+            classification: string;
+            /** Contacts */
+            contacts: {
+                [key: string]: unknown;
+            }[];
+            /** Directory Groups */
+            directory_groups: string[];
+            /** Members */
+            members: number;
+            /** Retired At */
+            retired_at: string | null;
+            /** Retired By */
+            retired_by: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Docs */
+            docs: number;
+            /** Size */
+            size: number;
+            /** Indices */
+            indices: number;
+            /** Indexing Rate */
+            indexing_rate: number;
+            /** Search Rate */
+            search_rate: number;
+            /** Newest Document */
+            newest_document: string | null;
+            /** Clusters */
+            clusters: components["schemas"]["ReportCluster"][];
+            /** Requests */
+            requests: components["schemas"]["ReportRequest"][];
+            /** Can Delete Script */
+            can_delete_script: boolean;
+        };
+        /**
+         * ProjectRequestIn
+         * @description A change or retire request for a project, opened by anyone in it (or an admin).
+         */
+        ProjectRequestIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "change" | "retire";
+            /** Title */
+            title?: string | null;
+            retire?: components["schemas"]["RetireInfo"] | null;
         };
         /** ProjectSpec */
         ProjectSpec: {
@@ -4384,6 +4578,137 @@ export interface components {
             /** Fits */
             fits: components["schemas"]["FitOut"][];
         };
+        /** ReportCluster */
+        ReportCluster: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Environment */
+            environment: string;
+            /** Docs */
+            docs: number;
+            /** Size */
+            size: number;
+            /** Indices */
+            indices: number;
+            /** Patterns */
+            patterns: components["schemas"]["ReportPattern"][];
+            /** Data Streams */
+            data_streams: components["schemas"]["ReportDataStream"][];
+            /** Objects */
+            objects: components["schemas"]["ReportObject"][];
+        };
+        /** ReportDataStream */
+        ReportDataStream: {
+            /** Name */
+            name: string;
+            /** Template */
+            template: string | null;
+            /** Lifecycle Policy */
+            lifecycle_policy: string | null;
+            /** Backing Indices */
+            backing_indices: number | null;
+            /** Write Index */
+            write_index: string | null;
+            /** Size */
+            size: number | null;
+            /** Newest Document */
+            newest_document: string | null;
+        };
+        /** ReportIndex */
+        ReportIndex: {
+            /** Name */
+            name: string;
+            /** Data Stream */
+            data_stream: string | null;
+            /** Health */
+            health: string | null;
+            /** Docs */
+            docs: number | null;
+            /** Size */
+            size: number | null;
+            /** Primary Size */
+            primary_size: number | null;
+            /** Created At */
+            created_at: string | null;
+            /** Lifecycle Phase */
+            lifecycle_phase: string | null;
+            /** Lifecycle Error */
+            lifecycle_error: string | null;
+        };
+        /** ReportObject */
+        ReportObject: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Why */
+            why: string;
+            /** Managed */
+            managed: boolean;
+            /** Detail */
+            detail: string | null;
+        };
+        /** ReportPattern */
+        ReportPattern: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Pattern */
+            pattern: string;
+            /** Kind */
+            kind: string;
+            /** Index Mode */
+            index_mode: string | null;
+            /** Indices */
+            indices: number;
+            /** Docs */
+            docs: number;
+            /** Size */
+            size: number;
+            /** Primary Size */
+            primary_size: number;
+            /** Oldest */
+            oldest: string | null;
+            /** Newest */
+            newest: string | null;
+            /** Template */
+            template: string | null;
+            /** Lifecycle Policy */
+            lifecycle_policy: string | null;
+            /** Lifecycle Errors */
+            lifecycle_errors: number;
+            /** Indexing Rate */
+            indexing_rate: number | null;
+            /** Search Rate */
+            search_rate: number | null;
+            /** Owned Because */
+            owned_because: string | null;
+            /** Index List */
+            index_list: components["schemas"]["ReportIndex"][];
+        };
+        /** ReportRequest */
+        ReportRequest: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
         /** RequestContact */
         RequestContact: {
             /**
@@ -4417,6 +4742,7 @@ export interface components {
             target_date?: string | null;
             /** Notes */
             notes?: string | null;
+            retire?: components["schemas"]["RetireInfo"] | null;
         };
         /** RequestIn */
         RequestIn: {
@@ -4430,6 +4756,11 @@ export interface components {
             id: number;
             /** Number */
             number: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "change" | "retire";
             /**
              * Status
              * @enum {string}
@@ -4471,6 +4802,19 @@ export interface components {
             /** Can Edit */
             can_edit: boolean;
             plan: components["schemas"]["PlanOut"] | null;
+            /** Base Number */
+            base_number?: string | null;
+            /** Locked Datasets */
+            locked_datasets?: string[];
+            /** Changes */
+            changes?: components["schemas"]["ChangeOut"][];
+            /**
+             * Project Retired
+             * @default false
+             */
+            project_retired: boolean;
+            /** Access On */
+            access_on?: components["schemas"]["AccessCluster"][];
         };
         /** RequestSummary */
         RequestSummary: {
@@ -4478,6 +4822,11 @@ export interface components {
             id: number;
             /** Number */
             number: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "change" | "retire";
             /**
              * Status
              * @enum {string}
@@ -4521,6 +4870,19 @@ export interface components {
             requests: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * RetireInfo
+         * @description Why a project stops. Its data stays: only the DBA team deletes data.
+         */
+        RetireInfo: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Data */
+            data?: string | null;
         };
         /** RoleMapping */
         RoleMapping: {
@@ -7481,6 +7843,41 @@ export interface operations {
             };
         };
     };
+    project_request_api_projects__project_id__requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_request_api_requests__request_id__get: {
         parameters: {
             query?: never;
@@ -8677,6 +9074,68 @@ export interface operations {
             };
         };
     };
+    download_file_api_guides__slug__files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_file_api_guides__slug__files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_guide_api_guides__slug__get: {
         parameters: {
             query?: never;
@@ -9236,6 +9695,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationScript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_report_api_projects__project_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_delete_script_api_projects__project_id__report_delete_script_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

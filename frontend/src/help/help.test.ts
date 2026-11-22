@@ -3,6 +3,9 @@
  * audience, order and tour; links go to articles and pages that exist; tours named in articles exist and run
  * on the page their link opens; every page's help button finds an article.
  */
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { ARTICLES, articlesFor, parseArticle } from './articles'
@@ -79,6 +82,26 @@ describe('help articles', () => {
 })
 
 describe('tours', () => {
+  it('point at elements the pages mark', () => {
+    const marked = new Set<string>()
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name)
+        if (statSync(path).isDirectory()) walk(path)
+        else if (/\.tsx$/.test(name) && !name.includes('.test.')) {
+          for (const [, mark] of readFileSync(path, 'utf8').matchAll(/data-tour="([a-z-]+)"/g)) marked.add(mark ?? '')
+        }
+      }
+    }
+    walk(join(__dirname, '..'))
+    for (const tour of TOURS) {
+      for (const step of tour.steps) {
+        const mark = /data-tour="([a-z-]+)"/.exec(step.target ?? '')?.[1]
+        if (mark) expect(marked.has(mark), `${tour.id}: nothing has data-tour="${mark}"`).toBe(true)
+      }
+    }
+  })
+
   it('have unique names and steps with words', () => {
     expect(new Set(TOURS.map((t) => t.id)).size).toBe(TOURS.length)
     for (const tour of TOURS) {

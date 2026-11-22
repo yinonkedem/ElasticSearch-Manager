@@ -92,7 +92,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
         <Form form={form} layout="vertical" initialValues={{ audience: 'team', replace: false }} onFinish={(options) => upload.mutate(options)}>
           <Upload.Dragger
             multiple
-            accept=".md,.markdown,.txt,.zip"
+            accept=".docx,.md,.markdown,.txt,.zip"
             fileList={files.map((file, n) => ({ uid: `${n}-${file.name}`, name: file.name, size: file.size, status: 'done' as const }))}
             beforeUpload={(file) => {
               setFiles((current) => [...current, file])
@@ -103,9 +103,9 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             <p className="ant-upload-drag-icon">
               <InboxOutlined />
             </p>
-            <p>{t('Drop Markdown (.md) or text (.txt) files here, or a .zip of a folder with its pictures')}</p>
+            <p>{t('Drop Word (.docx), Markdown (.md) or text (.txt) files here, or a .zip of a folder with its pictures')}</p>
             <Typography.Text type="secondary">
-              {t('The first "# heading" becomes the title. A folder in the .zip becomes the category. An export of another portal keeps everything.')}
+              {t("A Word document becomes a guide with its headings, steps, tables and pictures, and is kept for readers to download. The title is the document's title (or first heading). A folder in the .zip becomes the category; an export of another portal keeps everything.")}
             </Typography.Text>
           </Upload.Dragger>
           {size > MAX_MB * 1024 * 1024 && (

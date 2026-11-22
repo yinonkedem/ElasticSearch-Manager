@@ -213,7 +213,11 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
         open={applying}
         clusterId={plan.cluster_id}
         title={t('Apply {number} on {cluster}', { number: request.number, cluster: plan.cluster })}
-        description={t('Use an Elasticsearch account that may manage index templates, lifecycle policies, pipelines and security. The server uses it for this apply only and never stores it. A fresh dry run runs first; conflicts stop the apply.')}
+        description={
+          request.kind === 'retire'
+            ? t("Use an Elasticsearch account that may manage security and API keys (manage_security, manage_api_key). The server uses it for this apply only and never stores it. Nothing is deleted from the project's data.")
+            : t('Use an Elasticsearch account that may manage index templates, lifecycle policies, pipelines and security. The server uses it for this apply only and never stores it. A fresh dry run runs first; conflicts stop the apply.')
+        }
         loading={apply.isPending}
         error={apply.isError ? apply.error.message : null}
         onApply={(choice) => apply.mutate(choice)}

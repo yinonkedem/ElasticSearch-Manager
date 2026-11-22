@@ -81,6 +81,13 @@ export type AutomationField = Schemas['AutomationField']
 export type AutomationStep = Schemas['AutomationStep']
 export type AutomationStepResult = Schemas['AutomationStepOut']
 export type AutomationRun = Schemas['AutomationRunOut']
+export type RequestKind = Schemas['RequestSummary']['kind']
+export type RequestChange = Schemas['ChangeOut']
+export type ProjectReport = Schemas['ProjectReport']
+export type ReportCluster = Schemas['ReportCluster']
+export type ReportPattern = Schemas['ReportPattern']
+export type ReportObject = Schemas['ReportObject']
+export type GuideFileInfo = Schemas['GuideFileOut']
 
 /** Answer of "Test connection" (admin). */
 export interface ConnectionCheck {

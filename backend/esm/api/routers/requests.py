@@ -23,11 +23,21 @@ from esm.auth.rbac import ADMIN
 from esm.clusters import cluster_connection, connection, secret_box
 from esm.config import Settings
 from esm.crypto import MasterKeyMissing
-from esm.db.models import Cluster, OnboardingRequest, ProvisioningPlan, RequestActivity, User
+from esm.db.models import (
+    Cluster,
+    EsObject,
+    OnboardingRequest,
+    Project,
+    ProjectMember,
+    ProvisioningPlan,
+    RequestActivity,
+    User,
+)
 from esm.es.client import ESClient, ESError, ESUnavailable
 from esm.i18n import N_, t
 from esm.onboarding import guide, plan, provision, service
-from esm.onboarding.form import FieldSpec, RequestForm, UseCase
+from esm.onboarding.changes import form_changes
+from esm.onboarding.form import FieldSpec, RequestForm, RetireInfo, UseCase
 from esm.onboarding.infer import infer, sample_size
 from esm.onboarding.recommend import Overrides
 from esm.portal_audit import record
@@ -80,9 +90,13 @@ class RequestIn(BaseModel):
     form: RequestForm
 
 
+Kind = Literal["new", "change", "retire"]
+
+
 class RequestSummary(BaseModel):
     id: int
     number: str
+    kind: Kind
     status: Status
     title: str
     project_slug: str | None
@@ -140,6 +154,20 @@ class PlanOut(BaseModel):
     steps: list[StepOut]
 
 
+class ChangeOut(BaseModel):
+    scope: str  # project | dataset | access
+    key: str  # the answer that changed; "dataset" for a whole dataset, "field" for one of its fields
+    change: str  # added | removed | changed
+    dataset: str | None
+    before: Any
+    after: Any
+
+
+class AccessCluster(BaseModel):
+    id: int
+    name: str
+
+
 class RequestOut(RequestSummary):
     form: RequestForm
     overrides: Overrides
@@ -150,6 +178,20 @@ class RequestOut(RequestSummary):
     activity: list[ActivityOut]
     can_edit: bool
     plan: PlanOut | None
+    base_number: str | None = None  # a change or retire request: the request whose setup it starts from
+    locked_datasets: list[str] = Field(default_factory=list)  # a change request: datasets set up already
+    changes: list[ChangeOut] = Field(default_factory=list)  # a change request: what differs from the setup
+    project_retired: bool = False
+    # A retire request: the clusters where the portal last saw access ES Manager made for the project.
+    access_on: list[AccessCluster] = Field(default_factory=list)
+
+
+class ProjectRequestIn(BaseModel):
+    """A change or retire request for a project, opened by anyone in it (or an admin)."""
+
+    kind: Literal["change", "retire"]
+    title: str | None = Field(default=None, max_length=200)
+    retire: RetireInfo | None = None
 
 
 class SizingOut(BaseModel):
@@ -307,6 +349,7 @@ def _summary(req: OnboardingRequest, users: dict[int, str], clusters: dict[int, 
     return RequestSummary(
         id=req.id,
         number=req.number,
+        kind=req.kind if req.kind in ("new", "change", "retire") else "new",
         status=req.status,
         title=req.title,
         project_slug=(form.get("project") or {}).get("slug") or None,
@@ -396,6 +439,13 @@ async def _request_out(db: AsyncSession, req: OnboardingRequest, user: User) -> 
         cluster = await db.get(Cluster, row.cluster_id)
         plan_out = _plan_out(row, cluster.name if cluster else str(row.cluster_id))
     can_edit = req.status in service.EDITABLE and (req.requested_by == user.id or _is_admin(user))
+    base = await db.get(OnboardingRequest, req.base_request_id) if req.base_request_id else None
+    changes = (
+        [ChangeOut.model_validate(c.as_dict()) for c in form_changes(service.form_of(base), form)]
+        if base is not None and req.kind == "change"
+        else []
+    )
+    project = await db.get(Project, req.project_id) if req.project_id else None
     return RequestOut(
         **_summary(req, users, clusters).model_dump(),
         form=form,
@@ -419,6 +469,15 @@ async def _request_out(db: AsyncSession, req: OnboardingRequest, user: User) -> 
         ],
         can_edit=can_edit,
         plan=plan_out,
+        base_number=base.number if base else None,
+        locked_datasets=[d.name for d in service.form_of(base).datasets]
+        if base and req.kind == "change"
+        else [],
+        changes=changes,
+        project_retired=bool(project and project.retired_at),
+        access_on=[AccessCluster(id=i, name=n) for i, n in await service.access_clusters(db, project)]
+        if project is not None and req.kind == "retire"
+        else [],
     )
 
 
@@ -507,6 +566,74 @@ async def create_request(body: RequestIn, request: Request, db: DbSession, user:
     db.add(req)
     await db.flush()
     record(db, "request.create", user=user, target_type="request", target_id=req.id, ip=client_ip(request))
+    await db.commit()
+    return await _request_out(db, req, user)
+
+
+@router.post("/projects/{project_id}/requests", status_code=status.HTTP_201_CREATED)
+async def project_request(
+    project_id: int, body: ProjectRequestIn, request: Request, db: DbSession, user: AnyUser
+) -> RequestOut:
+    """A change or retire request, opened by anyone in the project (or an admin). A change starts from the
+    project's current setup; a retire request keeps the data: only the DBA team deletes data."""
+    project = await db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("Project not found"))
+    if not _is_admin(user) and await db.get(ProjectMember, (project.id, user.id)) is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, t("Only the people of the project can ask for it"))
+    if project.retired_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, t("The project {slug} is retired", slug=project.slug))
+    base = await service.current_setup(db, project.id)
+    if base is not None:
+        form = service.form_of(base)
+    else:  # a project made by hand: its own answers, and no dataset yet
+        form = RequestForm.model_validate(
+            {
+                "project": {
+                    "slug": project.slug,
+                    "name": project.name,
+                    "team": project.team,
+                    "description": project.description,
+                    "criticality": project.criticality,
+                    "classification": project.classification,
+                    "contacts": project.contacts or [],
+                    "directory_groups": project.directory_groups or [],
+                }
+            }
+        )
+    form.access.new_keys = False
+    form.notes = None
+    if body.kind == "retire":
+        form.retire = body.retire or RetireInfo()
+        title = body.title or t("Retire {project}", project=project.slug)
+    else:
+        form.retire = None
+        title = body.title or t("Change to {project}", project=project.slug)
+    now = datetime.now(UTC)
+    req = OnboardingRequest(
+        number=await service.next_number(db, now),
+        kind=body.kind,
+        base_request_id=base.id if base else None,
+        title=title[:200],
+        requested_by=user.id,
+        project_id=project.id,
+        form=form.model_dump(mode="json"),
+        overrides=dict(base.overrides or {}) if base else {},  # the DBA team's earlier choices stay
+        target_cluster_id=base.target_cluster_id if base else None,
+        status="draft",
+        updated_at=now,
+    )
+    db.add(req)
+    await db.flush()
+    record(
+        db,
+        f"request.create_{body.kind}",
+        user=user,
+        target_type="request",
+        target_id=req.id,
+        details={"number": req.number, "project": project.slug, "base": base.number if base else None},
+        ip=client_ip(request),
+    )
     await db.commit()
     return await _request_out(db, req, user)
 
@@ -638,18 +765,30 @@ async def approve(
     if cluster is None or not cluster.enabled:
         raise HTTPException(status.HTTP_404_NOT_FOUND, t("No such cluster"))
     form = service.form_of(req)
-    found = service.missing_for_approval(form)
+    found = service.missing_for_approval(form, req.kind)
     if found:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not complete: " + "; ".join(found[:5]))
     req.target_cluster_id = cluster.id
     req.overrides = body.overrides.model_dump(mode="json")
-    rec = await service.recommendation(db, req, settings, cluster.id)
-    if rec.facts.id != cluster.id:
-        raise HTTPException(status.HTTP_409_CONFLICT, t("The portal has not collected this cluster yet"))
     requester = await db.get(User, req.requested_by) if req.requested_by else None
-    project = await service.ensure_project(db, req, form, requester)
-    dns, warnings = await service.group_dns(db, settings, service.wanted_groups(form))
-    steps = plan.build_steps(form, rec.setups, body.overrides, req.number, dns)
+    warnings: list[str] = []
+    if req.kind == "retire":
+        project = await service.ensure_project(db, req, form, requester)
+        roles, mappings = await _project_access(db, project.slug, cluster.id)
+        steps = plan.retire_steps(project.slug, roles, mappings)
+    else:
+        rec = await service.recommendation(db, req, settings, cluster.id)
+        if rec.facts.id != cluster.id:
+            raise HTTPException(status.HTTP_409_CONFLICT, t("The portal has not collected this cluster yet"))
+        project = await service.ensure_project(db, req, form, requester)
+        dns, warnings = await service.group_dns(db, settings, service.wanted_groups(form))
+        base = await db.get(OnboardingRequest, req.base_request_id) if req.base_request_id else None
+        existing = (
+            frozenset(d.name for d in service.form_of(base).datasets)
+            if base is not None and req.kind == "change"
+            else frozenset()
+        )
+        steps = plan.build_steps(form, rec.setups, body.overrides, req.number, dns, existing=existing)
     row = ProvisioningPlan(
         request_id=req.id, cluster_id=cluster.id, steps=[s.as_dict() for s in steps], warnings=warnings
     )
@@ -670,6 +809,24 @@ async def approve(
     )
     await db.commit()
     return await _request_out(db, req, admin)
+
+
+async def _project_access(db: AsyncSession, project: str, cluster_id: int) -> tuple[list[str], list[str]]:
+    """The roles and role mappings ES Manager made for a project on a cluster: the ones it sets up, and any
+    other it finds there marked as the project's."""
+    roles = {f"{project}-writer", f"{project}-reader"}
+    mappings = {f"{project}-readers"}
+    for row in await db.scalars(
+        select(EsObject).where(
+            EsObject.cluster_id == cluster_id,
+            EsObject.kind.in_(("role", "role_mapping")),
+            EsObject.deleted_at.is_(None),
+        )
+    ):
+        meta = (row.body or {}).get("metadata") or {}
+        if meta.get("managed_by") == "esm" and meta.get("project") == project:
+            (roles if row.kind == "role" else mappings).add(row.name)
+    return sorted(roles), sorted(mappings)
 
 
 # ------------------------------------------------------------------ provisioning
@@ -749,7 +906,7 @@ async def apply_plan(
         _, es = await _portal_client(db, settings, row.cluster_id)
         try:
             async with es:
-                service.record_verification(db, req, row, await provision.verify(es, steps, req.number))
+                await service.record_verification(db, req, row, await provision.verify(es, steps, req.number))
         except (ESError, ESUnavailable):
             pass  # the background check tries again
     record(
@@ -820,7 +977,9 @@ async def verify_plan(request_id: int, db: DbSession, admin: AdminUser, settings
     cluster, es = await _portal_client(db, settings, row.cluster_id)
     try:
         async with es:
-            service.record_verification(db, req, row, await provision.verify(es, _steps(row), req.number))
+            await service.record_verification(
+                db, req, row, await provision.verify(es, _steps(row), req.number)
+            )
     except (ESError, ESUnavailable) as exc:
         raise _es_failure(exc, t("The portal's account")) from exc
     await db.commit()
@@ -832,6 +991,8 @@ async def usage_guide(
     request_id: int, db: DbSession, user: AnyUser, settings: AppSettings
 ) -> list[GuideSection]:
     req = await _load(db, user, request_id)
+    if req.kind == "retire":
+        raise HTTPException(status.HTTP_409_CONFLICT, t("A retire request has no guide"))
     if req.status not in ("approved", "provisioning", "active"):
         raise HTTPException(status.HTTP_409_CONFLICT, t("The guide comes with the approval"))
     row = await _plan_or_404(db, req)
@@ -854,10 +1015,19 @@ async def usage_guide(
         number=req.number,
         cluster=cluster.name if cluster else "?",
         url=cluster.hosts[0] if cluster and cluster.hosts else None,
-        keys=[s.name for s in steps if s.kind == "api_key"],
+        keys=[s.name for s in steps if s.kind == "api_key"] or _kept_keys(req),
         groups=groups,
     )
     return [GuideSection.model_validate(asdict(s)) for s in sections]
+
+
+def _kept_keys(req: OnboardingRequest) -> list[str]:
+    """A change request without new keys: the keys the team already has."""
+    if req.kind != "change":
+        return []
+    form = service.form_of(req)
+    slug = form.project.slug
+    return [f"{slug}-writer"] * form.access.writer_key + [f"{slug}-reader"] * form.access.reader_key
 
 
 @router.post("/onboarding/infer")

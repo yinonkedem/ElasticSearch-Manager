@@ -32,7 +32,7 @@ from esm.es.api import parse_version
 from esm.es.client import ESClient, ESError, ESUnavailable
 from esm.i18n import N_, t
 from esm.onboarding import provision
-from esm.onboarding.form import RequestForm, missing
+from esm.onboarding.form import RequestForm, missing, missing_to_retire
 from esm.onboarding.infer import sample_size
 from esm.onboarding.plan import Step
 from esm.onboarding.recommend import (
@@ -72,10 +72,52 @@ def overrides_of(req: OnboardingRequest) -> Overrides:
     return Overrides.model_validate(req.overrides or {})
 
 
+KINDS = ("new", "change", "retire")
+SET_UP = frozenset({"new", "change"})  # the kinds whose setup a later change starts from
+
+
+async def current_setup(db: AsyncSession, project_id: int) -> OnboardingRequest | None:
+    """The request whose setup the project has now: its latest new or change request that is set up."""
+    return await db.scalar(
+        select(OnboardingRequest)
+        .where(
+            OnboardingRequest.project_id == project_id,
+            OnboardingRequest.kind.in_(SET_UP),
+            OnboardingRequest.status == "active",
+        )
+        .order_by(OnboardingRequest.decided_at.desc().nulls_last(), OnboardingRequest.id.desc())
+        .limit(1)
+    )
+
+
+async def change_problems(db: AsyncSession, req: OnboardingRequest, form: RequestForm) -> list[str]:
+    """What a change request may not change: the project's short name, and the datasets it already has."""
+    out: list[str] = []
+    project = await db.get(Project, req.project_id) if req.project_id else None
+    if project is not None and form.project.slug != project.slug:
+        out.append(t("The short name of an existing project cannot change ({slug})", slug=project.slug))
+    base = await db.get(OnboardingRequest, req.base_request_id) if req.base_request_id else None
+    if base is not None:
+        kept = {d.name for d in form.datasets}
+        for dataset in form_of(base).datasets:
+            if dataset.name and dataset.name not in kept:
+                out.append(
+                    t(
+                        "Dataset {name} is set up: a change cannot remove it. To stop it, ask the DBA team.",
+                        name=dataset.name,
+                    )
+                )
+    return out
+
+
 async def problems(
     db: AsyncSession, req: OnboardingRequest, form: RequestForm, user: User, admin: bool
 ) -> list[str]:
     """What stops the request from being submitted: missing answers, or a project name that is taken."""
+    if req.kind == "retire":
+        return missing_to_retire(form)
+    if req.kind == "change":
+        return missing(form) + await change_problems(db, req, form)
     out = missing(form)
     slug = form.project.slug
     if slug and req.project_id is None:
@@ -105,9 +147,9 @@ async def problems(
     return out
 
 
-def missing_for_approval(form: RequestForm) -> list[str]:
+def missing_for_approval(form: RequestForm, kind: str = "new") -> list[str]:
     """What a DBA cannot approve without (the same as for submitting)."""
-    return missing(form)
+    return missing_to_retire(form) if kind == "retire" else missing(form)
 
 
 async def all_cluster_facts(db: AsyncSession) -> list[ClusterFacts]:
@@ -270,6 +312,14 @@ async def ensure_project(
     else:
         known = list(project.directory_groups or [])
         project.directory_groups = known + [g for g in form.project.directory_groups if g not in known]
+        if req.kind == "change":  # the team's new answers about the project itself
+            spec = form.project
+            project.name = spec.name or project.name
+            project.team = spec.team
+            project.description = spec.description
+            project.criticality = spec.criticality
+            project.classification = spec.classification
+            project.contacts = [c.model_dump(exclude_none=True) for c in spec.contacts if c.name]
     req.project_id = project.id
     return project
 
@@ -294,7 +344,67 @@ def move(
     req.updated_at = datetime.now(UTC)
 
 
-def record_verification(
+ACCESS_KINDS = ("role", "role_mapping", "api_key")
+ACCESS_ELSEWHERE = N_(
+    "The project's access ended on this cluster, and it still has access on other clusters. It is retired "
+    "when no cluster has its access: open a retire request for each."
+)
+
+
+async def access_clusters(db: AsyncSession, project: Project) -> list[tuple[int, str]]:
+    """The clusters where the portal last saw access ES Manager made for the project (its roles, role mappings
+    or active API keys): what retire requests end, one cluster each. A cluster where a retire request of the
+    project was set up after the portal last looked there is done. Clusters it no longer collects are left
+    out."""
+    seen = await db.execute(
+        select(Cluster.id, Cluster.name, func.max(EsObject.last_seen_at))
+        .join(EsObject, EsObject.cluster_id == Cluster.id)
+        .where(
+            Cluster.enabled.is_(True),
+            EsObject.kind.in_(ACCESS_KINDS),
+            EsObject.deleted_at.is_(None),
+            EsObject.body["metadata"]["managed_by"].astext == "esm",
+            EsObject.body["metadata"]["project"].astext == project.slug,
+        )
+        .group_by(Cluster.id, Cluster.name)
+        .order_by(Cluster.name)
+    )
+    ended: dict[int, datetime | None] = {
+        cluster_id: verified_at
+        for cluster_id, verified_at in (
+            await db.execute(
+                select(ProvisioningPlan.cluster_id, func.max(ProvisioningPlan.verified_at))
+                .join(OnboardingRequest, OnboardingRequest.id == ProvisioningPlan.request_id)
+                .where(
+                    OnboardingRequest.project_id == project.id,
+                    OnboardingRequest.kind == "retire",
+                    ProvisioningPlan.verified_at.is_not(None),
+                )
+                .group_by(ProvisioningPlan.cluster_id)
+            )
+        ).all()
+    }
+    return [
+        (cluster_id, name)
+        for cluster_id, name, last_seen in seen.all()
+        if (done := ended.get(cluster_id)) is None or (last_seen is not None and last_seen > done)
+    ]
+
+
+async def retire_project(db: AsyncSession, req: OnboardingRequest, cluster_id: int) -> None:
+    """A retire request is set up on its cluster. The project is retired once no other cluster has access ES
+    Manager made for it; its data stays until the DBA team deletes it."""
+    project = await db.get(Project, req.project_id) if req.project_id else None
+    if project is None or project.retired_at is not None:
+        return
+    if any(other != cluster_id for other, _ in await access_clusters(db, project)):
+        # Stored as written, and shown in the reader's language: the request lists the clusters.
+        activity(db, req, None, kind="comment", body=ACCESS_ELSEWHERE)
+        return
+    project.retired_at, project.retired_by = datetime.now(UTC), req.decided_by
+
+
+async def record_verification(
     db: AsyncSession, req: OnboardingRequest, row: ProvisioningPlan, checks: list[dict[str, Any]]
 ) -> None:
     """Keep a verification, and mark the request set up when everything is on the cluster."""
@@ -304,6 +414,8 @@ def record_verification(
         row.verified_at = datetime.now(UTC)
         if req.status in ("approved", "provisioning"):
             move(db, req, None, "active", t("ES Manager found everything on the cluster."))
+            if req.kind == "retire":
+                await retire_project(db, req, row.cluster_id)
 
 
 async def verify_pending(sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> int:
@@ -339,7 +451,7 @@ async def verify_pending(sessionmaker: async_sessionmaker[AsyncSession], setting
             except (ESError, ESUnavailable, MasterKeyMissing) as exc:
                 log.warning("onboarding.verify_failed", request=req.number, error=str(exc))
                 continue
-            record_verification(db, req, row, checks)
+            await record_verification(db, req, row, checks)
             done += req.status == "active"
         await db.commit()
     return done

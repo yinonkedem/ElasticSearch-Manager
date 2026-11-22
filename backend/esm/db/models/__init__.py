@@ -14,7 +14,7 @@ from esm.db.models.es import (
     MappingBlob,
     MappingField,
 )
-from esm.db.models.guides import Automation, AutomationRun, Guide, GuideImage, GuideRevision
+from esm.db.models.guides import Automation, AutomationRun, Guide, GuideFile, GuideImage, GuideRevision
 from esm.db.models.inventory import ChangeEvent, Cluster, ClusterState, Collector, Environment
 from esm.db.models.portal import AppSetting, PortalAudit
 from esm.db.models.projects import FamilyAssignment, OwnershipRule, Project, ProjectMember
@@ -41,6 +41,7 @@ __all__ = [
     "FamilyAssignment",
     "FamilyMappingVersion",
     "Guide",
+    "GuideFile",
     "GuideImage",
     "GuideRevision",
     "MappingBlob",

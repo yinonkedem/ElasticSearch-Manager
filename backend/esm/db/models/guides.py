@@ -66,6 +66,21 @@ class GuideImage(Base):
     created_by: Mapped[str | None] = mapped_column(String(128))
 
 
+class GuideFile(Base):
+    """The file a guide was made from (a Word document), kept for readers to download."""
+
+    __tablename__ = "guide_files"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    guide_id: Mapped[int] = mapped_column(ForeignKey("guides.id", ondelete="CASCADE"), index=True)
+    filename: Mapped[str] = mapped_column(String(200))
+    content_type: Mapped[str] = mapped_column(String(120))
+    size: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = created_at_column()
+    created_by: Mapped[str | None] = mapped_column(String(128))
+
+
 class Automation(Base):
     """An admin's template: fields to fill in, and the Elasticsearch requests they go into."""
 

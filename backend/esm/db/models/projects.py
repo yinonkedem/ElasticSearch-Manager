@@ -30,6 +30,9 @@ class Project(Base):
     directory_groups: Mapped[list[str]] = mapped_column(ARRAY(String(512)), default=list, server_default="{}")
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now())
+    # Set when a retire request is done: access is off; the data stays until the DBA team deletes it
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retired_by: Mapped[str | None] = mapped_column(String(128))
 
 
 class ProjectMember(Base):

@@ -17,6 +17,11 @@ class OnboardingRequest(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     number: Mapped[str] = mapped_column(String(32), unique=True)  # REQ-2026-0001
+    # new: a new project or new data; change: changes a project's setup; retire: the project stops (its data
+    # stays: only the DBA team deletes data)
+    kind: Mapped[str] = mapped_column(String(16), default="new", server_default="new")
+    # A change or retire request: the request whose setup it starts from
+    base_request_id: Mapped[int | None] = mapped_column(ForeignKey("requests.id", ondelete="SET NULL"))
     status: Mapped[str] = mapped_column(String(24), default="draft", server_default="draft")
     title: Mapped[str] = mapped_column(String(200))
     requested_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)

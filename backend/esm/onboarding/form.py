@@ -105,6 +105,15 @@ class Access(BaseModel):
         default_factory=list, max_length=20
     )  # AD groups of people who read the data
     kibana: bool = False
+    # A change request: make new API keys (the current ones stay valid until they are invalidated)
+    new_keys: bool = False
+
+
+class RetireInfo(BaseModel):
+    """Why a project stops. Its data stays: only the DBA team deletes data."""
+
+    reason: str = Field(default="", max_length=4000)
+    data: str | None = Field(default=None, max_length=4000)  # what the team wants for the data
 
 
 class RequestForm(BaseModel):
@@ -114,6 +123,7 @@ class RequestForm(BaseModel):
     access: Access = Field(default_factory=Access)
     target_date: date | None = None
     notes: str | None = Field(default=None, max_length=4000)
+    retire: RetireInfo | None = None  # a retire request
 
     @field_validator("datasets")
     @classmethod
@@ -189,3 +199,8 @@ def missing(form: RequestForm) -> list[str]:
             except ValueError:
                 out.append(t("{label}: the sample is not valid JSON", label=label))
     return out
+
+
+def missing_to_retire(form: RequestForm) -> list[str]:
+    """What a retire request needs before it is sent: why the project stops."""
+    return [] if form.retire and form.retire.reason.strip() else [t("Why the project stops")]

@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type RequestSummary, unwrap } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { ago } from '../../utils/format'
-import { RequestStatusTag } from './RequestTags'
+import { KindTag, RequestStatusTag } from './RequestTags'
 import { t } from '../../i18n'
 
 const OPEN = new Set(['submitted', 'in_review'])
@@ -26,9 +26,12 @@ function RequestTable({ rows, loading, empty }: { rows: RequestSummary[] | undef
           key: 'title',
           render: (_, r) => (
             <Flex vertical gap={2}>
-              <Link to={`/requests/${r.id}`}>
-                <Typography.Text strong>{r.title}</Typography.Text>
-              </Link>
+              <Flex gap={6} align="center" wrap>
+                <Link to={`/requests/${r.id}`}>
+                  <Typography.Text strong>{r.title}</Typography.Text>
+                </Link>
+                <KindTag kind={r.kind} />
+              </Flex>
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {r.number}
               </Typography.Text>

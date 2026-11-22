@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -3227,6 +3227,59 @@
         }
       }
     },
+    "/api/projects/{project_id}/requests": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Project Request",
+        "description": "A change or retire request, opened by anyone in the project (or an admin). A change starts from the\nproject's current setup; a retire request keeps the data: only the DBA team deletes data.",
+        "operationId": "project_request_api_projects__project_id__requests_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRequestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/requests/{request_id}": {
       "get": {
         "tags": [
@@ -5344,6 +5397,98 @@
         }
       }
     },
+    "/api/guides/{slug}/files/{file_id}": {
+      "get": {
+        "tags": [
+          "guides"
+        ],
+        "summary": "Download File",
+        "description": "The Word file a guide was made from.",
+        "operationId": "download_file_api_guides__slug__files__file_id__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "guides"
+        ],
+        "summary": "Delete File",
+        "operationId": "delete_file_api_guides__slug__files__file_id__delete",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/guides/{slug}": {
       "get": {
         "tags": [
@@ -6174,6 +6319,89 @@
           }
         }
       }
+    },
+    "/api/projects/{project_id}/report": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Project Report",
+        "operationId": "project_report_api_projects__project_id__report_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/report/delete-script": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Report Delete Script",
+        "description": "For a retired project: a script that deletes all it has, for the DBA team to review and run.",
+        "operationId": "report_delete_script_api_projects__project_id__report_delete_script_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6202,10 +6430,33 @@
             "type": "boolean",
             "title": "Kibana",
             "default": false
+          },
+          "new_keys": {
+            "type": "boolean",
+            "title": "New Keys",
+            "default": false
           }
         },
         "type": "object",
         "title": "Access"
+      },
+      "AccessCluster": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AccessCluster"
       },
       "AccountIn": {
         "properties": {
@@ -7633,6 +7884,49 @@
           "failed"
         ],
         "title": "CategoryRow"
+      },
+      "ChangeOut": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "after": {
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "key",
+          "change",
+          "dataset",
+          "before",
+          "after"
+        ],
+        "title": "ChangeOut"
       },
       "ClusterAdminOut": {
         "properties": {
@@ -11546,25 +11840,46 @@
         ],
         "title": "GrowthOut"
       },
-      "GuideFile": {
+      "GuideFileOut": {
         "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Name"
+          "id": {
+            "type": "integer",
+            "title": "Id"
           },
-          "data": {
+          "filename": {
             "type": "string",
-            "title": "Data"
+            "title": "Filename"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
           }
         },
         "type": "object",
         "required": [
-          "name",
-          "data"
+          "id",
+          "filename",
+          "size",
+          "created_at",
+          "created_by"
         ],
-        "title": "GuideFile"
+        "title": "GuideFileOut"
       },
       "GuideImageIn": {
         "properties": {
@@ -11615,7 +11930,7 @@
         "properties": {
           "files": {
             "items": {
-              "$ref": "#/components/schemas/GuideFile"
+              "$ref": "#/components/schemas/GuideUpload"
             },
             "type": "array",
             "maxItems": 50,
@@ -11865,6 +12180,13 @@
           "body": {
             "type": "string",
             "title": "Body"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/GuideFileOut"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",
@@ -12004,6 +12326,26 @@
           "updated_by"
         ],
         "title": "GuideSummary"
+      },
+      "GuideUpload": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "data"
+        ],
+        "title": "GuideUpload"
       },
       "GuideVersion": {
         "properties": {
@@ -13624,6 +13966,18 @@
             "type": "integer",
             "title": "Members"
           },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
           "families": {
             "items": {
               "$ref": "#/components/schemas/FamilyOut"
@@ -14059,6 +14413,18 @@
           "members": {
             "type": "integer",
             "title": "Members"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
           }
         },
         "type": "object",
@@ -14082,6 +14448,215 @@
           "members"
         ],
         "title": "ProjectOut"
+      },
+      "ProjectReport": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "criticality": {
+            "type": "string",
+            "title": "Criticality"
+          },
+          "classification": {
+            "type": "string",
+            "title": "Classification"
+          },
+          "contacts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "directory_groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Directory Groups"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "retired_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired By"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "indices": {
+            "type": "integer",
+            "title": "Indices"
+          },
+          "indexing_rate": {
+            "type": "number",
+            "title": "Indexing Rate"
+          },
+          "search_rate": {
+            "type": "number",
+            "title": "Search Rate"
+          },
+          "newest_document": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Document"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCluster"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRequest"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "can_delete_script": {
+            "type": "boolean",
+            "title": "Can Delete Script"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "team",
+          "description",
+          "criticality",
+          "classification",
+          "contacts",
+          "directory_groups",
+          "members",
+          "retired_at",
+          "retired_by",
+          "generated_at",
+          "docs",
+          "size",
+          "indices",
+          "indexing_rate",
+          "search_rate",
+          "newest_document",
+          "clusters",
+          "requests",
+          "can_delete_script"
+        ],
+        "title": "ProjectReport"
+      },
+      "ProjectRequestIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "change",
+              "retire"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "retire": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetireInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ProjectRequestIn",
+        "description": "A change or retire request for a project, opened by anyone in it (or an admin)."
       },
       "ProjectSpec": {
         "properties": {
@@ -14268,6 +14843,515 @@
         ],
         "title": "RecommendationOut"
       },
+      "ReportCluster": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "indices": {
+            "type": "integer",
+            "title": "Indices"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/ReportPattern"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "data_streams": {
+            "items": {
+              "$ref": "#/components/schemas/ReportDataStream"
+            },
+            "type": "array",
+            "title": "Data Streams"
+          },
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/ReportObject"
+            },
+            "type": "array",
+            "title": "Objects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "environment",
+          "docs",
+          "size",
+          "indices",
+          "patterns",
+          "data_streams",
+          "objects"
+        ],
+        "title": "ReportCluster"
+      },
+      "ReportDataStream": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          },
+          "lifecycle_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Policy"
+          },
+          "backing_indices": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backing Indices"
+          },
+          "write_index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Index"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "newest_document": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Document"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "template",
+          "lifecycle_policy",
+          "backing_indices",
+          "write_index",
+          "size",
+          "newest_document"
+        ],
+        "title": "ReportDataStream"
+      },
+      "ReportIndex": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "data_stream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Stream"
+          },
+          "health": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health"
+          },
+          "docs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docs"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "primary_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Size"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "lifecycle_phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Phase"
+          },
+          "lifecycle_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "data_stream",
+          "health",
+          "docs",
+          "size",
+          "primary_size",
+          "created_at",
+          "lifecycle_phase",
+          "lifecycle_error"
+        ],
+        "title": "ReportIndex"
+      },
+      "ReportObject": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "managed": {
+            "type": "boolean",
+            "title": "Managed"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "why",
+          "managed",
+          "detail"
+        ],
+        "title": "ReportObject"
+      },
+      "ReportPattern": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "index_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Mode"
+          },
+          "indices": {
+            "type": "integer",
+            "title": "Indices"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "primary_size": {
+            "type": "integer",
+            "title": "Primary Size"
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest"
+          },
+          "newest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          },
+          "lifecycle_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle Policy"
+          },
+          "lifecycle_errors": {
+            "type": "integer",
+            "title": "Lifecycle Errors"
+          },
+          "indexing_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexing Rate"
+          },
+          "search_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Rate"
+          },
+          "owned_because": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owned Because"
+          },
+          "index_list": {
+            "items": {
+              "$ref": "#/components/schemas/ReportIndex"
+            },
+            "type": "array",
+            "title": "Index List"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "pattern",
+          "kind",
+          "index_mode",
+          "indices",
+          "docs",
+          "size",
+          "primary_size",
+          "oldest",
+          "newest",
+          "template",
+          "lifecycle_policy",
+          "lifecycle_errors",
+          "indexing_rate",
+          "search_rate",
+          "owned_because",
+          "index_list"
+        ],
+        "title": "ReportPattern"
+      },
+      "ReportRequest": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "status",
+          "title",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "ReportRequest"
+      },
       "RequestContact": {
         "properties": {
           "role": {
@@ -14359,6 +15443,16 @@
               }
             ],
             "title": "Notes"
+          },
+          "retire": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetireInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14392,6 +15486,15 @@
           "number": {
             "type": "string",
             "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new",
+              "change",
+              "retire"
+            ],
+            "title": "Kind"
           },
           "status": {
             "type": "string",
@@ -14556,12 +15659,50 @@
                 "type": "null"
               }
             ]
+          },
+          "base_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Number"
+          },
+          "locked_datasets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locked Datasets"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeOut"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "project_retired": {
+            "type": "boolean",
+            "title": "Project Retired",
+            "default": false
+          },
+          "access_on": {
+            "items": {
+              "$ref": "#/components/schemas/AccessCluster"
+            },
+            "type": "array",
+            "title": "Access On"
           }
         },
         "type": "object",
         "required": [
           "id",
           "number",
+          "kind",
           "status",
           "title",
           "project_slug",
@@ -14593,6 +15734,15 @@
           "number": {
             "type": "string",
             "title": "Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new",
+              "change",
+              "retire"
+            ],
+            "title": "Kind"
           },
           "status": {
             "type": "string",
@@ -14695,6 +15845,7 @@
         "required": [
           "id",
           "number",
+          "kind",
           "status",
           "title",
           "project_slug",
@@ -14742,6 +15893,31 @@
           "requests"
         ],
         "title": "RequestTimesOut"
+      },
+      "RetireInfo": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Reason",
+            "default": ""
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "title": "RetireInfo",
+        "description": "Why a project stops. Its data stays: only the DBA team deletes data."
       },
       "RoleMapping": {
         "properties": {

@@ -13,6 +13,9 @@ const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage').then((m) =>
 const FamilyPage = lazy(() => import('./pages/catalog/FamilyPage').then((m) => ({ default: m.FamilyPage })))
 const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })))
 const ProjectPage = lazy(() => import('./pages/projects/ProjectPage').then((m) => ({ default: m.ProjectPage })))
+const ProjectReportPage = lazy(() =>
+  import('./pages/projects/ProjectReportPage').then((m) => ({ default: m.ProjectReportPage })),
+)
 const ActivityPage = lazy(() => import('./pages/activity/ActivityPage').then((m) => ({ default: m.ActivityPage })))
 const AuditPage = lazy(() => import('./pages/admin/AuditPage').then((m) => ({ default: m.AuditPage })))
 const AdvisorPage = lazy(() => import('./pages/advisor/AdvisorPage').then((m) => ({ default: m.AdvisorPage })))
@@ -83,6 +86,8 @@ export const routes: RouteObject[] = [
         ),
       },
       { path: 'projects/:projectId', element: <ProjectPage /> },
+      // Everything the project has on Elasticsearch: for its people (the API checks membership).
+      { path: 'projects/:projectId/report', element: <ProjectReportPage /> },
       // Everyone sees the requests they may see (the API decides); developers and admins may ask.
       { path: 'requests', element: <RequestsPage /> },
       {

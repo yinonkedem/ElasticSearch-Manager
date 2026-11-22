@@ -20,6 +20,36 @@ from esm.onboarding.plan import (
 )
 
 TEMPLATE_KINDS = frozenset({"lifecycle", "pipeline", "component_template", "index_template"})
+RUNS = ("create", "update", "delete")  # the actions an apply carries out
+
+
+def flat_fields(properties: dict[str, Any], prefix: str = "") -> dict[str, str]:
+    """{"order.id": "keyword", ...} from mapping properties (objects too; multi-fields left out)."""
+    out: dict[str, str] = {}
+    for name, node in (properties or {}).items():
+        path = f"{prefix}{name}"
+        if not isinstance(node, dict):
+            continue
+        out[path] = str(node.get("type", "object"))
+        if node.get("properties"):
+            out.update(flat_fields(node["properties"], f"{path}."))
+    return out
+
+
+def only_fields(properties: dict[str, Any], paths: set[str], prefix: str = "") -> dict[str, Any]:
+    """The part of mapping properties that defines these fields (and the objects around them)."""
+    out: dict[str, Any] = {}
+    for name, node in (properties or {}).items():
+        path = f"{prefix}{name}"
+        if not isinstance(node, dict):
+            continue
+        if path in paths:
+            out[name] = node
+        elif node.get("properties") and any(p.startswith(f"{path}.") for p in paths):
+            inner = only_fields(node["properties"], paths, f"{path}.")
+            if inner:
+                out[name] = {**({"type": node["type"]} if node.get("type") else {}), "properties": inner}
+    return out
 
 
 async def _get(es: ESClient, path: str, **params: Any) -> Any:
@@ -61,6 +91,35 @@ async def current(es: ESClient, step: Step) -> Any:
     if step.kind == "api_key":
         keys = ((await _get(es, "/_security/api_key", name=step.name)) or {}).get("api_keys") or []
         return [k for k in keys if not k.get("invalidated") and not _expired(k)] or None
+    if step.kind == "mapping":
+        data = await _get(es, f"/{step.name}/_mapping")
+        if not data:
+            return None
+        fields: dict[str, str] = {}
+        for index in data.values():  # every index behind the alias, or every backing index
+            fields.update(flat_fields(((index or {}).get("mappings") or {}).get("properties") or {}))
+        return fields
+    if step.kind == "invalidate_keys":
+        query = {
+            "bool": {
+                "filter": [
+                    {"term": {"metadata.project": step.name}},
+                    {"term": {"metadata.managed_by": "esm"}},
+                    {"term": {"invalidated": False}},
+                ]
+            }
+        }
+        try:
+            data = await es.post("/_security/_query/api_key", {"query": query, "size": 1000})
+        except ESError as exc:
+            if exc.status == 404:
+                return None
+            raise
+        return [k for k in (data or {}).get("api_keys") or [] if not _expired(k)] or None
+    if step.kind == "delete_role":
+        return ((await _get(es, f"/_security/role/{step.name}")) or {}).get(step.name)
+    if step.kind == "delete_role_mapping":
+        return ((await _get(es, f"/_security/role_mapping/{step.name}")) or {}).get(step.name)
     raise ValueError(f"unknown step kind {step.kind}")
 
 
@@ -77,7 +136,7 @@ KIND_WORDS = {
     "role": N_("role"),
     "role_mapping": N_("role mapping"),
 }
-ACTION_WORDS = (N_("create"), N_("update"), N_("unchanged"), N_("exists"), N_("conflict"))
+ACTION_WORDS = (N_("create"), N_("update"), N_("unchanged"), N_("exists"), N_("conflict"), N_("delete"))
 
 
 def _check(action: str, reason: Msg | None = None, **extra: Any) -> dict[str, Any]:
@@ -88,6 +147,8 @@ def _check(action: str, reason: Msg | None = None, **extra: Any) -> dict[str, An
 def compare(step: Step, now: Any, project: str, number: str, template: str | None = None) -> dict[str, Any]:
     """create, update, unchanged, exists or conflict, for one step and the object on the cluster.
     `template`: for a data stream, the index template the plan makes for it."""
+    if step.kind in ("mapping", "invalidate_keys", "delete_role", "delete_role_mapping"):
+        return _compare_change(step, now, project)
     if now is None:
         return _check("create")
     if step.kind == "api_key":
@@ -152,6 +213,61 @@ def compare(step: Step, now: Any, project: str, number: str, template: str | Non
         return _check("unchanged")
     body = desired if step.kind in ("role", "role_mapping") else None
     return _check("update", changed=changed_paths(before, after), current=before, body=body)
+
+
+def _compare_change(step: Step, now: Any, project: str) -> dict[str, Any]:
+    """The steps of change and retire requests: new fields for the data being written now, and access that
+    ends (keys invalidated, roles and role mappings removed)."""
+    if step.kind == "mapping":
+        if now is None:
+            return _check("unchanged", T("Not on the cluster yet: the template makes it with every field."))
+        properties = (step.body or {}).get("properties") or {}
+        wanted = flat_fields(properties)
+        added = [path for path in wanted if path not in now]
+        retyped = [path for path in wanted if path in now and now[path] != wanted[path]]
+        data_stream = "write_index_only" in step.path
+        if retyped and not data_stream:
+            return _check(
+                "conflict",
+                T(
+                    "{fields}: a field cannot change its type in an index. It needs a new index, filled from "
+                    "this one (a reindex), which the DBA team does.",
+                    fields=", ".join(retyped[:5]),
+                ),
+            )
+        later = (
+            T(
+                "{fields} get their new type from the next rollover (POST {name}/_rollover).",
+                fields=", ".join(retyped[:5]),
+                name=step.name,
+            )
+            if retyped
+            else None
+        )
+        if not added:
+            return _check("unchanged", later, warning=bool(retyped))
+        return _check(
+            "update",
+            T("Adds {fields}", fields=", ".join(added[:8]) + ("…" if len(added) > 8 else "")),
+            changed=added[:20],
+            body={"properties": only_fields(properties, set(added))},
+            warning=bool(retyped),
+        )
+    if step.kind == "invalidate_keys":
+        if not now:
+            return _check("unchanged", T("No active key of the project."))
+        names = sorted({str(k.get("name")) for k in now})
+        return _check(
+            "delete",
+            T("Invalidates {count} key(s): {names}", count=len(now), names=", ".join(names[:6])),
+            body={"ids": [k["id"] for k in now]},
+        )
+    if now is None:
+        return _check("unchanged", T("Already removed."))
+    managed_by, of_project = owner("role" if step.kind == "delete_role" else "role_mapping", now)
+    if managed_by != "esm" or of_project != project:
+        return _check("unchanged", T("Not made by ES Manager for this project: left as it is."), warning=True)
+    return _check("delete")
 
 
 async def dry_run(
@@ -240,7 +356,7 @@ def _precedence(step: Step, templates: list[dict[str, Any]], priority: int) -> d
 
 async def missing_privileges(es: ESClient, steps: list[Step], checks: dict[str, dict[str, Any]]) -> list[str]:
     """What the elevated account lacks for the steps that will run."""
-    running = [s for s in steps if checks.get(s.key, {}).get("action") in ("create", "update")]
+    running = [s for s in steps if checks.get(s.key, {}).get("action") in RUNS]
     cluster = sorted({CLUSTER_PRIVILEGE[s.kind] for s in running if s.kind in CLUSTER_PRIVILEGE})
     index: list[dict[str, Any]] = []
     streams = [s.name for s in running if s.kind == "data_stream"]
@@ -251,6 +367,8 @@ async def missing_privileges(es: ESClient, steps: list[Step], checks: dict[str, 
             index.append(
                 {"names": [s.name, *((s.body or {}).get("aliases") or {})], "privileges": ["manage"]}
             )
+        if s.kind == "mapping":
+            index.append({"names": [s.name], "privileges": ["manage"]})
         if s.kind == "api_key":  # an API key gets at most what its creator has
             for descriptor in ((s.body or {}).get("role_descriptors") or {}).values():
                 for entry in descriptor.get("indices") or []:
@@ -273,7 +391,7 @@ async def apply(
     keys: list[dict[str, Any]] = []
     for step in steps:
         check = checks.get(step.key) or {"action": "create"}
-        if check["action"] not in ("create", "update"):
+        if check["action"] not in RUNS:
             results.append({"key": step.key, "status": "skipped", "detail": to_json(T(check["action"]))})
             continue
         body = check.get("body") if check.get("body") is not None else step.body
@@ -307,7 +425,24 @@ async def apply(
     return results, keys
 
 
+def _verify_change(step: Step, now: Any) -> tuple[bool, Msg]:
+    if step.kind == "mapping":
+        if now is None:
+            return True, T("made by the template")
+        missing = [path for path in flat_fields((step.body or {}).get("properties") or {}) if path not in now]
+        if missing:
+            return False, T("fields missing: {fields}", fields=", ".join(missing[:5]))
+        return True, T("has every field")
+    if step.kind == "invalidate_keys":
+        if now:
+            return False, T("{count} active key(s) left", count=len(now))
+        return True, T("no active key")
+    return (True, T("removed")) if now is None else (False, T("still there"))
+
+
 def _verify_step(step: Step, now: Any, number: str) -> tuple[bool, Msg]:
+    if step.kind in ("mapping", "invalidate_keys", "delete_role", "delete_role_mapping"):
+        return _verify_change(step, now)
     if now is None:
         return False, T("not on the cluster")
     if step.kind in TEMPLATE_KINDS:

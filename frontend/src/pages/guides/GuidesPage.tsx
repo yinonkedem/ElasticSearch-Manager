@@ -112,7 +112,7 @@ export function GuidesPage() {
           ? t('Guides show the teams how to do things with Elasticsearch here, step by step. Runbooks are for the DBA team only.')
           : t('How to do things with Elasticsearch here, step by step.')}
       </Typography.Text>
-      <Flex gap={12} wrap align="center">
+      <Flex gap={12} wrap align="center" data-tour="guides-search">
         <Input.Search
           allowClear
           placeholder={t('Search the guides')}
@@ -132,7 +132,8 @@ export function GuidesPage() {
       {guides.isPending ? (
         <Skeleton active />
       ) : guides.data?.length ? (
-        [...groups.entries()].map(([name, items]) => (
+        <Flex vertical gap={16} data-tour="guides-list">
+          {[...groups.entries()].map(([name, items]) => (
           <Flex key={name || '-'} vertical gap={8}>
             <Typography.Title level={5} style={{ margin: 0 }}>
               {name || t('Other')}
@@ -145,7 +146,8 @@ export function GuidesPage() {
               ))}
             </Row>
           </Flex>
-        ))
+          ))}
+        </Flex>
       ) : (
         <Empty
           image={<BookOutlined style={{ fontSize: 48, opacity: 0.4 }} />}
@@ -153,7 +155,7 @@ export function GuidesPage() {
             q || category
               ? t('No guide matches.')
               : isAdmin
-                ? t('No guides yet. Write the first one, or import your Markdown and text files.')
+                ? t('No guides yet. Write the first one, or import your Word, Markdown and text files.')
                 : t('No guides yet.')
           }
         />

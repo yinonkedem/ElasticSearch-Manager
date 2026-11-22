@@ -44,8 +44,13 @@ test('every change shows who made it, and the audit pages show who did what', as
 
   await page.getByRole('tab', { name: 'Audit events' }).click()
   const events = page.getByRole('tabpanel', { name: 'Audit events' })
+  // The role was made when the dev stack was seeded: up to 30 days ago (its trial license lasts 30 days), and
+  // other tests' role changes since then fill the first page: search for it.
+  await events.getByText('Last 30d').click()
   await events.getByLabel('What').click()
   await page.getByTitle('Security changes (users, roles, API keys)').click()
+  await events.getByPlaceholder('Search, e.g. an index or a user').fill('shipping-writer')
+  await events.getByPlaceholder('Search, e.g. an index or a user').press('Enter')
   await expect(events.getByText(/elastic saved role shipping-writer/).first()).toBeVisible()
   await shot(page, 'activity-events')
 })

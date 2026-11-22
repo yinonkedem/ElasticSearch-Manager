@@ -200,7 +200,7 @@ export const TOURS: TourDef[] = [
         description: msg('Edit it and send it again when the DBA team asks for changes, or cancel it.'),
       },
       {
-        target: '[data-tour="request-tabs"]',
+        target: '[data-tour="request-tabs"] .ant-tabs-nav',
         title: msg('Request, guide and conversation'),
         description: msg('What you asked for; once it is set up, the Guide tab: where to write and how to search; and the conversation with the DBA team.'),
       },
@@ -216,7 +216,12 @@ export const TOURS: TourDef[] = [
         description: msg('Its team, how critical it is, what it is for, its contacts and AD groups.'),
       },
       {
-        target: '[data-tour="project-tabs"]',
+        target: '[data-tour="project-actions"]',
+        title: msg('Report, change, retire'),
+        description: msg('The report lists everything the project has on Elasticsearch. Ask for a change (more fields, longer retention, new keys), or retire the project when it is no longer needed: its data stays.'),
+      },
+      {
+        target: '[data-tour="project-tabs"] .ant-tabs-nav',
         title: msg('Everything about it'),
         description: msg('Its index patterns (open one for its fields and history), growth, credentials (API keys and roles, with their expiry), people and activity.'),
       },

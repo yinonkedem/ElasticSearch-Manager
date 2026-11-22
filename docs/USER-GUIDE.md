@@ -78,6 +78,17 @@ credentials (roles, users and API keys that may use its data), people, rules, ac
 
 Developers start on **My projects**.
 
+- **Report**: everything the project has on Elasticsearch, cluster by cluster: its index patterns with their
+  indices and data streams (documents, size, oldest and newest, lifecycle), the templates, lifecycle policies
+  and pipelines that make them, the roles, role mappings, users and API keys that reach its data, its requests,
+  and the advisor's findings. **Print** it or download **CSV**. Anyone in the project, viewers and admins read it.
+- **Ask for a change** (anyone in the project, or an admin): a request that starts from what is set up now.
+  Change fields, retention, volumes, readers, add a dataset, or ask for **New API keys**. The project's short
+  name and the names of datasets already set up stay, and a change cannot remove a dataset. The last step and
+  the request page show **What changes**. See Requests below for how the DBA team sets it up.
+- **Retire the project…** (anyone in the project, or an admin): a request that says why the project stops and
+  what the team wants for its data. Setting it up ends the project's access; **its data stays** (see below).
+
 ## Requests
 
 How a team asks for Elasticsearch, and the DBA team sets it up:
@@ -98,6 +109,25 @@ How a team asks for Elasticsearch, and the DBA team sets it up:
 4. **Guide**: the team's own instructions: where to write, with which key, how to search, and the portal's
    guides for the way they write their data (a guide tagged `logstash` shows for requests written by Logstash).
 
+**Change requests** go through the same steps, with the DBA team's earlier choices kept. The plan updates only
+what differs: the dry run shows the rest **unchanged**, and a step adds new fields to the data being written now
+(`PUT <name>/_mapping`; for a data stream, its write index). API keys are made only when the team asks for new
+ones; the keys they have stay valid until they expire or you invalidate them. A field that changes its type
+takes effect from the next index (a rollover); behind an alias, that needs a reindex, which you do by hand.
+
+**Retire requests**: on **Review**, choose the cluster and **Approve**; then **Setup** as usual. The plan
+invalidates the API keys ES Manager made for the project and removes the role mappings and roles it made
+(others are left as they are, and the dry run says so). **Nothing is deleted from the data**: indices, data
+streams, templates, policies and pipelines stay. A retire request ends the access on one cluster: **Review**
+lists where ES Manager last saw the project's access, and a project with access on more than one cluster needs
+a retire request for each. The project shows **retired** when no cluster has its access, and then takes no new
+requests.
+
+**Deleting a retired project's data** is the DBA team's decision. The project's **Report** gives admins
+**Delete script…**: the Kibana Dev Tools requests that delete its data streams, indices, templates, policies,
+pipelines and remaining access. Read every line, take a snapshot if anyone may still need the data, and run it
+yourselves. ES Manager never runs it.
+
 ## Guides and runbooks
 
 **Guides** show how to do things with Elasticsearch here, step by step: for example, before sending data with
@@ -116,10 +146,13 @@ or Filebeat): only admins see them.
 - Every save is a version: **Versions** shows them, and **Restore this version** brings one back (as a new
   version; nothing is lost). If someone else saved while you were editing, the portal says so instead of
   overwriting their text.
-- **Import files…** takes Markdown (`.md`) and text (`.txt`) files, or a `.zip` of a folder with its pictures:
-  the first `# heading` becomes the title, a folder becomes the category, and pictures the text links to are
-  stored with it. Imported files are runbooks unless you choose otherwise. Hebrew text files saved on Windows
-  are read correctly.
+- **Import files…** takes Word documents (`.docx`), Markdown (`.md`) and text (`.txt`) files, or a `.zip` of a
+  folder with its pictures. A Word document becomes a guide with its headings, numbered steps, lists, tables,
+  bold and italics, links, code and pictures; its title is the document's title (or its first heading). The
+  document itself stays with the guide: readers download it from **Made from**, and admins may remove it (the
+  guide stays). In Markdown files the first `# heading` becomes the title. A folder becomes the category, and
+  pictures the text links to are stored with it. Imported files are runbooks unless you choose otherwise.
+  Hebrew text files saved on Windows are read correctly. Old Word files (`.doc`): save them as `.docx` first.
 - **Export all (.zip)** gives every guide and runbook with its pictures. Import that file in another
   environment's portal to have the same guides there (**Update guides that have the same short name** updates
   them instead of adding copies).

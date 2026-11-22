@@ -17,6 +17,12 @@ Open a project to see (on its page, **?** → **Show me around this page** point
 - **People**: who is in the project, and whether they came from an AD group or were added by an admin.
 - **Activity**: what changed in the project's data, and who did it.
 
+## The report
+
+**Report**, at the top of a project's page, lists everything the project has on Elasticsearch, cluster by cluster: its index patterns with their indices and data streams (documents, size, oldest and newest, lifecycle), the templates, lifecycle policies and pipelines that make them, the roles, role mappings, users and API keys that reach its data, and every request of the project. **Print** it, or download it as **CSV**.
+
+To change what is set up, or to retire the project, see [Change or retire a project](/help/change-or-retire).
+
 ## An index pattern
 
 Open an index pattern (from **Index patterns**) to see everything about that data:

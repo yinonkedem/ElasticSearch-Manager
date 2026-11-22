@@ -1,4 +1,4 @@
-import { WarningFilled } from '@ant-design/icons'
+import { FileTextOutlined, StopOutlined, SwapOutlined, WarningFilled } from '@ant-design/icons'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -362,7 +362,7 @@ export function ProjectPage() {
   const { projectId } = useParams()
   const id = Number(projectId)
   const navigate = useNavigate()
-  const { hasRole } = useAuth()
+  const { hasRole, user } = useAuth()
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
@@ -377,6 +377,16 @@ export function ProjectPage() {
     queryKey: ['project-findings', id],
     enabled: Number.isInteger(id),
     queryFn: async () => unwrap(await api.GET('/api/advisor/projects/{project_id}', { params: { path: { project_id: id } } })),
+  })
+  // A change or retire request, opened from here; both start as a draft to fill in.
+  const ask = useMutation({
+    mutationFn: async (kind: 'change' | 'retire') =>
+      unwrap(await api.POST('/api/projects/{project_id}/requests', { params: { path: { project_id: id } }, body: { kind } })),
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: ['requests'] })
+      void navigate(`/requests/${created.id}/edit`)
+    },
+    onError: (error) => void message.error(error.message),
   })
   const remove = useMutation({
     mutationFn: async () => unwrap(await api.DELETE('/api/projects/{project_id}', { params: { path: { project_id: id } } })),
@@ -402,19 +412,44 @@ export function ProjectPage() {
   if (!p) return <Skeleton active />
   const contacts = p.contacts as { role?: string; name?: string; email?: string; phone?: string }[]
   const admin = hasRole('admin')
+  const member = admin || p.people.some((m) => m.user_id === user?.id)
+  const retired = Boolean(p.retired_at)
 
   return (
     <Flex vertical gap={16}>
       <Breadcrumb items={[{ title: hasRole('viewer') ? <Link to="/projects">{t('Projects')}</Link> : <Link to="/">{t('My projects')}</Link> }, { title: p.name }]} />
       <Flex justify="space-between" align="start" wrap gap={12}>
-        <Flex vertical gap={4}>
+        <Flex vertical gap={4} data-tour="project-header">
           <Typography.Title level={2} style={{ margin: 0 }}>{p.name}</Typography.Title>
           <Flex gap={4} wrap align="center">
             <Typography.Text code>{p.slug}</Typography.Text>
             <CriticalityTag value={p.criticality} />
             <ClassificationTag value={p.classification} />
+            {retired && <Tag color="default">{t('retired')}</Tag>}
             {p.team && <Typography.Text type="secondary">{t('team {team}', { team: p.team })}</Typography.Text>}
           </Flex>
+        </Flex>
+        <Flex gap={8} wrap data-tour="project-actions">
+          <Button icon={<FileTextOutlined />} onClick={() => void navigate(`/projects/${p.id}/report`)}>
+            {t('Report')}
+          </Button>
+          {member && !retired && (
+            <>
+              <Button icon={<SwapOutlined />} loading={ask.isPending && ask.variables === 'change'} onClick={() => ask.mutate('change')}>
+                {t('Ask for a change')}
+              </Button>
+              <Popconfirm
+                title={t('Retire {name}?', { name: p.name })}
+                description={t("A retire request opens: say why, and send it. When the DBA team sets it up, the project's access ends; its data stays.")}
+                okText={t('Open a retire request')}
+                onConfirm={() => ask.mutate('retire')}
+              >
+                <Button icon={<StopOutlined />} loading={ask.isPending && ask.variables === 'retire'}>
+                  {t('Retire the project…')}
+                </Button>
+              </Popconfirm>
+            </>
+          )}
         </Flex>
         {admin && (
           <Flex gap={8}>
@@ -426,6 +461,14 @@ export function ProjectPage() {
           </Flex>
         )}
       </Flex>
+      {retired && (
+        <Alert
+          type="info"
+          showIcon
+          title={t('Retired on {date}: its access is off, and its data stays until the DBA team deletes it.', { date: dateTime(p.retired_at) })}
+          action={<Link to={`/projects/${p.id}/report`}>{t('What it has')}</Link>}
+        />
+      )}
       {p.patterns === 0 && <Alert type="info" showIcon title={t('This project owns no index pattern yet')} description={t('Add an ownership rule (Rules tab), or assign index patterns from Projects → Unowned index patterns.')} />}
       {findings.data && findings.data.length > 0 && (
         <Card size="small" title={t("Advisor: {length} finding(s) about this project's data", { length: findings.data.length })}>
@@ -470,6 +513,7 @@ export function ProjectPage() {
           { key: 'members', label: t('Members'), children: p.members },
         ]}
       />
+      <div data-tour="project-tabs">
       <Tabs
         activeKey={params.get('tab') ?? 'patterns'}
         onChange={(key) => setParams({ tab: key }, { replace: true })}
@@ -482,6 +526,7 @@ export function ProjectPage() {
           { key: 'activity', label: t('Activity'), children: <Activity events={p.events} /> },
         ]}
       />
+      </div>
       <ProjectForm open={editing} project={p} onClose={() => setEditing(false)} />
     </Flex>
   )

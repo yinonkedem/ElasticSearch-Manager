@@ -26,7 +26,8 @@ import { dateTime } from '../../utils/format'
 import { TIME_BASED } from './DatasetEditor'
 import { PlanPanel } from './PlanPanel'
 import { RecommendationPanel } from './RecommendationPanel'
-import { RequestStatusTag, statusLabel } from './RequestTags'
+import { ChangesCard, RetireCard, RetireReview } from './ChangeRetire'
+import { KindTag, RequestStatusTag, statusLabel } from './RequestTags'
 import { msg, t, tx } from '../../i18n'
 
 type Action = 'submit' | 'start_review' | 'request_changes' | 'reject' | 'cancel'
@@ -268,7 +269,10 @@ export function RequestPage() {
             <Typography.Title level={3} style={{ margin: 0 }}>
               {r.title}
             </Typography.Title>
-            <RequestStatusTag status={status} />
+            <span data-tour="request-status">
+              <RequestStatusTag status={status} />
+            </span>
+            <KindTag kind={r.kind} />
           </Flex>
           <Typography.Text type="secondary">
             {t('{number} · asked by {user} on {date}', { number: r.number, user: r.requested_by ?? '–', date: dateTime(r.created_at) })}
@@ -279,9 +283,10 @@ export function RequestPage() {
               </>
             ) : null}
             {r.target_cluster ? ` · ${t('on {cluster}', { cluster: r.target_cluster })}` : ''}
+            {r.base_number ? ` · ${t('starts from {number}', { number: r.base_number })}` : ''}
           </Typography.Text>
         </div>
-        <Flex gap={8} wrap>
+        <Flex gap={8} wrap data-tour="request-actions">
           {r.can_edit && (
             <Button icon={<EditOutlined />} onClick={() => void navigate(`/requests/${r.id}/edit`)}>{t('Edit')}</Button>
           )}
@@ -304,24 +309,46 @@ export function RequestPage() {
       {r.can_edit && r.missing.length > 0 && (
         <Alert type="warning" showIcon title={t('Still missing: {items}', { items: r.missing.slice(0, 4).join('; ') + (r.missing.length > 4 ? '…' : '') })} />
       )}
-      {status === 'active' && (
+      {status === 'active' && r.kind === 'new' && (
         <Alert type="success" showIcon title={t('Set up: everything is on the cluster. The Guide tab explains how to use it.')} />
       )}
+      {status === 'active' && r.kind === 'change' && (
+        <Alert type="success" showIcon title={t('Set up: the changes are on the cluster. The Guide tab shows the setup as it is now.')} />
+      )}
+      {r.project_retired && (
+        <Alert type="info" showIcon title={t("The project is retired: its access is off, and its data stays until the DBA team deletes it.")} />
+      )}
 
+      <div data-tour="request-tabs">
       <Tabs
         activeKey={tab}
         onChange={(key) => setParams({ tab: key }, { replace: true })}
         items={[
-          { key: 'request', label: t('Request'), children: <Summary request={r} /> },
+          {
+            key: 'request',
+            label: t('Request'),
+            children: (
+              <>
+                {r.kind === 'change' && <ChangesCard request={r} />}
+                {r.kind === 'retire' && <RetireCard request={r} />}
+                <Summary request={r} />
+              </>
+            ),
+          },
           {
             key: 'recommendation',
-            label: admin ? t('Review') : t('Recommendation'),
-            children: <RecommendationPanel key={`${r.id}-${r.target_cluster_id}`} request={r} admin={admin} />,
+            label: admin ? t('Review') : r.kind === 'retire' ? t('What happens') : t('Recommendation'),
+            children:
+              r.kind === 'retire' ? (
+                <RetireReview request={r} admin={admin} />
+              ) : (
+                <RecommendationPanel key={`${r.id}-${r.target_cluster_id}`} request={r} admin={admin} />
+              ),
           },
           ...(admin && r.plan
             ? [{ key: 'setup', label: t('Setup'), children: <PlanPanel request={r} plan={r.plan} /> }]
             : []),
-          ...(approved ? [{ key: 'guide', label: t('Guide'), children: <Guide requestId={r.id} ingest={(r.form.datasets ?? []).map((d) => d.ingest ?? '')} /> }] : []),
+          ...(approved && r.kind !== 'retire' ? [{ key: 'guide', label: t('Guide'), children: <Guide requestId={r.id} ingest={(r.form.datasets ?? []).map((d) => d.ingest ?? '')} /> }] : []),
           {
             key: 'conversation',
             label: t('Conversation ({count})', { count: r.activity.filter((a) => a.kind === 'comment').length }),
@@ -329,6 +356,7 @@ export function RequestPage() {
           },
         ]}
       />
+      </div>
 
       <Modal
         open={asking !== null}

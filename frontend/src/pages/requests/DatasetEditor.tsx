@@ -75,12 +75,23 @@ export const NEW_DATASET = {
 }
 
 /** One dataset of a request: what it is, its fields (from a sample document), its volume and its queries. */
-export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; name: number; onRemove: () => void }) {
+export function DatasetEditor({
+  form,
+  name,
+  onRemove,
+  locked = [],
+}: {
+  form: FormInstance
+  name: number
+  onRemove: () => void
+  locked?: string[] // a change request: datasets already set up (their name stays, they cannot be removed)
+}) {
   const { message } = App.useApp()
   const path = (key: string) => ['datasets', name, key]
   const useCase = Form.useWatch(path('use_case'), form) as string | undefined
   const updates = Form.useWatch(path('updates'), form) as boolean | undefined
   const datasetName = Form.useWatch(path('name'), form) as string | undefined
+  const isSetUp = Boolean(datasetName && locked.includes(datasetName))
   const ingest = Form.useWatch(path('ingest'), form) as string | undefined
   const timeBased = TIME_BASED.has(useCase ?? 'logs') && !updates
 
@@ -106,7 +117,11 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
       data-tour="dataset"
       title={t('Dataset {value}', { value: datasetName || name + 1 })}
       extra={
-        <Button type="text" danger icon={<DeleteOutlined />} onClick={onRemove}>{t('Remove')}</Button>
+        isSetUp ? (
+          <Typography.Text type="secondary">{t('set up')}</Typography.Text>
+        ) : (
+          <Button type="text" danger icon={<DeleteOutlined />} onClick={onRemove}>{t('Remove')}</Button>
+        )
       }
     >
       <Flex gap={12} wrap>
@@ -117,7 +132,7 @@ export function DatasetEditor({ form, name, onRemove }: { form: FormInstance; na
           rules={[{ pattern: /^[a-z0-9][a-z0-9_]{0,39}$/, message: t('Lowercase letters, digits and _') }]}
           extra={t('Part of the index name')}
         >
-          <Input placeholder={t('orders')} />
+          <Input placeholder={t('orders')} disabled={isSetUp} />
         </Form.Item>
         <Form.Item label={t('What kind of data')} name={[name, 'use_case']} style={{ flex: 1, minWidth: 260 }}>
           <Select options={tOptions(USE_CASES)} />

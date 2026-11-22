@@ -22,6 +22,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { api, type OnboardingRequest, type Recommendation, type RequestFormData, unwrap } from '../../api/client'
 import { GroupSelect } from '../admin/DirectoryPage'
+import { ChangesCard, RetireForm } from './ChangeRetire'
 import { DatasetEditor, NEW_DATASET } from './DatasetEditor'
 import { msg, t, tOptions } from '../../i18n'
 
@@ -168,6 +169,7 @@ export function RequestWizard() {
   if (id && existing.isPending) return <Skeleton active />
   if (existing.isError) return <Alert type="error" showIcon title={existing.error.message} />
   const current = save.data ?? existing.data
+  if (current?.kind === 'retire' && EDITABLE.has(current.status)) return <RetireForm request={current} />
   if (current && !EDITABLE.has(current.status)) {
     return (
       <Alert
@@ -185,6 +187,14 @@ export function RequestWizard() {
       <Typography.Title level={3} style={{ margin: 0 }}>
         {current ? t('Edit {name}', { name: current.number }) : t('New request')}
       </Typography.Title>
+      {current?.kind === 'change' && (
+        <Alert
+          type="info"
+          showIcon
+          title={t('A change to {project}', { project: current.project_slug ?? '' })}
+          description={t('It starts from what is set up now ({number}). Change what you need, then send it: the DBA team sees exactly what changes.', { number: current.base_number ?? '–' })}
+        />
+      )}
       {current?.status === 'changes_requested' && (
         <Alert type="warning" showIcon title={t('The DBA team asked for changes: see the conversation on the request, change it and send it again.')} />
       )}
@@ -215,7 +225,7 @@ export function RequestWizard() {
                 rules={[{ pattern: /^[a-z0-9][a-z0-9-]{0,62}$/, message: t('Lowercase letters, digits and dashes') }]}
                 extra={t('Used in index, role and key names')}
               >
-                <Input data-tour="request-slug" placeholder={t('orders')} />
+                <Input data-tour="request-slug" placeholder={t('orders')} disabled={current?.kind === 'change'} />
               </Form.Item>
               <Form.Item label={t('Project name')} name={['project', 'name']} style={{ flex: 1, minWidth: 220 }}>
                 <Input placeholder={t('Orders service')} />
@@ -285,7 +295,13 @@ export function RequestWizard() {
               <Flex vertical gap={12}>
                 <Typography.Text type="secondary">{t('A dataset is one kind of document (for example order events, or customers). Each gets its own index or data stream.')}</Typography.Text>
                 {fields.map((field) => (
-                  <DatasetEditor key={field.key} form={form} name={field.name} onRemove={() => remove(field.name)} />
+                  <DatasetEditor
+                    key={field.key}
+                    form={form}
+                    name={field.name}
+                    onRemove={() => remove(field.name)}
+                    locked={current?.locked_datasets ?? []}
+                  />
                 ))}
                 <Button data-tour="dataset-add" icon={<PlusOutlined />} onClick={() => add({ ...NEW_DATASET })} style={{ alignSelf: 'flex-start' }}>{t('Add a dataset')}</Button>
               </Flex>
@@ -302,6 +318,16 @@ export function RequestWizard() {
               <Form.Item label={t('An API key for an application that reads')} name={['access', 'reader_key']} valuePropName="checked">
                 <Switch />
               </Form.Item>
+              {current?.kind === 'change' && (
+                <Form.Item
+                  label={t('New API keys')}
+                  name={['access', 'new_keys']}
+                  valuePropName="checked"
+                  extra={t('Make new keys for the applications. The keys you have stay valid until they expire or the DBA team invalidates them.')}
+                >
+                  <Switch />
+                </Form.Item>
+              )}
             </div>
             <div data-tour="access-people">
               <Form.Item
@@ -347,6 +373,11 @@ export function RequestWizard() {
               <Alert type="success" showIcon title={t('Complete: you can send it to the DBA team.')} />
             )}
             </div>
+            {current?.kind === 'change' && step === 3 && (
+              <div style={{ marginTop: 16 }}>
+                <ChangesCard request={current} />
+              </div>
+            )}
             {current && step === 3 && (
               <div style={{ marginTop: 16 }} data-tour="review-setup">
                 <Preview requestId={current.id} />

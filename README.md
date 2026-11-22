@@ -37,6 +37,7 @@ Every page shows which environment the portal manages, by name and color.
 | M9 | Hebrew (right to left) and English, light and dark theme: every page and every sentence the server writes, chosen per person and kept in the account | done: **v1.1.0** |
 | M10 | Guides for the teams and runbooks for the DBA team (Markdown with pictures, versions, import of Markdown and text files, export to another environment's portal), shown in requests by the way the data is written; automations: changes made from a few fields (AD group access like an existing role, read-only access, S3 repository, lifecycle policy, and your own) with a dry run, apply or script, and a run history | done: **v1.2.0** |
 | M11 | Help built in: articles on every page for teams, viewers and the DBA team (Hebrew and English, also in the bundle as Markdown), tours that point at a page's real buttons and fields, and a help button on every page | done: **v1.3.0** |
+| M12 | Change and retire requests from a project's page (a change starts from what is set up and updates only what differs; retiring ends the project's access and keeps its data), a project report of everything it has on Elasticsearch (with a delete script for the DBA team, never run by the portal), and guides imported from Word documents, kept for download | done: **v1.4.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout

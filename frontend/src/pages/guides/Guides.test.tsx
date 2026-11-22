@@ -52,6 +52,30 @@ describe('guides', () => {
     expect(JSON.parse(localStorage.getItem('esm.checklist.send-logs-with-logstash') ?? '[]')).toEqual([0])
   })
 
+  it('a guide made from a Word document offers the document; an admin may remove it', async () => {
+    let removed = false
+    const file = { id: 9, filename: 'Logstash guide.docx', content_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 48_000, created_at: '2026-11-22T08:00:00Z', created_by: 'yinon' }
+    fakeApi({
+      'GET /api/auth/me': () => json(ADMIN_SESSION),
+      'GET /api/portal': () => json(PORTAL),
+      'GET /api/requests/counts': () => json({ to_review: 0, waiting_on_me: 0 }),
+      'GET /api/guides/send-logs-with-logstash': () => json({ ...LOGSTASH, files: removed ? [] : [file] }),
+      'DELETE /api/guides/send-logs-with-logstash/files/9': () => {
+        removed = true
+        return new Response(null, { status: 204 })
+      },
+    })
+    show('/guides/send-logs-with-logstash')
+    const link = await screen.findByRole('link', { name: /Logstash guide\.docx/ })
+    expect(link).toHaveAttribute('href', '/api/guides/send-logs-with-logstash/files/9')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Remove the file Logstash guide.docx?' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('heading', { name: 'Before you start' })).toBeInTheDocument()
+    await expect.poll(() => screen.queryByRole('link', { name: /Logstash guide\.docx/ })).toBeNull()
+    expect(removed).toBe(true)
+  })
+
   it('an admin writes a runbook and sees it as readers will', async () => {
     let sent: Record<string, unknown> = {}
     fakeApi({
