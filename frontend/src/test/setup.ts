@@ -32,3 +32,10 @@ class ResizeObserverStub {
   disconnect(): void {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
+
+// The visual guide editor (ProseMirror) measures the selection to keep it in view; jsdom lays nothing out.
+const noRects = (): DOMRectList => Object.assign([], { item: () => null }) as unknown as DOMRectList
+Range.prototype.getClientRects ??= noRects
+Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+Element.prototype.getClientRects ??= noRects
+document.elementFromPoint ??= () => null

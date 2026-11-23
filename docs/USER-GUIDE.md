@@ -147,10 +147,16 @@ or Filebeat): only admins see them.
 
 - **Guides** in the menu: search, categories, and each guide with its contents on the side. Checklists
   (`- [ ]`) can be ticked as you go; the ticks stay in your browser. **Print** gives a clean page.
-- **New guide** (admins): write Markdown on the left and see the page on the right. The toolbar adds headings,
-  numbered steps, checklists, code blocks (readers get a Copy button), tables, links, and notes and warnings
-  (`> [!NOTE]`, `> [!WARNING]`). Paste a screenshot into the text, or add a picture with the toolbar: pictures
-  are kept in the portal. **Who reads it**: everyone (a guide) or the DBA team only (a runbook).
+- **New guide** (admins): write in the **Visual** editor, the page as readers will see it, with a toolbar like
+  a word processor's: headings, bold, italic, strikethrough, code, links (Ctrl+K or ⌘K), bulleted lists,
+  numbered steps, checklists, notes, tips and warnings, code blocks (readers get a Copy button), tables (add or
+  delete rows and columns) and lines. Markdown signs work as you type (`## ` makes a heading, `- ` a list). Or
+  choose **Markdown** to write Markdown on the left and see the page on the right; both write the same guide,
+  and your browser remembers the last choice. Paste a screenshot, drop a picture, or add one with the toolbar:
+  pictures are kept in the portal. **Who reads it**: everyone (a guide) or the DBA team only (a runbook).
+- Guides are kept as Markdown whichever way they are written, so versions, search, export and import work the
+  same. A guide whose Markdown the visual editor would write differently (rare, such as a web address with `>`
+  in it, in italics) opens in Markdown and says where.
 - **Tags** `logstash`, `beats`, `kafka`, `fluent_bit` or `application` show the guide inside requests that write
   their data that way.
 - Every save is a version: **Versions** shows them, and **Restore this version** brings one back (as a new

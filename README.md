@@ -9,8 +9,9 @@ One self-hosted portal for every Elasticsearch cluster you run, built for air-ga
 - **Advisor and reports:** best-practice checks with fixes, capacity forecasts, usage by project.
 - **Cluster report:** every index of a cluster by system and pattern, with its project, storage per month and the
   disk left before the watermark; a Scan now button, and the report as one HTML page (also as a standalone tool).
-- **Guides, runbooks and automations:** step-by-step guides for the teams, the DBA team's runbooks, and changes
-  made from a few fields (an AD group's access like an existing role, on other index patterns) with a dry run.
+- **Guides, runbooks and automations:** step-by-step guides for the teams and the DBA team's runbooks, written in
+  a visual editor (like a word processor) or in Markdown, and changes made from a few fields (an AD group's access
+  like an existing role, on other index patterns) with a dry run.
 - **Hebrew and English, light and dark:** each person chooses; everything works offline.
 - **Help built in:** articles for every page and tours that point at the real buttons, for teams and for the
   DBA team.
@@ -41,6 +42,7 @@ Every page shows which environment the portal manages, by name and color.
 | M11 | Help built in: articles on every page for teams, viewers and the DBA team (Hebrew and English, also in the bundle as Markdown), tours that point at a page's real buttons and fields, and a help button on every page | done: **v1.3.0** |
 | M12 | Change and retire requests from a project's page (a change starts from what is set up and updates only what differs; retiring ends the project's access and keeps its data), a project report of everything it has on Elasticsearch (with a delete script for the DBA team, never run by the portal), and guides imported from Word documents, kept for download | done: **v1.4.0** |
 | M13 | The cluster report (from the DBA team's own report script): every index by system (the first word of its name) and pattern, with its project, health, shards, sizes, storage per month of data and measured size, the disk left before the cluster's real low watermark; Scan now (the worker collects at once), the report as one HTML page in the reader's language, systems given to projects with one rule; the script fixed and shipped on its own for hosts without the portal | done: **v1.5.0** |
+| M14 | The visual guide editor: guides and runbooks written as the page shows them, with a toolbar (headings, lists, checklists, notes and warnings, code, tables, pictures, links), or in Markdown; kept as Markdown, so versions, search, export and import are unchanged | done: **v1.6.0** |
 | Later | Link the environment portals into one main view, once the networks can reach each other | |
 
 ## Repository layout

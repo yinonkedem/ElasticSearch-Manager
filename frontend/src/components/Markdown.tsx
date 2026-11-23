@@ -15,10 +15,10 @@ import { Link } from 'react-router'
 import { t } from '../i18n'
 import { copyText } from './KeysModal'
 
-type Align = 'left' | 'right' | 'center' | null
-type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution'
+export type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution'
+export type Align = 'left' | 'right' | 'center' | null
 
-interface ListItem {
+export interface ListItem {
   task: boolean | null // a checklist item: checked or not; null for a plain item
   blocks: Block[]
 }
@@ -34,12 +34,12 @@ export type Block =
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/
 const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$/
-const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/
+export const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/
 const QUOTE = /^ {0,3}>\s?/
 const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/
-const TABLE_SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/
+export const TABLE_SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/
 const ALERT = /^\[!(note|tip|important|warning|caution)\]\s*$/i
-const TASK = /^\[([ xX])\]\s+/
+const TASK = /^\[([ xX])\](?:\s+|$)/
 
 function indentOf(line: string): number {
   return line.length - line.trimStart().length
@@ -295,8 +295,11 @@ export function safeImage(src: string): string | null {
   return src.startsWith('/') && !src.startsWith('//') && !CONTROL.test(src) ? src : null
 }
 
-const PUNCTUATION = /[!-/:-@[-`{-~]/
+export const PUNCTUATION = /[!-/:-@[-`{-~]/
 const WORD = /[\p{L}\p{N}]/u
+const AUTOLINK = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i
+// A web address in the text: up to a space, without the punctuation that ends a sentence.
+export const BARE_URL = /^https?:\/\/[^\s<]*[^\s<.,:;"')\]!?]/i
 
 interface Context {
   key: number
@@ -348,17 +351,46 @@ function Picture({ src, alt }: { src: string; alt: string }) {
   )
 }
 
-/** Inline Markdown: code, bold, italic, strikethrough, links, pictures, web addresses and line breaks. */
-function inline(text: string, ctx: Context): ReactNode[] {
-  const out: ReactNode[] = []
-  let plain = ''
-  const flush = () => {
-    if (plain) out.push(plain)
-    plain = ''
+/**
+ * Where an emphasis marker may close: the next `marker` at or after `min`, reading from `from`; escaped signs
+ * ("\\*") and code ("`*`") inside the emphasis are skipped. -1 when there is none.
+ */
+function closerOf(text: string, marker: string, from: number, min: number): number {
+  for (let i = from; i < text.length; i += 1) {
+    const c = text[i]
+    if (c === '\\' && PUNCTUATION.test(text[i + 1] ?? '')) {
+      i += 1
+    } else if (c === '`') {
+      const ticks = /^`+/.exec(text.slice(i))?.[0] ?? '`'
+      const close = text.indexOf(ticks, i + ticks.length)
+      i = (close > i ? close : i) + ticks.length - 1
+    } else if (i >= min && text.startsWith(marker, i)) {
+      return i
+    }
   }
-  const push = (node: ReactNode) => {
-    flush()
-    out.push(<Fragment key={ctx.key++}>{node}</Fragment>)
+  return -1
+}
+
+/** A piece of inline Markdown: what `parseInline` finds in a line of text. */
+export type Inline =
+  | { type: 'text'; text: string }
+  | { type: 'break' }
+  | { type: 'code'; text: string }
+  | { type: 'image'; src: string; alt: string }
+  | { type: 'link'; href: string; children: Inline[] }
+  | { type: 'strong' | 'em' | 'del'; children: Inline[] }
+
+/**
+ * Inline Markdown: code, bold, italic, strikethrough, links, pictures, web addresses and line breaks. A web address
+ * in the text of a link stays text (a link holds no other link).
+ */
+export function parseInline(text: string, inLink = false): Inline[] {
+  const out: Inline[] = []
+  let plain = ''
+  const push = (node: Inline) => {
+    if (plain) out.push({ type: 'text', text: plain })
+    plain = ''
+    out.push(node)
   }
   let i = 0
   while (i < text.length) {
@@ -370,7 +402,7 @@ function inline(text: string, ctx: Context): ReactNode[] {
       continue
     }
     if (c === '\n') {
-      push(<br />)
+      push({ type: 'break' })
       i += 1
       continue
     }
@@ -378,7 +410,7 @@ function inline(text: string, ctx: Context): ReactNode[] {
       const ticks = /^`+/.exec(rest)?.[0] ?? '`'
       const close = text.indexOf(ticks, i + ticks.length)
       if (close > i) {
-        push(<code>{text.slice(i + ticks.length, close).replace(/^ (.+) $/, '$1')}</code>)
+        push({ type: 'code', text: text.slice(i + ticks.length, close).replace(/^ (.+) $/, '$1') })
         i = close + ticks.length
         continue
       }
@@ -389,7 +421,7 @@ function inline(text: string, ctx: Context): ReactNode[] {
     if (c === '!' && text[i + 1] === '[') {
       const link = linkEnd(text, i + 1)
       if (link) {
-        push(<Picture src={link.url} alt={plainText(link.label)} />)
+        push({ type: 'image', src: link.url, alt: plainText(link.label) })
         i = link.end
         continue
       }
@@ -397,23 +429,23 @@ function inline(text: string, ctx: Context): ReactNode[] {
     if (c === '[') {
       const link = linkEnd(text, i)
       if (link) {
-        push(<Anchor href={link.url}>{inline(link.label, ctx)}</Anchor>)
+        push({ type: 'link', href: link.url, children: parseInline(link.label, true) })
         i = link.end
         continue
       }
     }
-    if (c === '<') {
-      const auto = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i.exec(rest)
+    if (c === '<' && !inLink) {
+      const auto = AUTOLINK.exec(rest)
       if (auto) {
-        push(<Anchor href={auto[1] ?? ''}>{auto[1]}</Anchor>)
+        push({ type: 'link', href: auto[1] ?? '', children: [{ type: 'text', text: auto[1] ?? '' }] })
         i += auto[0].length
         continue
       }
     }
-    if ((c === 'h' || c === 'H') && (i === 0 || /[\s(]/.test(text[i - 1] ?? ''))) {
-      const url = /^https?:\/\/[^\s<]*[^\s<.,:;"')\]!?]/i.exec(rest)
+    if ((c === 'h' || c === 'H') && !inLink && (i === 0 || /[\s(]/.test(text[i - 1] ?? ''))) {
+      const url = BARE_URL.exec(rest)
       if (url) {
-        push(<Anchor href={url[0]}>{url[0]}</Anchor>)
+        push({ type: 'link', href: url[0], children: [{ type: 'text', text: url[0] }] })
         i += url[0].length
         continue
       }
@@ -426,17 +458,17 @@ function inline(text: string, ctx: Context): ReactNode[] {
       // "_" inside a word (snake_case) is a letter, not emphasis; "~" works doubled only.
       const opens = after.trim() !== '' && !(c === '_' && WORD.test(before)) && (c !== '~' || double)
       if (opens) {
-        let close = text.indexOf(marker, i + marker.length + 1)
+        let close = closerOf(text, marker, i + marker.length, i + marker.length + 1)
         while (close > 0) {
           const inside = text[close - 1] ?? ' '
           const following = text[close + marker.length] ?? ' '
           const ok = inside.trim() !== '' && !(c === '_' && WORD.test(following)) && (double || text[close + 1] !== c)
           if (ok) break
-          close = text.indexOf(marker, close + 1)
+          close = closerOf(text, marker, close + 1, close + 1)
         }
         if (close > 0) {
-          const content = inline(text.slice(i + marker.length, close), ctx)
-          push(c === '~' ? <del>{content}</del> : double ? <strong>{content}</strong> : <em>{content}</em>)
+          const children = parseInline(text.slice(i + marker.length, close), inLink)
+          push({ type: c === '~' ? 'del' : double ? 'strong' : 'em', children })
           i = close + marker.length
           continue
         }
@@ -448,8 +480,39 @@ function inline(text: string, ctx: Context): ReactNode[] {
     plain += c
     i += 1
   }
-  flush()
+  if (plain) out.push({ type: 'text', text: plain })
   return out
+}
+
+function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
+  return nodes.map((node) => {
+    switch (node.type) {
+      case 'text':
+        return node.text
+      case 'break':
+        return <br key={ctx.key++} />
+      case 'code':
+        return <code key={ctx.key++}>{node.text}</code>
+      case 'image':
+        return <Picture key={ctx.key++} src={node.src} alt={node.alt} />
+      case 'link':
+        return (
+          <Anchor key={ctx.key++} href={node.href}>
+            {renderInline(node.children, ctx)}
+          </Anchor>
+        )
+      case 'strong':
+        return <strong key={ctx.key++}>{renderInline(node.children, ctx)}</strong>
+      case 'em':
+        return <em key={ctx.key++}>{renderInline(node.children, ctx)}</em>
+      default:
+        return <del key={ctx.key++}>{renderInline(node.children, ctx)}</del>
+    }
+  })
+}
+
+function inline(text: string, ctx: Context): ReactNode[] {
+  return renderInline(parseInline(text), ctx)
 }
 
 // ------------------------------------------------------------------ blocks
@@ -461,7 +524,7 @@ const ALERTS: Record<AlertKind, 'info' | 'success' | 'warning' | 'error'> = {
   caution: 'error',
 }
 
-function alertLabel(kind: AlertKind): string {
+export function alertLabel(kind: AlertKind): string {
   switch (kind) {
     case 'note':
       return t('Note')

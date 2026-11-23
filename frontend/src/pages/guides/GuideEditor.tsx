@@ -2,6 +2,7 @@ import {
   BoldOutlined,
   CheckSquareOutlined,
   CodeOutlined,
+  EditOutlined,
   ExclamationCircleOutlined,
   FontSizeOutlined,
   InfoCircleOutlined,
@@ -11,17 +12,49 @@ import {
   TableOutlined,
 } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, AutoComplete, Button, Card, Col, Flex, Form, Input, Radio, Row, Select, Skeleton, Tooltip, Typography, Upload } from 'antd'
+import {
+  Alert,
+  App,
+  AutoComplete,
+  Button,
+  Card,
+  Col,
+  Flex,
+  Form,
+  Input,
+  Radio,
+  Row,
+  Segmented,
+  Select,
+  Skeleton,
+  Tooltip,
+  Typography,
+  Upload,
+} from 'antd'
 import type { TextAreaRef } from 'antd/es/input/TextArea'
 import { useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import { api, type Guide, type GuideInput, unwrap } from '../../api/client'
+import { firstChange } from '../../components/editor/markdownDoc'
+import { VisualEditor } from '../../components/editor/VisualEditor'
 import { Markdown } from '../../components/Markdown'
 import { t } from '../../i18n'
 import { base64, INGEST_TAGS } from './shared'
 
 type Values = Omit<GuideInput, 'version'>
+type Mode = 'visual' | 'markdown'
+
+// The way of writing each admin chose last, kept in this browser.
+const MODE = 'esm.guide-editor'
+
+function savedMode(): Mode {
+  try {
+    return localStorage.getItem(MODE) === 'markdown' ? 'markdown' : 'visual'
+  } catch {
+    return 'visual'
+  }
+}
 
 const TEMPLATE = `## Before you start
 
@@ -35,7 +68,10 @@ const TEMPLATE = `## Before you start
 >
 `
 
-/** Writes a guide or runbook: Markdown on one side, the page as readers see it on the other. Admins only. */
+/**
+ * Writes a guide or runbook, admins only: in the visual editor (the page as readers see it, with a toolbar), or in
+ * Markdown with the page beside it. Both write the same Markdown.
+ */
 export function GuideEditor() {
   const { slug } = useParams()
   const navigate = useNavigate()
@@ -45,6 +81,9 @@ export function GuideEditor() {
   const body = (Form.useWatch('body', form) as string | undefined) ?? ''
   const editor = useRef<TextAreaRef>(null)
   const [dirty, setDirty] = useState(false)
+  const [mode, setMode] = useState<Mode>(savedMode)
+  // The guide opened in Markdown: the visual editor would write it differently from here.
+  const [differs, setDiffers] = useState<string | null>(null)
 
   const existing = useQuery({
     queryKey: ['guide', slug],
@@ -60,8 +99,37 @@ export function GuideEditor() {
     if (existing.data) {
       const g = existing.data
       form.setFieldsValue({ title: g.title, summary: g.summary, body: g.body, audience: g.audience as Values['audience'], category: g.category, tags: g.tags })
+      const change = savedMode() === 'visual' ? firstChange(g.body) : null
+      if (change) {
+        setMode('markdown')
+        setDiffers(change)
+      }
     }
   }, [existing.data, form])
+
+  const switchTo = (next: Mode) => {
+    const go = () => {
+      setMode(next)
+      setDiffers(null)
+      try {
+        localStorage.setItem(MODE, next)
+      } catch {
+        // a browser that keeps nothing: the choice lasts for this page
+      }
+    }
+    const change = next === 'visual' ? firstChange((form.getFieldValue('body') as string | undefined) ?? '') : null
+    if (!change) {
+      go()
+      return
+    }
+    modal.confirm({
+      title: t('Open in the visual editor?'),
+      content: t('The visual editor would write part of this text differently, from: “{text}”. Edit there only if that is fine; Markdown keeps the text as it is.', { text: change }),
+      okText: t('Open in the visual editor'),
+      cancelText: t('Stay in Markdown'),
+      onOk: go,
+    })
+  }
 
   useEffect(() => {
     if (!dirty) return
@@ -109,7 +177,8 @@ export function GuideEditor() {
     insert(`${atLineStart ? '' : '\n'}${prefix}`, suffix, placeholder)
   }
 
-  const uploadPicture = async (file: File) => {
+  /** Stores a picture for the guide; its Markdown, or null (the error is shown). */
+  const storePicture = async (file: File): Promise<string | null> => {
     try {
       const picture = unwrap(
         await api.POST('/api/guides/{slug}/images', {
@@ -117,14 +186,20 @@ export function GuideEditor() {
           body: { filename: file.name || 'picture.png', data: await base64(file) },
         }),
       )
-      insert(`${picture.markdown}\n`)
+      return picture.markdown
     } catch (error) {
       void message.error(error instanceof Error ? error.message : String(error))
+      return null
     }
   }
+  const uploadPicture = async (file: File) => {
+    const markdown = await storePicture(file)
+    if (markdown) insert(`${markdown}\n`)
+  }
+  // A screenshot pasted is stored; text copied from Word (which brings a picture of itself too) stays text.
   const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const pictures = [...event.clipboardData.files].filter((file) => file.type.startsWith('image/'))
-    if (!pictures.length) return
+    if (!pictures.length || event.clipboardData.getData('text/plain').trim()) return
     event.preventDefault()
     for (const picture of pictures) void uploadPicture(picture)
   }
@@ -199,49 +274,78 @@ export function GuideEditor() {
             </Form.Item>
           </Col>
         </Row>
-        <Flex gap={4} wrap align="center" style={{ marginBottom: 8 }}>
-          {tools.map((tool) => (
-            <Tooltip key={tool.label} title={tool.label}>
-              <Button size="small" icon={tool.text ? undefined : tool.icon} aria-label={tool.label} onClick={tool.run}>
-                {tool.text}
-              </Button>
-            </Tooltip>
-          ))}
-          <Upload
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            showUploadList={false}
-            beforeUpload={(file) => {
-              void uploadPicture(file)
-              return false
-            }}
-          >
-            <Tooltip title={t('Picture (or paste a screenshot into the text)')}>
-              <Button size="small" icon={<PictureOutlined />} aria-label={t('Picture')} />
-            </Tooltip>
-          </Upload>
+        <Flex gap={8} wrap align="center" justify="space-between" style={{ marginBottom: 8 }}>
+          <Segmented<Mode>
+            value={mode}
+            onChange={switchTo}
+            options={[
+              { value: 'visual', label: t('Visual'), icon: <EditOutlined /> },
+              { value: 'markdown', label: 'Markdown', icon: <CodeOutlined /> },
+            ]}
+          />
+          {mode === 'markdown' && (
+            <Flex gap={4} wrap align="center">
+              {tools.map((tool) => (
+                <Tooltip key={tool.label} title={tool.label}>
+                  <Button size="small" icon={tool.text ? undefined : tool.icon} aria-label={tool.label} onClick={tool.run}>
+                    {tool.text}
+                  </Button>
+                </Tooltip>
+              ))}
+              <Upload
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                showUploadList={false}
+                beforeUpload={(file) => {
+                  void uploadPicture(file)
+                  return false
+                }}
+              >
+                <Tooltip title={t('Picture (or paste a screenshot into the text)')}>
+                  <Button size="small" icon={<PictureOutlined />} aria-label={t('Picture')} />
+                </Tooltip>
+              </Upload>
+            </Flex>
+          )}
         </Flex>
-        <Row gutter={16}>
-          <Col xs={24} lg={12}>
-            <Form.Item name="body" style={{ marginBottom: 8 }}>
-              <Input.TextArea
-                ref={editor}
-                dir="auto"
-                aria-label={t('Text (Markdown)')}
-                autoSize={{ minRows: 22, maxRows: 60 }}
-                onPaste={paste}
-                style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13 }}
-              />
-            </Form.Item>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('Markdown: ## heading, **bold**, `code`, ``` code blocks, 1. steps, - [ ] checklists, > [!WARNING] notes, | tables |.')}
-            </Typography.Text>
-          </Col>
-          <Col xs={24} lg={12}>
-            <Card size="small" title={t('Preview')} style={{ height: '100%' }}>
-              {body.trim() ? <Markdown text={body} /> : <Typography.Text type="secondary">{t('The guide appears here as you write.')}</Typography.Text>}
-            </Card>
-          </Col>
-        </Row>
+        {differs && mode === 'markdown' && (
+          <Alert
+            type="info"
+            showIcon
+            closable
+            onClose={() => setDiffers(null)}
+            style={{ marginBottom: 8 }}
+            title={t('This guide opened in Markdown')}
+            description={t('The visual editor would write part of it differently, from: “{text}”. Markdown keeps it exactly as it is.', { text: differs })}
+          />
+        )}
+        {mode === 'visual' ? (
+          <Form.Item name="body" style={{ marginBottom: 8 }}>
+            <VisualEditor upload={storePicture} />
+          </Form.Item>
+        ) : (
+          <Row gutter={16}>
+            <Col xs={24} lg={12}>
+              <Form.Item name="body" style={{ marginBottom: 8 }}>
+                <Input.TextArea
+                  ref={editor}
+                  dir="auto"
+                  aria-label={t('Text (Markdown)')}
+                  autoSize={{ minRows: 22, maxRows: 60 }}
+                  onPaste={paste}
+                  style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13 }}
+                />
+              </Form.Item>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t('Markdown: ## heading, **bold**, `code`, ``` code blocks, 1. steps, - [ ] checklists, > [!WARNING] notes, | tables |.')}
+              </Typography.Text>
+            </Col>
+            <Col xs={24} lg={12}>
+              <Card size="small" title={t('Preview')} style={{ height: '100%' }}>
+                {body.trim() ? <Markdown text={body} /> : <Typography.Text type="secondary">{t('The guide appears here as you write.')}</Typography.Text>}
+              </Card>
+            </Col>
+          </Row>
+        )}
         {save.isError && <Alert type="error" showIcon title={save.error.message} style={{ marginTop: 12 }} />}
         <Flex gap={8} style={{ marginTop: 16 }}>
           <Button type="primary" htmlType="submit" loading={save.isPending}>

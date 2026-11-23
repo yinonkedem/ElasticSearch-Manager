@@ -9,6 +9,8 @@ export default mergeConfig(
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
+      // A screen tested in several steps runs while every core is busy with the other test files.
+      testTimeout: 15_000,
     },
   }),
 )

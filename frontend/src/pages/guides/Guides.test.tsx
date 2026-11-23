@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -93,6 +93,8 @@ describe('guides', () => {
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Title'), 'Deploy a cluster')
     await user.click(screen.getByRole('radio', { name: 'DBA team only (a runbook)' }))
+    await user.click(screen.getByText('Markdown', { exact: true }))
+    expect(localStorage.getItem('esm.guide-editor')).toBe('markdown') // the choice is remembered
     const text = screen.getByRole('textbox', { name: 'Text (Markdown)' })
     await user.clear(text)
     await user.type(text, '## Prepare the nodes{enter}{enter}Run `sysctl -w vm.max_map_count=262144`')
@@ -102,5 +104,48 @@ describe('guides', () => {
     expect(sent).toMatchObject({ title: 'Deploy a cluster', audience: 'team', version: null })
     expect(sent.body).toContain('vm.max_map_count')
     expect(router.state.location.pathname).toBe('/guides/deploy-a-cluster')
+  })
+
+  it('an admin writes in the visual editor: the page as readers see it, kept as Markdown', async () => {
+    let sent: Record<string, unknown> = {}
+    fakeApi({
+      'GET /api/auth/me': () => json(ADMIN_SESSION),
+      'GET /api/portal': () => json(PORTAL),
+      'GET /api/requests/counts': () => json({ to_review: 0, waiting_on_me: 0 }),
+      'GET /api/guides/categories': () => json(['Ingest']),
+      'POST /api/guides': async (request) => {
+        sent = (await request.json()) as Record<string, unknown>
+        return json({ ...LOGSTASH, ...sent, slug: 'check-a-cluster', id: 3, version: 1 }, 201)
+      },
+      'GET /api/guides/check-a-cluster': () => json({ ...LOGSTASH, ...sent, slug: 'check-a-cluster', id: 3, version: 1 }),
+    })
+    show('/guides/new')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Title'), 'Check a cluster')
+    // The visual editor is the first choice: the new guide's outline shows as headings, no Markdown signs.
+    const page = screen.getByRole('textbox', { name: 'Text of the guide' })
+    expect(within(page).getByRole('heading', { name: 'Before you start' })).toBeInTheDocument()
+    expect(page.textContent).not.toContain('##')
+    await user.click(screen.getByRole('button', { name: 'Table' }))
+    expect(page.querySelector('table')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('heading', { name: 'Check a cluster' })
+    expect(sent.body).toMatch(/## Before you start/)
+    expect(sent.body).toMatch(/\| --- \| --- \|/)
+  })
+
+  it('a guide the visual editor would write differently opens in Markdown', async () => {
+    const odd = { ...LOGSTASH, body: 'Open Discover:\n\n*see https://kibana.local/a>b*' }
+    fakeApi({
+      'GET /api/auth/me': () => json(ADMIN_SESSION),
+      'GET /api/portal': () => json(PORTAL),
+      'GET /api/requests/counts': () => json({ to_review: 0, waiting_on_me: 0 }),
+      'GET /api/guides/categories': () => json(['Ingest']),
+      'GET /api/guides/send-logs-with-logstash': () => json(odd),
+    })
+    show('/guides/send-logs-with-logstash/edit')
+    expect(await screen.findByRole('textbox', { name: 'Text (Markdown)' })).toHaveValue(odd.body)
+    expect(screen.getByText('This guide opened in Markdown')).toBeInTheDocument()
+    expect(screen.getByText(/from: “see https:\/\/kibana.local\/a>b”/)).toBeInTheDocument()
   })
 })

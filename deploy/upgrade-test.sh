@@ -3,12 +3,12 @@
 #   1. installs the previous release (built from its git commit) and adds data through the API
 #   2. upgrades to this checkout with Helm: the migrations run, the data is kept, the new pages answer
 #   3. backs up, copies the backup off the cluster, loses data, and restores it the way INSTALL.md says
-#   deploy/upgrade-test.sh [previous-commit]     default: a50b55e (v1.4.0)      (make upgrade-test)
+#   deploy/upgrade-test.sh [previous-commit]     default: 6a9b535 (v1.5.0)      (make upgrade-test)
 #   KEEP=1 deploy/upgrade-test.sh                leave the release running afterwards
 # Uses the kind context explicitly: the current kubectl context is never changed.
 set -euo pipefail
 
-OLD_REF=${1:-a50b55e}
+OLD_REF=${1:-6a9b535}
 CLUSTER=esm-test
 NS=esm-upgrade
 CTX="kind-$CLUSTER"
@@ -79,6 +79,8 @@ project_id=$(api POST /api/projects '{"slug":"drill","name":"Drill project"}' \
 request_id=$(api POST /api/requests '{"title":"Drill request","form":{"project":{"slug":"drill-new","name":"Drill new"}}}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 echo "    project 'drill' and a draft request created"
+# A guide written before 1.6 (the visual editor reads and writes the same Markdown).
+api POST /api/guides '{"title":"Drill guide","audience":"team","body":"## Steps\n\n1. One\n2. Two"}' >/dev/null
 
 echo "==> [2/3] Upgrading to $(cat "$ROOT/VERSION") with helm upgrade"
 helm upgrade esm "$ROOT/deploy/helm/esm" "${COMMON[@]}" --set image.tag=current-local >/dev/null
@@ -120,6 +122,9 @@ api POST "/api/projects/$project_id/rules" '{"kind":"system","pattern":"drill","
   || { echo "FAIL: a system rule cannot be saved"; exit 1; }
 api GET /api/report-naming | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["separators"] == "-_" else 1)' \
   || { echo "FAIL: the report's naming rule does not answer"; exit 1; }
+# 1.6: a guide written before the upgrade keeps its text exactly.
+api GET /api/guides/drill-guide | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["body"] == "## Steps\n\n1. One\n2. Two" else 1)' \
+  || { echo "FAIL: a guide written before the upgrade changed"; exit 1; }
 echo "    data kept; the new pages answer, also in Hebrew; readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 
 echo "==> [3/3] Restore drill: back up, copy the backup off the cluster, lose data, restore"

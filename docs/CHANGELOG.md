@@ -1,5 +1,27 @@
 # Changes
 
+## 1.6.0
+
+**The visual guide editor.**
+
+- Guides and runbooks are written in a **Visual** editor: the page as readers will see it, with a toolbar like a
+  word processor's (text style, bold, italic, strikethrough, code, links with Ctrl+K or ⌘K, bulleted lists,
+  numbered steps, checklists, notes, tips and warnings, code blocks with their language, tables with rows and
+  columns to add or delete, pictures and lines). Markdown signs work as you type (`## `, `- `, `1. `, `**bold**`).
+  Hebrew paragraphs read right to left as on the page.
+- **Markdown** is still there, with the page beside it: one switch, and each browser remembers the last choice.
+- Guides stay Markdown inside, so versions, search, export and import are unchanged. Opening a guide in the
+  visual editor and saving it without a change keeps its text exactly. The rare guide the editor would write
+  differently (a web address with `>` in it, in italics) opens in Markdown and says where.
+- Pasting text copied from Word pastes the text (Word also puts a picture of it on the clipboard, which was
+  uploaded instead); pasting a screenshot still adds the picture. Pictures can also be dropped on the text.
+- Guides show two kinds of text as written: italic or bold text with an escaped sign or code in it
+  (`*the \_source field*`), and a web address used as a link's text (`[https://old.example](https://new.example)`
+  now goes to the link's own address, as in Markdown).
+- The editor is TipTap (MIT license), built into the UI: nothing loads from outside.
+
+Upgrading from 1.5.0: as before (OPERATIONS.md, Upgrades). No migration.
+
 ## 1.5.0
 
 **The cluster report.**

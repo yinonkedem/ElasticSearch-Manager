@@ -1,6 +1,6 @@
 ---
 title: Write guides and runbooks
-summary: The editor and its Markdown, pictures, who reads a guide, tags that show it in requests, versions, and moving guides between portals.
+summary: The visual editor and Markdown, pictures, who reads a guide, tags that show it in requests, versions, and moving guides between portals.
 audience: admin
 order: 250
 ---
@@ -10,9 +10,12 @@ order: 250
 
 1. **Guides** → **New guide**.
 2. **Title**, **Summary** (one sentence: when to use it), **Who reads it**: **Everyone (a guide)** or **DBA team only (a runbook)**, **Category**, **Tags**.
-3. Write on the left; the right side shows the page as readers see it. The toolbar adds a heading, bold, code, a code block, numbered steps, a checklist, a link, a table, a note and a warning.
-4. Pictures: paste a screenshot into the text, or use the picture button (PNG, JPEG, GIF or WebP, up to 2 MB). They are kept in the portal.
-5. **Save**.
+3. Write in **Visual**: the page as readers will see it, with a toolbar like a word processor's: a text style (**Heading 1** to **Heading 3**), bold, italic, strikethrough, code, a link (Ctrl+K, ⌘K on a Mac), a bulleted list, numbered steps, a checklist, a note, tip or warning (**Note** ▾), a code block, a table (add or delete rows and columns while in it), a picture and a line. Markdown signs work as you type: `## ` makes a heading, `- ` a list, `1. ` steps, `**bold**` bold.
+4. Or choose **Markdown**: write Markdown on one side, see the page on the other. Both write the same guide, and you can switch at any time; your browser remembers the last choice.
+5. Pictures: paste a screenshot into the text, drop a picture on it, or use the picture button (PNG, JPEG, GIF or WebP, up to 2 MB). They are kept in the portal.
+6. **Save**.
+
+A guide whose Markdown the visual editor would write differently (rare: for example a web address with `>` in it, in italics) opens in Markdown and says where; switching to **Visual** asks first.
 
 ## Markdown in short
 

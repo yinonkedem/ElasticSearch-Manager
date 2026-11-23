@@ -27,6 +27,7 @@ test('the DBA writes a guide and a runbook; a developer reads only the guide', a
     await page.getByLabel('Summary').fill('Open the firewall first, then create the pipeline in Kibana')
     await page.getByRole('combobox', { name: 'Tags' }).fill('logstash')
     await page.keyboard.press('Enter')
+    await page.getByText('Markdown', { exact: true }).click() // the visual editor is the first choice
     await page
       .getByLabel('Text (Markdown)')
       .fill('## Before you start\n\n- [ ] Open a FW ticket to port 9200\n\n## Steps\n\n1. Create the pipeline:\n\n   ```\n   PUT _logstash/pipeline/orders\n   ```\n')
@@ -40,6 +41,7 @@ test('the DBA writes a guide and a runbook; a developer reads only the guide', a
     await page.goto('/guides/new')
     await page.getByLabel('Title').fill(runbook)
     await page.getByRole('radio', { name: 'DBA team only (a runbook)' }).check()
+    // Markdown again: the browser remembers the choice.
     await page.getByLabel('Text (Markdown)').fill('1. Ask for three VMs\n2. Install Elasticsearch')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page).toHaveURL(new RegExp(`/guides/deploy-a-new-cluster-${stamp}$`))
