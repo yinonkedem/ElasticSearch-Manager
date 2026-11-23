@@ -13,6 +13,7 @@ The portal runs as non-root pods that satisfy Pod Security **"restricted"**.
 
 | Path | Contents |
 |---|---|
+| `README.md` | Start here: how ES Manager is built, what it connects to, installing, connecting clusters, using it |
 | `images/esm-<version>-amd64.tar` | The ES Manager image (portal, API, worker), linux/amd64 |
 | `images/postgres-17-amd64.tar` | PostgreSQL 17, the portal's own database (exact digest in `images/IMAGES.txt`) |
 | `helm/esm-<version>.tgz` | The Helm chart |
@@ -20,6 +21,8 @@ The portal runs as non-root pods that satisfy Pod Security **"restricted"**.
 | `install.sh` | Verifies, loads, pushes and installs everything |
 | `es-setup/` | The read-only roles to create on each cluster, with instructions |
 | `tools/helm-*-linux-amd64.tar.gz` | The Helm CLI, used automatically if your host has no `helm` |
+| `tools/es_index_report.py` | The cluster report as a script, for hosts without the portal (Python 3.6+) |
+| `docs/` | This guide, the user and operations guides, the release notes, and the help articles (`docs/help`) |
 | `sbom/`, `scan/` | Software bill of materials and vulnerability scan, for your security review |
 | `SHA256SUMS` | Checksums of every file |
 

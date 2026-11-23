@@ -245,7 +245,8 @@ Each report downloads as CSV.
 
 - **Clusters**: register a cluster with **Test connection** (which features the account allows); the CA, TLS
   checking and an optional sample-viewer account per cluster.
-- **Environments**: the environments clusters belong to.
+- **Environments**: the environments clusters belong to, and the **Portals of the other environments**: their
+  addresses, shown as links at the top of every page.
 - **Telemetry store**: the cluster that keeps the history behind the charts and the audit-log results.
 - **Audit logs**: where each environment's audit data stream is (Test, then Connect).
 - **Notifications**: a webhook and/or email for new findings, in the language you choose for them.

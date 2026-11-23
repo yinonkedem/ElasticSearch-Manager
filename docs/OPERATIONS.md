@@ -204,7 +204,7 @@ advisor's resolved findings (kept as long); `config.retention.*` sets these.
   and the runtime's default seccomp profile (Pod Security "restricted"); it holds no set-user-id programs and
   no package manager.
 - Each bundle has the image's software list (`sbom/`, SPDX) and a vulnerability scan (`scan/`, Trivy, HIGH and
-  CRITICAL). For 1.0.0: no vulnerability in ES Manager's Python packages; 47 HIGH, 0 CRITICAL in Debian 13
+  CRITICAL). For 1.7: no vulnerability in ES Manager's Python packages; 50 HIGH, 0 CRITICAL in Debian 13
   base packages (util-linux, perl, ncurses, systemd libraries...), none with a fix released yet. They are in
   programs the portal never runs, and the restrictions above stop the privilege escalations they describe. Each
   build applies every Debian security fix available that day.

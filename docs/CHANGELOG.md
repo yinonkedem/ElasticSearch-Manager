@@ -1,5 +1,21 @@
 # Changes
 
+## 1.7.1
+
+**A README for using ES Manager.**
+
+- `README.md`, in the repository and now at the top of the bundle, is the guide to the whole tool: how it is
+  built (one portal per environment; the API, the worker and PostgreSQL in each), what it connects to and what
+  not, whether you need a database (no: the chart installs PostgreSQL; your own is optional), what to prepare,
+  installing it in each environment, connecting the clusters (the read-only account, the network, the CA, Test
+  connection, the telemetry store, the audit logs), the accounts the portal uses, finishing the setup, using it,
+  running it, and security in short.
+- Building, local development and tests moved to `docs/DEVELOPMENT.md`.
+- INSTALL.md lists the README, the documents and the standalone report script among the bundle's contents.
+- The suggested banner color of Development is blue (`#175cd3`) everywhere, as INSTALL.md says.
+
+The portal itself is unchanged. Upgrading from 1.7.0 is optional.
+
 ## 1.7.0
 
 **Links to the other environments' portals.**

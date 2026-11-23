@@ -64,7 +64,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # Stands in for Active Directory (OpenLDAP over LDAPS on localhost:1636). See README, "Sign-in with AD".
+  # Stands in for Active Directory (OpenLDAP over LDAPS on localhost:1636). See docs/DEVELOPMENT.md.
   ldap:
     image: bitnamilegacy/openldap:2.6
     environment:

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CA = ROOT / "deploy" / "compose" / ".dev" / "certs" / "ca" / "ca.crt"
 # The two local portals (make run, make run-prod) link to each other; each leaves its own address out.
 DEV_PORTALS = [
-    {"name": "Development", "url": "http://localhost:8080", "color": "#067647"},
+    {"name": "Development", "url": "http://localhost:8080", "color": "#175cd3"},
     {"name": "Production", "url": "http://127.0.0.1:8081", "color": "#b42318"},
 ]
 # The dev stack's stand-in for Active Directory (OpenLDAP: uid and groupOfNames instead of AD's attributes).

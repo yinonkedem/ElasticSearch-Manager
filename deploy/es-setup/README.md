@@ -1,7 +1,8 @@
 # Preparing your Elasticsearch clusters for ES Manager
 
-ES Manager reads from your clusters with a **read-only** account. It never changes anything unless
-you later enable one-click provisioning (milestone M5) with a separate account.
+ES Manager reads from your clusters with a **read-only** account. It changes a cluster only when an admin
+applies an approved request or an automation, with an admin account typed for that apply and never stored
+(section 5), or runs the script the portal gives.
 
 ## 1. Create the read-only role and user (once per cluster)
 

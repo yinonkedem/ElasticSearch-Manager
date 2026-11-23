@@ -8,8 +8,8 @@ import { api, type PortalLink, unwrap } from '../../api/client'
 import { t } from '../../i18n'
 import { ColorDot, usePortalLinks } from '../../portal'
 
-// The banner colors portals usually have: production red, test orange, development green, and others.
-const COLORS = ['#b42318', '#b54708', '#067647', '#175cd3', '#6941c6', '#52514e']
+// The banner colors INSTALL.md suggests (production red, test orange, development blue), and a few more.
+const COLORS = ['#b42318', '#b54708', '#175cd3', '#067647', '#6941c6', '#52514e']
 const EXAMPLE = 'https://esm.prod.example.local'
 
 interface LinkValues {
