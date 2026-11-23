@@ -7,13 +7,14 @@ cd "$(dirname "$0")"
 
 usage() {
   cat <<'EOF'
-Usage: ./install.sh --registry <registry/project> [options]
+Usage: ./install.sh --registry <registry/project> --values <file> [options]
 
   --registry REG     Where Kubernetes pulls images from, e.g. harbor.example.local/esm  (required)
+  --values FILE      This environment's values file: the portal and its PostgreSQL (required; start from
+                     values/portal.example.yaml)
   --namespace NS     Kubernetes namespace (default: esm)
   --release NAME     Helm release name (default: esm)
-  --values FILE      This environment's values file (start from values/portal.example.yaml)
-  --skip-push        Images are already in the registry; only run Helm
+  --skip-push        The image is already in the registry; only run Helm
   -h, --help         Show this help
 
 Steps: verify checksums -> docker load -> docker tag + push -> helm upgrade --install --wait
@@ -32,8 +33,8 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unknown option: $1"; usage; exit 2 ;;
   esac
 done
-[[ -n "$REGISTRY" ]] || { usage; exit 2; }
-[[ -z "$VALUES" || -f "$VALUES" ]] || { echo "Values file not found: $VALUES"; exit 2; }
+[[ -n "$REGISTRY" && -n "$VALUES" ]] || { usage; exit 2; }
+[[ -f "$VALUES" ]] || { echo "Values file not found: $VALUES"; exit 2; }
 
 VERSION=$(cat VERSION)
 
@@ -48,20 +49,17 @@ if ! command -v helm >/dev/null; then
 fi
 
 if [[ -z "$SKIP_PUSH" ]]; then
-  echo "==> Loading images"
-  for archive in images/*.tar; do docker load -i "$archive"; done
+  echo "==> Loading the image"
+  docker load -i "images/esm-$VERSION-amd64.tar"
   echo "==> Pushing to $REGISTRY"
-  for image in "esm:$VERSION" "postgres:17"; do
-    docker tag "$image" "$REGISTRY/$image"
-    docker push "$REGISTRY/$image"
-  done
+  docker tag "esm:$VERSION" "$REGISTRY/esm:$VERSION"
+  docker push "$REGISTRY/esm:$VERSION"
 fi
 
 echo "==> Installing release '$RELEASE' in namespace '$NAMESPACE'"
 "$HELM" upgrade --install "$RELEASE" "helm/esm-$VERSION.tgz" \
   --namespace "$NAMESPACE" --create-namespace \
-  --set image.registry="$REGISTRY" --set postgresql.image.registry="$REGISTRY" \
-  ${VALUES:+--values "$VALUES"} \
+  --set image.registry="$REGISTRY" --values "$VALUES" \
   --wait --timeout 10m
 
 echo

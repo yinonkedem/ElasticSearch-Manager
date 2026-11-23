@@ -89,13 +89,10 @@ openapi: ## Regenerate the typed UI client from the API schema
 image: ## Build the image for this machine (arm64 on Apple Silicon) as esm:dev
 	docker build -f deploy/docker/Dockerfile -t $(IMAGE):dev .
 
-k8s-test: image ## Install the chart into a local kind cluster that enforces Pod Security "restricted"
+k8s-test: image ## Install the chart into kind (Pod Security "restricted") on a stand-in for your Tanzu Postgres
 	deploy/k8s-test.sh $(IMAGE):dev
 
-k8s-test-own-db: image ## The same with your own PostgreSQL (a Tanzu Postgres-like instance, TLS checked)
-	deploy/k8s-test-own-db.sh $(IMAGE):dev
-
-upgrade-test: ## Upgrade v1.7.1 -> this checkout in kind, then a backup / off-cluster copy / restore drill
+upgrade-test: ## Upgrade v1.8.0 -> this checkout in kind, on the same stand-in for your PostgreSQL
 	deploy/upgrade-test.sh
 
 scale-check: ## Collection, advisor and API pages with 2 synthetic clusters of 10,000 indices (dev PostgreSQL)
@@ -104,8 +101,8 @@ scale-check: ## Collection, advisor and API pages with 2 synthetic clusters of 1
 bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 	deploy/airgap/build-bundle.sh $(VERSION)
 
-airgap-smoke: ## Run the bundled amd64 image with no internet access and check it serves the portal
+airgap-smoke: ## Run the bundle's amd64 image with no internet access and check it serves the portal
 	deploy/airgap/smoke-test.sh $(VERSION)
 
 .PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed evolve seed-portal run run-prod migrate api worker collect e2e ui lint test test-backend \
-        test-frontend openapi image k8s-test k8s-test-own-db upgrade-test scale-check bundle airgap-smoke
+        test-frontend openapi image k8s-test upgrade-test scale-check bundle airgap-smoke

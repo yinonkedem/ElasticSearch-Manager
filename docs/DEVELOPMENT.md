@@ -24,6 +24,7 @@ in the [README](../README.md).
 | M14 | The visual guide editor: guides and runbooks written as the page shows them, with a toolbar (headings, lists, checklists, notes and warnings, code, tables, pictures, links), or in Markdown; kept as Markdown, so versions, search, export and import are unchanged | done: **v1.6.0** |
 | M15 | Links between the environments' portals: each portal shows the others at the top of every page and opens them in a new tab on the same kind of page; the portals never connect to each other | done: **v1.7.0** |
 | M16 | Your own PostgreSQL (for example Tanzu Postgres) instead of the bundled one: the operator's Secret read as it is, TLS checked with the instance's CA, backups with the operator, tested in kind the Tanzu way | done: **v1.8.0** |
+| M17 | Your PostgreSQL only: the chart installs no database (settings in one `postgresql` section), the bundle holds one image, the kind tests run on a stand-in for Tanzu Postgres | done: **v2.0.0** |
 
 ## Repository layout
 
@@ -34,6 +35,7 @@ deploy/
   docker/   Dockerfile (one image, non-root, read-only filesystem)
   helm/esm/ Helm chart (Pod Security "restricted" compliant)
   compose/  local dev stack: PostgreSQL + 4 Elasticsearch clusters + Filebeat (audit logs) + OpenLDAP
+            (stand-ins for your environment, on this machine only: none of it goes into the bundle)
   airgap/   bundle builder, install script, smoke test, INSTALL.md
   es-setup/ roles and settings to prepare your clusters
 docs/       user guide, operations guide, release notes (also in the bundle)
@@ -162,12 +164,12 @@ longer used, or when the UI shows English without `t()`. Elasticsearch terms sta
 
 ```bash
 make image                # image for this machine, esm:dev
-make k8s-test             # install the chart into kind with Pod Security "restricted" enforced
-make k8s-test-own-db      # the same on your own PostgreSQL, handed over the Tanzu Postgres way (TLS checked)
-make upgrade-test         # the previous release -> this version in kind, then a backup / restore drill
+make k8s-test             # install the chart into kind with Pod Security "restricted" enforced, on a stand-in
+                          # for your PostgreSQL handed over the Tanzu Postgres way (TLS checked)
+make upgrade-test         # the previous release -> this version in kind, on the same stand-in
 make scale-check          # 2 synthetic clusters of 10,000 indices: collection, advisor and API pages on budget
-make bundle               # dist/esm-bundle-<version>.tar: linux/amd64 images, chart, helm, docs, SBOM, scan
-make airgap-smoke         # run the bundled amd64 image on a network with no internet access
+make bundle               # dist/esm-bundle-<version>.tar: the linux/amd64 image, chart, helm, docs, SBOM, scan
+make airgap-smoke         # run the bundle's amd64 image on a network with no internet access
 ```
 
 Inside the air-gap, follow [deploy/airgap/INSTALL.md](../deploy/airgap/INSTALL.md).

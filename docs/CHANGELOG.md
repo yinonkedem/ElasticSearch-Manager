@@ -1,5 +1,30 @@
 # Changes
 
+## 2.0.0
+
+**Your PostgreSQL only: the portal connects to the database you give it, and installs none.**
+
+- The chart no longer installs PostgreSQL: no database pod, no volumes, no backup sidecar. Give it your
+  PostgreSQL, for example the Secret Tanzu Postgres makes for an instance's app user
+  (`postgresql.existingSecret: <instance>-app-user-db-secret`). Without one, Helm stops before installing anything
+  and says what to set.
+- The database settings are one section, `postgresql` (in 1.8 `externalDatabase`): `existingSecret`,
+  `secretKeys`, `host`, `port`, `database`, `username`, `password`, `sslMode`, `caSecret`, `caKey`. The single
+  address (`externalDatabase.url`) is gone: give the Secret, or the parts.
+- The bundle holds one image, ES Manager's (283 MB to transfer instead of 740 MB). `install.sh` loads and
+  pushes only it, and asks for the values file (`--values`), which says which PostgreSQL to use.
+- Backups are your PostgreSQL's (Tanzu Postgres: `PostgresBackupSchedule`, `PostgresBackup`, `PostgresRestore`):
+  INSTALL.md, the README and OPERATIONS.md describe only those.
+- Tests: `make k8s-test` installs the chart on a stand-in for Tanzu Postgres (the app user Secret, an app user that
+  does not own the database, TLS checked with verify-full) and replaces `make k8s-test-own-db`; `make upgrade-test`
+  upgrades 1.8.0 on the same stand-in.
+
+Upgrading from 1.8 on your own PostgreSQL: in the values file, replace `postgresql.bundled: false` and
+`externalDatabase:` with `postgresql:` (the same keys inside), then upgrade as before (OPERATIONS.md, Upgrades).
+No migration. A portal on the bundled database first moves its data to your PostgreSQL: `pg_dump` from the bundled
+one, `pg_restore` into yours, then the upgrade with the same Secret `esm-app`. Helm removes the bundled database's
+pod; its volumes stay until you delete them.
+
 ## 1.8.0
 
 **Your own PostgreSQL, for example Tanzu Postgres.**

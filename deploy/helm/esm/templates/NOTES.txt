@@ -25,14 +25,7 @@ Tip: set portal.environment (and portal.name, portal.color) so every page shows 
 
 3. Keep the Secret "{{ include "esm.secretName" . }}" backed up: ESM_MASTER_KEYS decrypts the cluster
    credentials stored in the database. Helm keeps it on uninstall on purpose.
-{{- if not .Values.postgresql.bundled }}
 
-4. The database is your PostgreSQL: its own backups keep the portal's data (Tanzu Postgres: a
+4. The database is your PostgreSQL: its backups keep the portal's data (Tanzu Postgres: a
    PostgresBackupSchedule). Keep the Secret "{{ include "esm.secretName" . }}" with them: a restored database
    is of no use without ESM_MASTER_KEYS, which decrypts the cluster credentials stored in it.
-{{- else if .Values.postgresql.backup.enabled }}
-
-4. Database backups run daily at {{ .Values.postgresql.backup.time }} UTC into the "backups" volume of
-   {{ include "esm.fullname" . }}-postgresql-0 ({{ .Values.postgresql.backup.retentionDays }} days kept). Take one now with:
-   kubectl -n {{ .Release.Namespace }} exec {{ include "esm.fullname" . }}-postgresql-0 -c backup -- sh /scripts/backup.sh now
-{{- end }}

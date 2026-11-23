@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Air-gap rehearsal: runs the BUNDLED linux/amd64 image on a Docker network without internet access,
+# Air-gap rehearsal: runs the bundle's linux/amd64 image on a Docker network without internet access,
 # restricted like Kubernetes "restricted" pods (non-root, read-only root, no capabilities), and checks
 # the portal migrates, becomes ready, serves the UI, signs in the admin - and cannot reach the internet.
-#   deploy/airgap/smoke-test.sh 1.8.0      (make airgap-smoke, after make bundle)
+# A local postgres:17 container on that network stands in for your PostgreSQL (it is not in the bundle).
+#   deploy/airgap/smoke-test.sh 2.0.0      (make airgap-smoke, after make bundle)
 set -euo pipefail
 
 VERSION=${1:?usage: smoke-test.sh <version>}
@@ -74,4 +75,4 @@ try:
 except (urllib.error.URLError, OSError):
     print("internet: unreachable, as in the air-gap")
 PY
-echo "PASS: the bundled amd64 image runs with no internet access."
+echo "PASS: the bundle's amd64 image runs with no internet access."

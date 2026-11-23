@@ -14,11 +14,9 @@ browser follows.
 |---|---|---|---|
 | `esm-api` | 2 | The portal and its REST API (port 8080) | `GET /healthz` (process up), `GET /readyz` (database reachable and at this version's schema) |
 | `esm-worker` | 1 (a 2nd replica would wait as a hot standby) | Collects every cluster, reads audit logs, runs the advisor, verifies setups, daily cleanup | A heartbeat file every 30 s; Kubernetes restarts it when the file is 2 minutes old |
-| `esm-postgresql-0` | 1 | The bundled database, and a sidecar that writes a daily `pg_dump` | `pg_isready` |
 
-With your own PostgreSQL (`postgresql.bundled: false`, for example a Tanzu Postgres instance), `esm-postgresql-0`
-is not installed: the portal connects to your instance (INSTALL.md, "Your own PostgreSQL"), and its operator
-takes care of it.
+The database is your PostgreSQL, for example a Tanzu Postgres instance (INSTALL.md, "The database"): the chart
+installs no database and no volume, and the operator keeps the instance available and backs it up.
 
 Before each pod starts, an init container brings the database schema up to this version (one at a time, under a
 database lock). Only one worker leads at a time (a PostgreSQL advisory lock); a standby takes over within
@@ -39,8 +37,7 @@ The worker's schedule:
 ## Upgrades
 
 1. Transfer the new bundle and verify it (`sha256sum -c SHA256SUMS`).
-2. **Take a backup** (below; with your own PostgreSQL, with its operator) and copy it off the cluster: schema
-   migrations only go forward.
+2. **Take a backup** of the database with its operator (below): schema migrations only go forward.
 3. Run `./install.sh` with the same values file, or `helm upgrade` as in INSTALL.md.
 4. Watch the rollout: `kubectl -n esm rollout status deploy/esm-api`. The init containers migrate first; the API
    reports ready only when the schema matches.
@@ -49,44 +46,18 @@ Rolling back: `helm rollback esm` returns to the previous image, but not to the 
 previous version must run again, restore the backup taken in step 2 after the rollback.
 
 Tested: `make upgrade-test` installs the previous release in kind (Pod Security "restricted"), adds data,
-upgrades to this version with `helm upgrade`, checks the data and the new pages (also in Hebrew), then runs the
-restore drill below. `make k8s-test-own-db` installs the portal on a PostgreSQL of its own the way Tanzu Postgres
-hands one over (the app user Secret, an app user that does not own the database, TLS checked with verify-full).
+upgrades to this version with `helm upgrade`, and checks the data and the new pages (also in Hebrew).
+`make k8s-test` installs this version. Both run on a stand-in for your PostgreSQL handed over the way Tanzu
+Postgres does it: the app user Secret, an app user that does not own the database, TLS checked with verify-full.
 
 ## Backups and restore
 
-The sidecar writes `pg_dump` files to its own volume: daily at 02:30 UTC, kept 14 days (`postgresql.backup.*`).
-
-```bash
-# a backup now
-kubectl -n esm exec esm-postgresql-0 -c backup -- sh /scripts/backup.sh now
-kubectl -n esm exec esm-postgresql-0 -c backup -- ls -lh /backups
-
-# copy one off the cluster (the backup volume lives in the same namespace as the database)
-kubectl -n esm cp -c backup esm-postgresql-0:/backups/esm-<timestamp>.dump ./esm-<timestamp>.dump
-```
-
-Copy a backup off the cluster regularly (for example weekly, to your backup storage): a lost namespace or
-storage class takes the backup volume with the database.
-
-To restore (this replaces the current data):
-
-```bash
-kubectl -n esm cp -c backup ./esm-<timestamp>.dump esm-postgresql-0:/backups/esm-restore.dump   # if off-cluster
-kubectl -n esm scale deploy/esm-api deploy/esm-worker --replicas=0
-kubectl -n esm exec esm-postgresql-0 -c backup -- \
-  sh -c 'pg_restore --clean --if-exists -d "$PGDATABASE" /backups/esm-restore.dump'
-kubectl -n esm scale deploy/esm-api --replicas=2
-kubectl -n esm scale deploy/esm-worker --replicas=1
-```
-
-The restored portal needs the same master key (below) to read the stored cluster credentials.
-
-**With your own PostgreSQL** the sidecar is not deployed: back the database up with its operator. With Tanzu
-Postgres, a `PostgresBackupSchedule` (to the S3-compatible store of a `PostgresBackupLocation`, for example MinIO
-in your network) and, to bring one back, a `PostgresRestore` (also to a point in time). Stop the portal while
-restoring in place (`kubectl -n esm scale deploy/esm-api deploy/esm-worker --replicas=0`, then back to 2 and 1),
-and keep the Secret `esm-app` with the backups.
+The portal's data is in your PostgreSQL: back it up with its operator. With Tanzu Postgres, a
+`PostgresBackupSchedule` (to the S3-compatible store of a `PostgresBackupLocation`, for example MinIO in your
+network), a `PostgresBackup` for one now, and a `PostgresRestore` to bring one back (also to a point in time).
+Stop the portal while restoring in place (`kubectl -n esm scale deploy/esm-api deploy/esm-worker --replicas=0`,
+then back to 2 and 1). The restored portal needs the same master key (below): keep the Secret `esm-app` with the
+backups.
 
 What is not in the database: the history behind the charts, the audit-log counts and the audit events kept
 one by one live in the telemetry store (`esm-*` data streams on the cluster you chose); back that up with your
@@ -124,8 +95,8 @@ A new key: `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.ura
 
 ## Guides and runbooks
 
-- Guides, their versions, their pictures and the Word documents they were made from are in the database: the
-  daily backup has them.
+- Guides, their versions, their pictures and the Word documents they were made from are in the database: its
+  backups have them.
 - To give another environment's portal the same guides, **Export all (.zip)** here and **Import** the file
   there (with **Update guides that have the same short name** to update rather than add copies). The file
   keeps titles, categories, tags, who reads each guide (everyone or the DBA team) and the pictures.
@@ -203,18 +174,18 @@ The database grows mostly with the change timeline and mapping history (kept 400
 advisor's resolved findings (kept as long); `config.retention.*` sets these.
 
 Database connections: each API pod opens up to 15 (5 kept, 10 more in bursts) and the worker up to 16, so about
-50 at most with two API pods (more with more replicas); usually 10 to 15. With your own PostgreSQL, leave that
-much room under its `max_connections`.
+50 at most with two API pods (more with more replicas); usually 10 to 15. Leave that much room under your
+PostgreSQL's `max_connections`.
 
 ## Network
 
 - Inbound: only port 8080 of the API pods (`networkPolicy.apiIngressFrom` to narrow it to the ingress
-  controller); the bundled database accepts only the portal's own pods.
+  controller).
 - Outbound: not limited by default. `networkPolicy.egressTo` limits the API and worker pods to DNS, the database
-  (the bundled one, or your own on `externalDatabase.port`) and the destinations you list: the clusters (9200),
-  AD (636), the mail server, the chat webhook.
-- Your own PostgreSQL: if its namespace limits what may connect to its pods, allow the portal's namespace on its
-  port (5432).
+  (on `postgresql.port`) and the destinations you list: the clusters (9200), AD (636), the mail server, the chat
+  webhook.
+- Your PostgreSQL: if its namespace limits what may connect to its pods, allow the portal's namespace on its port
+  (5432).
 
 ## Security of the portal itself
 
@@ -222,9 +193,10 @@ much room under its `max_connections`.
   and the runtime's default seccomp profile (Pod Security "restricted"); it holds no set-user-id programs and
   no package manager.
 - Each bundle has the image's software list (`sbom/`, SPDX) and a vulnerability scan (`scan/`, Trivy, HIGH and
-  CRITICAL). For 1.7: no vulnerability in ES Manager's Python packages; 50 HIGH, 0 CRITICAL in Debian 13
+  CRITICAL). For 2.0: no vulnerability in ES Manager's Python packages; 50 HIGH, 0 CRITICAL in Debian 13
   base packages (util-linux, perl, ncurses, systemd libraries...), none with a fix released yet. They are in
-  programs the portal never runs, and the restrictions above stop the privilege escalations they describe. Each
+  programs and features the portal never uses (for OpenSSL, QUIC), and the restrictions above stop the privilege
+  escalations they describe. Each
   build applies every Debian security fix available that day.
 - Passwords are hashed (Argon2); credentials ES Manager stores are encrypted with the master key; API keys the
   portal creates are shown once and never stored; no document content is stored.
@@ -244,4 +216,4 @@ much room under its `max_connections`.
 | The advisor shows "Some checks failed" | A rule raised an error on unusual data | The message names the rule; other rules still run; send the error to whoever maintains ES Manager |
 | Notifications do not arrive | Webhook or SMTP settings, or `egressTo` | Admin → Notifications → Send a test shows the error |
 | The portal answers 503 on `/readyz` after an upgrade | Migrations still running, or the database is unreachable | `kubectl -n esm logs deploy/esm-api -c migrate` |
-| The portal cannot use your own PostgreSQL | Address, password, TLS or privileges | The error in `kubectl -n esm logs deploy/esm-api -c migrate`; INSTALL.md, Troubleshooting, explains each |
+| The portal cannot use your PostgreSQL | Address, password, TLS or privileges | The error in `kubectl -n esm logs deploy/esm-api -c migrate`; INSTALL.md, Troubleshooting, explains each |

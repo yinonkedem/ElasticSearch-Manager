@@ -7,6 +7,33 @@ portal:
   name: ""                 # shown on every page and in the browser tab, e.g. Production
   color: ""                # the bar across the top of every page, e.g. "#b42318" (keep the quotes); empty = gray
 
+# The portal's database: your PostgreSQL, for example a Tanzu Postgres instance. The chart installs no database:
+# it connects to yours. The portal needs one database where its user may create tables (it creates and upgrades
+# them itself). Give the Secret that holds the database's parts, or the parts here.
+postgresql:
+  # A Secret in this namespace with the parts. Tanzu Postgres makes one for an instance's app user:
+  # <instance>-app-user-db-secret, with the keys below.
+  existingSecret: ""
+  secretKeys:              # the key of each part in that Secret; a key set to "" is taken from below instead
+    host: host
+    port: port
+    database: database
+    username: username
+    password: password
+  # The parts, when there is no such Secret (the password is then kept in the Secret esm-app):
+  host: ""                 # the primary's read-write service, e.g. esm-postgres.databases.svc.cluster.local
+  port: 5432               # also the port networkPolicy.egressTo keeps open
+  database: esm
+  username: esm
+  password: ""
+  # TLS to PostgreSQL: disable, prefer (encrypted when the server offers it, certificate not checked), require,
+  # verify-ca (the certificate is signed by the CA below) or verify-full (and names the host). Empty = prefer.
+  sslMode: ""
+  # The CA that signed the server's certificate, for verify-ca and verify-full: a Secret in this namespace, for
+  # example the one Tanzu Postgres uses (spec.certificateSecretName). Empty = caBundle below.
+  caSecret: ""
+  caKey: ca.crt
+
 image:
   registry: ""             # your internal registry, e.g. harbor.example.local/esm
   repository: esm
@@ -59,8 +86,8 @@ caBundle:
   existingConfigMap: ""    # a ConfigMap you manage, with the key ca.crt
 
 secrets:
-  # Use your own Secret instead of the generated one. Keys: ESM_DATABASE_URL, ESM_MASTER_KEYS,
-  # ESM_BOOTSTRAP_ADMIN_PASSWORD and (bundled PostgreSQL only) POSTGRES_PASSWORD.
+  # Use your own Secret instead of the generated one. Keys: ESM_MASTER_KEYS, ESM_BOOTSTRAP_ADMIN_PASSWORD, and
+  # ESM_DATABASE_PASSWORD when postgresql.existingSecret does not hold the database's password.
   existingSecret: ""
   # Encryption key(s) for stored cluster credentials. Generated once and kept across upgrades and uninstall.
   masterKeys: ""
@@ -100,67 +127,13 @@ ingress:
     enabled: false
     secretName: ""         # a TLS Secret with your organization's certificate
 
-# The portal's database. Bundled: PostgreSQL 17 in this release, with a daily backup. Or your own PostgreSQL
-# (for example a Tanzu Postgres instance): set bundled: false and fill in externalDatabase below.
-postgresql:
-  bundled: true
-  image:
-    registry: ""
-    repository: postgres
-    tag: "17"
-    digest: ""
-    pullPolicy: IfNotPresent
-  database: esm
-  username: esm
-  password: ""             # generated if empty
-  storageClass: ""         # empty = cluster default (vSphere CSI on Tanzu)
-  size: 20Gi
-  resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
-  backup:
-    enabled: true          # daily pg_dump by a sidecar into its own volume
-    time: "02:30"          # UTC, every day
-    retentionDays: 14
-    size: 20Gi
-    storageClass: ""
-
-# Your own PostgreSQL (postgresql.bundled: false). The portal needs one database where its user may create
-# tables: it creates and upgrades them itself. Give either a Secret with the database's parts, the parts here, or
-# one address.
-externalDatabase:
-  # A Secret in this namespace with the parts. Tanzu Postgres makes one for an instance's app user:
-  # <instance>-app-user-db-secret, with the keys below.
-  existingSecret: ""
-  secretKeys:              # the key of each part in that Secret; a key set to "" is taken from below instead
-    host: host
-    port: port
-    database: database
-    username: username
-    password: password
-  # The parts, when there is no such Secret (the password is then kept in the Secret esm-app):
-  host: ""                 # the primary's read-write service, e.g. esm-postgres.databases.svc.cluster.local
-  port: 5432
-  database: esm
-  username: esm
-  password: ""
-  # Or one address instead: postgresql://user:password@host:5432/esm (kept in the Secret esm-app)
-  url: ""
-  # TLS to PostgreSQL: disable, prefer (encrypted when the server offers it, certificate not checked), require,
-  # verify-ca (the certificate is signed by the CA below) or verify-full (and names the host). Empty = prefer.
-  sslMode: ""
-  # The CA that signed the server's certificate, for verify-ca and verify-full: a Secret in this namespace, for
-  # example the one Tanzu Postgres uses (spec.certificateSecretName). Empty = the caBundle above.
-  caSecret: ""
-  caKey: ca.crt
-
 networkPolicy:
   enabled: true
   # Who may reach the portal on port 8080. Empty = any pod or node (e.g. your ingress controller).
   apiIngressFrom: []
   # Where the portal may connect. Empty = anywhere (the default). When you list destinations, DNS and the database
-  # (the bundled one, or your own on externalDatabase.port) stay allowed; list the clusters (9200), AD (636), and
-  # what notifications use (SMTP, the webhook).
+  # (on postgresql.port) stay allowed; list the clusters (9200), AD (636), and what notifications use (SMTP, the
+  # webhook).
   egressTo: []
   #  - to: [{ipBlock: {cidr: 10.20.0.0/16}}]      # the Elasticsearch clusters of this network
   #    ports: [{port: 9200, protocol: TCP}]

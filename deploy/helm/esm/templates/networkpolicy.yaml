@@ -32,29 +32,4 @@ spec:
       app.kubernetes.io/component: worker
   policyTypes: [Ingress{{ if .Values.networkPolicy.egressTo }}, Egress{{ end }}]
   {{- include "esm.egress" . | nindent 2 }}
-{{- if .Values.postgresql.bundled }}
----
-# Only ES Manager's own pods may reach PostgreSQL (backups run inside the database pod).
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: {{ include "esm.fullname" . }}-postgresql
-  labels: {{- include "esm.labels" . | nindent 4 }}
-spec:
-  podSelector:
-    matchLabels:
-      {{- include "esm.selectorLabels" . | nindent 6 }}
-      app.kubernetes.io/component: postgresql
-  policyTypes: [Ingress]
-  ingress:
-    - ports:
-        - { port: 5432, protocol: TCP }
-      from:
-        {{- range list "api" "worker" }}
-        - podSelector:
-            matchLabels:
-              {{- include "esm.selectorLabels" $ | nindent 14 }}
-              app.kubernetes.io/component: {{ . }}
-        {{- end }}
-{{- end }}
 {{- end }}
