@@ -25,6 +25,16 @@ ingress:
 #   service:
 #     type: LoadBalancer
 
+# The portal's database. Your own PostgreSQL, for example a Tanzu Postgres instance made for the portal in this
+# namespace (INSTALL.md, "Your own PostgreSQL"): the operator's Secret for the instance's app user holds the rest.
+# postgresql:
+#   bundled: false
+# externalDatabase:
+#   existingSecret: esm-postgres-app-user-db-secret   # host, port, database, username, password
+#   sslMode: verify-full                              # verify-ca, require, or empty (see INSTALL.md)
+#   caSecret: esm-postgres-tls                        # the Secret whose ca.crt signed the instance's certificate
+
+# Or the bundled PostgreSQL (the default), with its storage and daily backup:
 postgresql:
   storageClass: ""                       # see `kubectl get storageclass`; empty = cluster default
   size: 20Gi
@@ -32,9 +42,3 @@ postgresql:
     time: "02:30"                        # daily, UTC
     retentionDays: 14
     size: 20Gi
-
-# Already have PostgreSQL inside? Use it instead of the bundled one:
-# postgresql:
-#   bundled: false
-# externalDatabase:
-#   url: postgresql+asyncpg://esm:<password>@pg.example.local:5432/esm

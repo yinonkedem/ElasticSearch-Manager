@@ -100,8 +100,10 @@ ingress:
     enabled: false
     secretName: ""         # a TLS Secret with your organization's certificate
 
+# The portal's database. Bundled: PostgreSQL 17 in this release, with a daily backup. Or your own PostgreSQL
+# (for example a Tanzu Postgres instance): set bundled: false and fill in externalDatabase below.
 postgresql:
-  bundled: true            # false = use externalDatabase.url (or ESM_DATABASE_URL in secrets.existingSecret)
+  bundled: true
   image:
     registry: ""
     repository: postgres
@@ -123,15 +125,42 @@ postgresql:
     size: 20Gi
     storageClass: ""
 
+# Your own PostgreSQL (postgresql.bundled: false). The portal needs one database where its user may create
+# tables: it creates and upgrades them itself. Give either a Secret with the database's parts, the parts here, or
+# one address.
 externalDatabase:
-  url: ""                  # postgresql+asyncpg://user:password@host:5432/esm
+  # A Secret in this namespace with the parts. Tanzu Postgres makes one for an instance's app user:
+  # <instance>-app-user-db-secret, with the keys below.
+  existingSecret: ""
+  secretKeys:              # the key of each part in that Secret; a key set to "" is taken from below instead
+    host: host
+    port: port
+    database: database
+    username: username
+    password: password
+  # The parts, when there is no such Secret (the password is then kept in the Secret esm-app):
+  host: ""                 # the primary's read-write service, e.g. esm-postgres.databases.svc.cluster.local
+  port: 5432
+  database: esm
+  username: esm
+  password: ""
+  # Or one address instead: postgresql://user:password@host:5432/esm (kept in the Secret esm-app)
+  url: ""
+  # TLS to PostgreSQL: disable, prefer (encrypted when the server offers it, certificate not checked), require,
+  # verify-ca (the certificate is signed by the CA below) or verify-full (and names the host). Empty = prefer.
+  sslMode: ""
+  # The CA that signed the server's certificate, for verify-ca and verify-full: a Secret in this namespace, for
+  # example the one Tanzu Postgres uses (spec.certificateSecretName). Empty = the caBundle above.
+  caSecret: ""
+  caKey: ca.crt
 
 networkPolicy:
   enabled: true
   # Who may reach the portal on port 8080. Empty = any pod or node (e.g. your ingress controller).
   apiIngressFrom: []
-  # Where the portal may connect. Empty = anywhere (the default). When you list destinations, DNS and the bundled
-  # PostgreSQL stay allowed; list the clusters (9200), AD (636), and what notifications use (SMTP, the webhook).
+  # Where the portal may connect. Empty = anywhere (the default). When you list destinations, DNS and the database
+  # (the bundled one, or your own on externalDatabase.port) stay allowed; list the clusters (9200), AD (636), and
+  # what notifications use (SMTP, the webhook).
   egressTo: []
   #  - to: [{ipBlock: {cidr: 10.20.0.0/16}}]      # the Elasticsearch clusters of this network
   #    ports: [{port: 9200, protocol: TCP}]

@@ -14,7 +14,11 @@ browser follows.
 |---|---|---|---|
 | `esm-api` | 2 | The portal and its REST API (port 8080) | `GET /healthz` (process up), `GET /readyz` (database reachable and at this version's schema) |
 | `esm-worker` | 1 (a 2nd replica would wait as a hot standby) | Collects every cluster, reads audit logs, runs the advisor, verifies setups, daily cleanup | A heartbeat file every 30 s; Kubernetes restarts it when the file is 2 minutes old |
-| `esm-postgresql-0` | 1 | The database, and a sidecar that writes a daily `pg_dump` | `pg_isready` |
+| `esm-postgresql-0` | 1 | The bundled database, and a sidecar that writes a daily `pg_dump` | `pg_isready` |
+
+With your own PostgreSQL (`postgresql.bundled: false`, for example a Tanzu Postgres instance), `esm-postgresql-0`
+is not installed: the portal connects to your instance (INSTALL.md, "Your own PostgreSQL"), and its operator
+takes care of it.
 
 Before each pod starts, an init container brings the database schema up to this version (one at a time, under a
 database lock). Only one worker leads at a time (a PostgreSQL advisory lock); a standby takes over within
@@ -35,7 +39,8 @@ The worker's schedule:
 ## Upgrades
 
 1. Transfer the new bundle and verify it (`sha256sum -c SHA256SUMS`).
-2. **Take a backup** (below) and copy it off the cluster: schema migrations only go forward.
+2. **Take a backup** (below; with your own PostgreSQL, with its operator) and copy it off the cluster: schema
+   migrations only go forward.
 3. Run `./install.sh` with the same values file, or `helm upgrade` as in INSTALL.md.
 4. Watch the rollout: `kubectl -n esm rollout status deploy/esm-api`. The init containers migrate first; the API
    reports ready only when the schema matches.
@@ -43,9 +48,10 @@ The worker's schedule:
 Rolling back: `helm rollback esm` returns to the previous image, but not to the previous schema. If the
 previous version must run again, restore the backup taken in step 2 after the rollback.
 
-Tested: `make upgrade-test` installs v1.0.0 in kind (Pod Security "restricted"), adds data, upgrades to this
-version with `helm upgrade`, checks the data and the new pages (also in Hebrew), then runs the restore drill
-below.
+Tested: `make upgrade-test` installs the previous release in kind (Pod Security "restricted"), adds data,
+upgrades to this version with `helm upgrade`, checks the data and the new pages (also in Hebrew), then runs the
+restore drill below. `make k8s-test-own-db` installs the portal on a PostgreSQL of its own the way Tanzu Postgres
+hands one over (the app user Secret, an app user that does not own the database, TLS checked with verify-full).
 
 ## Backups and restore
 
@@ -74,8 +80,13 @@ kubectl -n esm scale deploy/esm-api --replicas=2
 kubectl -n esm scale deploy/esm-worker --replicas=1
 ```
 
-The restored portal needs the same master key (below) to read the stored cluster credentials. With an external
-PostgreSQL (`externalDatabase.url`), use your database team's backups instead; the sidecar is not deployed.
+The restored portal needs the same master key (below) to read the stored cluster credentials.
+
+**With your own PostgreSQL** the sidecar is not deployed: back the database up with its operator. With Tanzu
+Postgres, a `PostgresBackupSchedule` (to the S3-compatible store of a `PostgresBackupLocation`, for example MinIO
+in your network) and, to bring one back, a `PostgresRestore` (also to a point in time). Stop the portal while
+restoring in place (`kubectl -n esm scale deploy/esm-api deploy/esm-worker --replicas=0`, then back to 2 and 1),
+and keep the Secret `esm-app` with the backups.
 
 What is not in the database: the history behind the charts, the audit-log counts and the audit events kept
 one by one live in the telemetry store (`esm-*` data streams on the cluster you chose); back that up with your
@@ -191,12 +202,19 @@ and the catalog send about 1 MB to the browser at that size.
 The database grows mostly with the change timeline and mapping history (kept 400 days by default) and the
 advisor's resolved findings (kept as long); `config.retention.*` sets these.
 
+Database connections: each API pod opens up to 15 (5 kept, 10 more in bursts) and the worker up to 16, so about
+50 at most with two API pods (more with more replicas); usually 10 to 15. With your own PostgreSQL, leave that
+much room under its `max_connections`.
+
 ## Network
 
 - Inbound: only port 8080 of the API pods (`networkPolicy.apiIngressFrom` to narrow it to the ingress
-  controller); the database accepts only the portal's own pods.
-- Outbound: not limited by default. `networkPolicy.egressTo` limits the API and worker pods to DNS, the bundled
-  database and the destinations you list: the clusters (9200), AD (636), the mail server, the chat webhook.
+  controller); the bundled database accepts only the portal's own pods.
+- Outbound: not limited by default. `networkPolicy.egressTo` limits the API and worker pods to DNS, the database
+  (the bundled one, or your own on `externalDatabase.port`) and the destinations you list: the clusters (9200),
+  AD (636), the mail server, the chat webhook.
+- Your own PostgreSQL: if its namespace limits what may connect to its pods, allow the portal's namespace on its
+  port (5432).
 
 ## Security of the portal itself
 
@@ -226,3 +244,4 @@ advisor's resolved findings (kept as long); `config.retention.*` sets these.
 | The advisor shows "Some checks failed" | A rule raised an error on unusual data | The message names the rule; other rules still run; send the error to whoever maintains ES Manager |
 | Notifications do not arrive | Webhook or SMTP settings, or `egressTo` | Admin → Notifications → Send a test shows the error |
 | The portal answers 503 on `/readyz` after an upgrade | Migrations still running, or the database is unreachable | `kubectl -n esm logs deploy/esm-api -c migrate` |
+| The portal cannot use your own PostgreSQL | Address, password, TLS or privileges | The error in `kubectl -n esm logs deploy/esm-api -c migrate`; INSTALL.md, Troubleshooting, explains each |

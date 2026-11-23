@@ -92,7 +92,10 @@ image: ## Build the image for this machine (arm64 on Apple Silicon) as esm:dev
 k8s-test: image ## Install the chart into a local kind cluster that enforces Pod Security "restricted"
 	deploy/k8s-test.sh $(IMAGE):dev
 
-upgrade-test: ## Upgrade v1.7.0 -> this checkout in kind, then a backup / off-cluster copy / restore drill
+k8s-test-own-db: image ## The same with your own PostgreSQL (a Tanzu Postgres-like instance, TLS checked)
+	deploy/k8s-test-own-db.sh $(IMAGE):dev
+
+upgrade-test: ## Upgrade v1.7.1 -> this checkout in kind, then a backup / off-cluster copy / restore drill
 	deploy/upgrade-test.sh
 
 scale-check: ## Collection, advisor and API pages with 2 synthetic clusters of 10,000 indices (dev PostgreSQL)
@@ -105,4 +108,4 @@ airgap-smoke: ## Run the bundled amd64 image with no internet access and check i
 	deploy/airgap/smoke-test.sh $(VERSION)
 
 .PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed evolve seed-portal run run-prod migrate api worker collect e2e ui lint test test-backend \
-        test-frontend openapi image k8s-test upgrade-test scale-check bundle airgap-smoke
+        test-frontend openapi image k8s-test k8s-test-own-db upgrade-test scale-check bundle airgap-smoke

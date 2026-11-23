@@ -1,5 +1,31 @@
 # Changes
 
+## 1.8.0
+
+**Your own PostgreSQL, for example Tanzu Postgres.**
+
+- The portal can use a PostgreSQL you already run instead of the bundled one (`postgresql.bundled: false`). Give
+  it the Secret your operator makes for the database (`externalDatabase.existingSecret`): with Tanzu Postgres,
+  the instance's app user Secret (`<instance>-app-user-db-secret`), read as it is, so no password is copied
+  into a values file and a new password reaches the portal when it restarts. The key of each part (host, port,
+  database, username, password) can be changed for other operators, or the parts given in the values.
+- TLS to PostgreSQL: `externalDatabase.sslMode` (`require`, `verify-ca`, `verify-full`...) with the CA from a
+  Secret (`externalDatabase.caSecret`, for example the instance's TLS Secret) or from `caBundle`.
+- One address still works (`externalDatabase.url`), now in any PostgreSQL form (`postgresql://...`, with
+  `sslmode` and `sslrootcert` as libpq writes them); special characters in passwords need no escaping when the
+  parts are given.
+- With your own PostgreSQL the chart installs no database, volumes or backup sidecar; the network policy lets
+  the portal reach the database's port. Wrong settings stop the install with a message that says what is missing.
+- Documents: INSTALL.md shows Tanzu Postgres step by step (an instance for the portal, an instance you already
+  have, TLS, backups with `PostgresBackupSchedule`, restores with `PostgresRestore`) and the errors you may meet;
+  the README, OPERATIONS.md (backups, network, connections) and the example values describe both databases.
+- Tested in kind (Pod Security "restricted"): the portal on a PostgreSQL handed over the Tanzu way, with an app
+  user that does not own the database and TLS checked (`make k8s-test-own-db`).
+
+Upgrading from 1.7: as before (OPERATIONS.md, Upgrades). No migration. Moving an installed portal from the
+bundled database to your own means moving its data: `pg_dump` from the bundled one, `pg_restore` into yours, then
+upgrade with the new settings and the same Secret `esm-app`.
+
 ## 1.7.1
 
 **A README for using ES Manager.**

@@ -23,6 +23,7 @@ in the [README](../README.md).
 | M13 | The cluster report (from the DBA team's own report script): every index by system (the first word of its name) and pattern, with its project, health, shards, sizes, storage per month of data and measured size, the disk left before the cluster's real low watermark; Scan now (the worker collects at once), the report as one HTML page in the reader's language, systems given to projects with one rule; the script fixed and shipped on its own for hosts without the portal | done: **v1.5.0** |
 | M14 | The visual guide editor: guides and runbooks written as the page shows them, with a toolbar (headings, lists, checklists, notes and warnings, code, tables, pictures, links), or in Markdown; kept as Markdown, so versions, search, export and import are unchanged | done: **v1.6.0** |
 | M15 | Links between the environments' portals: each portal shows the others at the top of every page and opens them in a new tab on the same kind of page; the portals never connect to each other | done: **v1.7.0** |
+| M16 | Your own PostgreSQL (for example Tanzu Postgres) instead of the bundled one: the operator's Secret read as it is, TLS checked with the instance's CA, backups with the operator, tested in kind the Tanzu way | done: **v1.8.0** |
 
 ## Repository layout
 
@@ -162,6 +163,7 @@ longer used, or when the UI shows English without `t()`. Elasticsearch terms sta
 ```bash
 make image                # image for this machine, esm:dev
 make k8s-test             # install the chart into kind with Pod Security "restricted" enforced
+make k8s-test-own-db      # the same on your own PostgreSQL, handed over the Tanzu Postgres way (TLS checked)
 make upgrade-test         # the previous release -> this version in kind, then a backup / restore drill
 make scale-check          # 2 synthetic clusters of 10,000 indices: collection, advisor and API pages on budget
 make bundle               # dist/esm-bundle-<version>.tar: linux/amd64 images, chart, helm, docs, SBOM, scan

@@ -47,7 +47,7 @@ def upgrade_to_head(database_url: str) -> None:
 
 
 def wait_for_database(database_url: str, timeout_seconds: int) -> None:
-    """Block until PostgreSQL accepts connections (the bundled database may still be starting)."""
+    """Block until PostgreSQL accepts connections (it may still be starting, or failing over)."""
     url = make_url(database_url)
     deadline = time.monotonic() + timeout_seconds
 
@@ -59,6 +59,7 @@ def wait_for_database(database_url: str, timeout_seconds: int) -> None:
             password=url.password,
             database=url.database,
             timeout=5,
+            ssl=url.query.get("ssl"),  # as the portal connects (None: PGSSLMODE, else "prefer")
         )
         await conn.close()
 

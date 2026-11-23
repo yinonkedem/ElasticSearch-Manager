@@ -4,8 +4,10 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from esm.db.address import database_address
 
 ENVIRONMENT_SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 
@@ -14,6 +16,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ESM_", env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+asyncpg://esm:esm@localhost:5432/esm"
+    # Or the database's parts, as a PostgreSQL operator's Secret holds them (Tanzu Postgres: host, port,
+    # database, username, password). With a host, the parts are the address. TLS: PGSSLMODE, PGSSLROOTCERT.
+    database_host: str | None = None
+    database_port: int = 5432
+    database_name: str | None = None
+    database_user: str | None = None
+    database_password: SecretStr | None = None
     # Comma-separated Fernet keys. The first key encrypts; every key can decrypt (key rotation).
     master_keys: SecretStr | None = None
     # Your organization's CA certificates (PEM), trusted for clusters that have no CA of their own.
@@ -59,6 +68,19 @@ class Settings(BaseSettings):
     sample_viewer: bool = False
     # More field-name fragments whose values the viewer hides, comma-separated (password, token...: always).
     sample_redact: str = ""
+
+    @model_validator(mode="after")
+    def _database_address(self) -> "Settings":
+        password = self.database_password.get_secret_value() if self.database_password else None
+        self.database_url = database_address(
+            self.database_url,
+            host=self.database_host,
+            port=self.database_port,
+            database=self.database_name,
+            user=self.database_user,
+            password=password,
+        )
+        return self
 
     @field_validator("portal_environment")
     @classmethod

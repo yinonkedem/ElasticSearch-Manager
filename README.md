@@ -12,7 +12,7 @@ in each environment, how to connect your clusters, and how to use it. Each part 
 1. [What it does](#what-it-does)
 2. [How it is built](#how-it-is-built)
 3. [What it connects to, and what not](#what-it-connects-to-and-what-not)
-4. [Do I need to connect a database?](#do-i-need-to-connect-a-database)
+4. [The portal's database](#the-portals-database)
 5. [Before you install](#before-you-install)
 6. [Install a portal](#install-a-portal)
 7. [Connect your Elasticsearch clusters](#connect-your-elasticsearch-clusters)
@@ -69,24 +69,27 @@ opens them.
  │ esm-api          2 pods   the web pages and the REST API                      │
  │ esm-worker       1 pod    collects the clusters, reads the audit logs,        │
  │                           runs the advisor, checks setups, cleans up daily    │
- │ esm-postgresql   1 pod    the portal's own database, and a daily backup       │
- └───────┬────────────────────────────┬────────────────────────────┬─────────────┘
-         │ HTTPS (9200)               │ HTTPS (9200)               │ LDAPS (636), optional
-         ▼                            ▼                            ▼
- this environment's            one cluster that keeps        Active Directory
- Elasticsearch clusters        the history (optional):       domain controllers
- (a read-only account)         the esm-* data streams
+ │ esm-postgresql   1 pod    only with the bundled database, and its backup      │
+ └──────┬──────────────────┬──────────────────────┬───────────────────┬──────────┘
+        │ 5432             │ HTTPS (9200)         │ HTTPS (9200)      │ LDAPS (636)
+        ▼                  ▼                      ▼                   ▼
+ the portal's        this environment's     one cluster that     Active Directory
+ PostgreSQL: yours   Elasticsearch          keeps the history    (optional)
+ (for example        clusters (a read-      (optional): the
+ Tanzu Postgres),    only account)          esm-* data streams
+ or the bundled one
 ```
 
-The API and the worker are the same image (`esm`), run with different commands; the database is the official
-PostgreSQL 17 image. Both images are in the bundle. Before the pods start, an init container brings the database
-up to the installed version, so an upgrade needs no manual migration step.
+The API and the worker are the same image (`esm`), run with different commands. The database is your own
+PostgreSQL (for example a Tanzu Postgres instance), or the official PostgreSQL 17 image the chart runs when you
+have none; both images are in the bundle. Before the pods start, an init container brings the database up to the
+installed version, so an upgrade needs no manual migration step.
 
 **What is kept where:**
 
 | Where | What |
 |---|---|
-| PostgreSQL (installed by the chart) | What the portal knows: clusters and their current state, indices and index patterns, mapping history, the change timeline, projects and owners, requests, advisor findings, guides and runbooks, users and settings, and the portal's own record of sign-ins and admin actions |
+| PostgreSQL (yours, or the one the chart installs) | What the portal knows: clusters and their current state, indices and index patterns, mapping history, the change timeline, projects and owners, requests, advisor findings, guides and runbooks, users and settings, and the portal's own record of sign-ins and admin actions |
 | An Elasticsearch telemetry store (optional: one cluster of the environment) | History for the charts: cluster, node and index metrics (full detail for 30 days, then one point an hour up to 400 days), and "who did what" from the audit logs. The portal creates its own `esm-*` data streams |
 | Your clusters | Nothing, unless an admin applies an approved request or an automation |
 
@@ -109,6 +112,7 @@ up to the installed version, so an upgrade needs no manual migration step.
 | From | To | Port | What for | Needed? |
 |---|---|---|---|---|
 | People's browsers | The portal (ingress or load balancer) | 443 | Using the portal | Yes |
+| The portal's pods | Your PostgreSQL (for example the Tanzu Postgres instance's service) | 5432 | The portal's database | With your own PostgreSQL |
 | The portal's pods | Each cluster's nodes | 9200 (HTTPS) | Reading metadata; applying approved setups | Yes |
 | The portal's pods | The telemetry cluster | 9200 (HTTPS) | Keeping and showing history | For charts and "who did what" |
 | The portal's pods | The domain controllers | 636 (LDAPS) | Sign-in with AD accounts | For AD sign-in |
@@ -116,20 +120,38 @@ up to the installed version, so an upgrade needs no manual migration step.
 | The portal | The internet | | Never | |
 | The portal | The other environments' portals | | Never | |
 
-"The portal's pods" means the API and worker pods. Only the portal's own pods may reach its database, and the
-chart can limit where the pods connect to the destinations above (`networkPolicy.egressTo` in the values).
+"The portal's pods" means the API and worker pods. Only the portal's own pods may reach the bundled database, and
+the chart can limit where the pods connect to the destinations above (`networkPolicy.egressTo` in the values).
 
-## Do I need to connect a database?
+## The portal's database
 
-**No.** The Helm chart installs the portal's database with it. It runs PostgreSQL 17 in its own pod, on a 20 GiB
-volume, with a daily backup (`pg_dump`, 14 days kept) on a second 20 GiB volume. The database password and the
-portal's encryption key are generated at install, in the Secret `esm-app`.
+The portal keeps what it knows in PostgreSQL: one database, where its user creates and upgrades its own tables.
+It needs no extension and no superuser, and opens about 50 connections at most. You choose where it is:
 
-Two optional choices:
+- **Your own PostgreSQL**, recommended when you run one, for example with **Tanzu Postgres**. Create an instance
+  for the portal in its namespace (`kind: Postgres` with `pgConfig.dbname: esm` and `pgConfig.appUser: esm`), and
+  point the portal at the Secret the operator makes for it:
 
-- **Your own PostgreSQL**, if your organization prefers a database it already runs: set
-  `postgresql.bundled: false` and `externalDatabase.url: postgresql+asyncpg://esm:<password>@pg.example.local:5432/esm`
-  in the values file. The portal creates its tables itself.
+  ```yaml
+  postgresql:
+    bundled: false
+  externalDatabase:
+    existingSecret: esm-postgres-app-user-db-secret   # host, port, database, username, password
+    sslMode: verify-full                              # with a certificate of yours on the instance
+    caSecret: esm-postgres-tls                        # its CA
+  ```
+
+  The operator then also takes care of high availability and backups. An instance you already have works too:
+  a database and a user for the portal, and a Secret with the same keys. Step by step, with TLS, backups and
+  troubleshooting: [INSTALL.md, Your own PostgreSQL](deploy/airgap/INSTALL.md#your-own-postgresql-tanzu-postgres).
+- **The bundled one**, when you have none: the chart runs PostgreSQL 17 in its own pod, on a 20 GiB volume, with
+  a daily backup (`pg_dump`, 14 days kept) on a second 20 GiB volume.
+
+Either way, the portal's encryption key is generated at install, in the Secret `esm-app`. Keep a copy of it with
+the database's backups: the credentials stored in the database are useless without it.
+
+Besides PostgreSQL:
+
 - **A telemetry store:** one Elasticsearch cluster of the environment, version 8.7 or newer, where the portal
   keeps its history. You can use a cluster you already run; the portal writes only its own `esm-*` data streams
   there. It is optional, but without it there are no charts and no "who did what"
@@ -146,7 +168,8 @@ Check these in each environment:
       access to the environment's Kubernetes. `helm` is optional (the bundle has it).
 - [ ] **A registry** the environment's Kubernetes pulls from (usually Harbor), with a project for ES Manager.
 - [ ] **A namespace** you may use (default `esm`). Pod Security "restricted" is fine: the chart complies.
-- [ ] **Storage:** a storage class for two 20 GiB volumes (the database and its backups).
+- [ ] **The database:** your own PostgreSQL (for example a Tanzu Postgres instance for the portal), or a storage
+      class for the bundled one's two 20 GiB volumes.
 - [ ] **An address for people:** an ingress controller with a DNS name and a TLS certificate (recommended), or a
       `LoadBalancer` service (NSX or Avi in Tanzu).
 - [ ] **Firewall rules:** from the address the portal's pods connect out from (the Kubernetes nodes, or with NSX
@@ -190,7 +213,7 @@ Do this once in each environment:
    | Development | `dev` | `Development` | `"#175cd3"` (blue) |
 
    Then set the registry, the ingress host and its TLS Secret (or `api.service.type: LoadBalancer`), and the
-   storage class. To use your organization's CA for every cluster at once, paste it in `caBundle.pem`. For the
+   database: your own PostgreSQL ([above](#the-portals-database)), or the storage class of the bundled one. To use your organization's CA for every cluster at once, paste it in `caBundle.pem`. For the
    ingress certificate:
 
    ```bash
@@ -371,8 +394,8 @@ The [user guide](docs/USER-GUIDE.md) goes through every page.
 | Task | How |
 |---|---|
 | Upgrade | Transfer the new bundle, take a backup, and run the same `install.sh` with the same values file. The database is migrated by itself |
-| Back up now | `kubectl -n esm exec esm-postgresql-0 -c backup -- sh /scripts/backup.sh now` (it also runs every day at 02:30 UTC; 14 days are kept) |
-| Restore | [INSTALL.md, section 10](deploy/airgap/INSTALL.md#10-backups-and-restore) |
+| Back up now | Your own PostgreSQL: with its operator (Tanzu Postgres: a `PostgresBackup`). The bundled one: `kubectl -n esm exec esm-postgresql-0 -c backup -- sh /scripts/backup.sh now` (it also runs every day at 02:30 UTC; 14 days are kept) |
+| Restore | Your own PostgreSQL: with its operator (Tanzu Postgres: a `PostgresRestore`). The bundled one: [INSTALL.md, section 10](deploy/airgap/INSTALL.md#10-backups-and-restore). Either way, with the same Secret `esm-app` |
 | Is it healthy? | `GET /healthz` (the process is up), `GET /readyz` (the database answers, at this version) |
 | Logs | `kubectl -n esm logs deploy/esm-api` and `deploy/esm-worker`: one JSON object per line |
 | One collection, step by step | `kubectl -n esm exec deploy/esm-worker -- esm collect-once --cluster <short name>` |
@@ -390,6 +413,8 @@ Upgrades, backups, the master key, logs, sizes, the network policy and troublesh
   that apply and never stored, or when the admin runs the script it gives.
 - The passwords it stores (clusters, AD, telemetry) are encrypted with the key in the Secret `esm-app`. API keys
   it creates are shown once and never stored. People's passwords are hashed (Argon2).
+- The database's password stays in a Kubernetes Secret (your operator's, or `esm-app`), and the connection to
+  your PostgreSQL can be made to use TLS, with its certificate checked against its CA.
 - Everything it needs is in the image: no internet, no outside scripts or fonts, and a strict
   Content-Security-Policy.
 - Its pods run as a non-root user, with a read-only filesystem and no Linux capabilities (Pod Security

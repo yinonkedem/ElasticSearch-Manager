@@ -8,6 +8,30 @@
 {{- fail (printf "portal.color must be a color such as \"#b42318\" (in quotes), got %q" .) -}}
 {{- end -}}
 {{- end -}}
-{{- if and (not .Values.postgresql.bundled) (not .Values.externalDatabase.url) (not .Values.secrets.existingSecret) -}}
-{{- fail "postgresql.bundled=false needs externalDatabase.url (or ESM_DATABASE_URL in secrets.existingSecret)" -}}
+{{- $db := .Values.externalDatabase -}}
+{{- if not .Values.postgresql.bundled -}}
+{{- if eq (include "esm.databaseMode" .) "url" -}}
+{{- if and (not $db.url) (not .Values.secrets.existingSecret) -}}
+{{- fail "postgresql.bundled=false needs your PostgreSQL: externalDatabase.existingSecret (Tanzu Postgres: <instance>-app-user-db-secret), externalDatabase.host, or externalDatabase.url" -}}
+{{- end -}}
+{{- else -}}
+{{- if not (or $db.host (include "esm.databaseSecretKey" (dict "root" . "part" "host"))) -}}
+{{- fail "externalDatabase: give the host, as externalDatabase.host or in externalDatabase.existingSecret (secretKeys.host)" -}}
+{{- end -}}
+{{- if and (not (include "esm.databaseSecretKey" (dict "root" . "part" "password"))) (not $db.password) (not .Values.secrets.existingSecret) -}}
+{{- $old := dict -}}
+{{- with (lookup "v1" "Secret" .Release.Namespace (printf "%s-app" (include "esm.fullname" .))) }}{{ $old = .data | default dict }}{{ end -}}
+{{- if not (get $old "ESM_DATABASE_PASSWORD") -}}
+{{- fail "externalDatabase: give the password, as externalDatabase.password or in externalDatabase.existingSecret (secretKeys.password)" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- with $db.sslMode -}}
+{{- if not (has . (list "disable" "allow" "prefer" "require" "verify-ca" "verify-full")) -}}
+{{- fail (printf "externalDatabase.sslMode must be disable, allow, prefer, require, verify-ca or verify-full, got %q" .) -}}
+{{- end -}}
+{{- if and (has . (list "verify-ca" "verify-full")) (not (include "esm.databaseCA" $)) -}}
+{{- fail "externalDatabase.sslMode verify-ca and verify-full check the certificate against a CA: set externalDatabase.caSecret (or caBundle)" -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}

@@ -33,8 +33,10 @@ The portal runs as non-root pods that satisfy Pod Security **"restricted"**.
       your admin host.
 - [ ] **Kubernetes access:** `kubectl get nodes` works from the admin host, and you may create a
       namespace (or one exists for you).
-- [ ] **Storage:** `kubectl get storageclass` shows a default class, or you know which one to use.
-      The portal needs two volumes (database 20 GiB, backups 20 GiB by default).
+- [ ] **The database:** your own PostgreSQL in this environment, for example a Tanzu Postgres instance
+      ([Your own PostgreSQL](#your-own-postgresql-tanzu-postgres)), or the bundled one. The bundled one needs
+      a storage class for two volumes (database 20 GiB, backups 20 GiB by default): `kubectl get storageclass`
+      shows a default class, or you know which one to use.
 - [ ] **How users reach the portal:** either an ingress controller (`kubectl get ingressclass`)
       with a DNS name and a TLS certificate, or a `LoadBalancer` service (NSX / Avi in Tanzu).
 - [ ] **Network rules:** the portal pods can reach this environment's Elasticsearch clusters on
@@ -74,6 +76,122 @@ The first lines of the values file say which environment this portal manages:
 
 A new environment needs no change in ES Manager: choose a short name, a display name and a color, and
 install the same bundle there.
+
+### Your own PostgreSQL (Tanzu Postgres)
+
+The chart installs a PostgreSQL for the portal unless you give it yours. The portal needs one database where its
+user may create tables (it creates and upgrades them itself): no extension, no superuser, and about 50
+connections at most. It is tested with PostgreSQL 17 and uses nothing specific to a version.
+
+With Tanzu Postgres (VMware Tanzu for Postgres on Kubernetes), the simplest is **an instance of its own, in the
+portal's namespace**: the operator makes the database, its users, the Secret with their passwords, high
+availability and backups, and the portal reads that Secret directly.
+
+1. **Create the instance** in the namespace you install ES Manager in (`esm`):
+
+   ```yaml
+   apiVersion: sql.tanzu.vmware.com/v1
+   kind: Postgres
+   metadata:
+     name: esm-postgres
+     namespace: esm
+   spec:
+     postgresVersion:
+       name: <a PostgresVersion of yours>       # kubectl get postgresversion
+     storageClassName: <your storage class>
+     storageSize: 20Gi
+     seccompProfile:
+       type: RuntimeDefault
+     highAvailability:
+       enabled: true                             # optional: a standby that takes over
+     pgConfig:
+       dbname: esm
+       appUser: esm                              # the portal's user: creates and changes its tables
+     certificateSecretName: esm-postgres-tls     # optional: TLS with your certificate (step 3)
+     replicationCertificateSecretName: esm-postgres-replication-tls   # needed with certificateSecretName
+     backupLocation:
+       name: <your PostgresBackupLocation>       # optional: where backups go (step 4)
+   ```
+
+   `kubectl apply -f esm-postgres.yaml`, then wait until `kubectl -n esm get postgres esm-postgres` says it is
+   running. The operator makes the Secret `esm-postgres-app-user-db-secret` (`host`, `port`, `database`,
+   `username`, `password`) and the service `esm-postgres`, which always leads to the primary.
+
+2. **In the values file**, use it instead of the bundled database:
+
+   ```yaml
+   postgresql:
+     bundled: false
+   externalDatabase:
+     existingSecret: esm-postgres-app-user-db-secret
+   ```
+
+3. **TLS** (recommended). To have the portal check the instance's certificate, give the instance one from your
+   organization's CA that names its service (`esm-postgres`, `esm-postgres.esm.svc` and
+   `esm-postgres.esm.svc.cluster.local`): a Secret with `ca.crt`, `tls.crt` and `tls.key`, named in
+   `spec.certificateSecretName` (Tanzu Postgres 4.1 and later also needs one for replication). Then:
+
+   ```yaml
+   externalDatabase:
+     sslMode: verify-full          # the certificate is signed by the CA and names the service
+     caSecret: esm-postgres-tls    # the CA is its ca.crt
+   ```
+
+   Use `verify-ca` when the certificate does not name the service: the CA is still checked. Without a
+   certificate of yours, leave `sslMode` empty (the connection is encrypted when the instance offers TLS, but
+   the certificate is not checked), or `require` to refuse an unencrypted one.
+
+4. **Backups.** The bundled daily `pg_dump` is not installed: back the instance up with the operator, to an
+   S3-compatible store of your network (for example MinIO) set in a `PostgresBackupLocation`:
+
+   ```yaml
+   apiVersion: sql.tanzu.vmware.com/v1
+   kind: PostgresBackupSchedule
+   metadata:
+     name: esm-postgres-daily
+     namespace: esm
+   spec:
+     backupTemplate:
+       spec:
+         sourceInstance:
+           name: esm-postgres
+         type: full
+     schedule: "30 2 * * *"
+   ```
+
+   A `PostgresRestore` brings a backup back (also to a point in time). Keep the Secret `esm-app` with the
+   backups: its master key decrypts the cluster credentials stored in the database.
+
+**An instance you already have** (in another namespace, or shared with other applications) works too. On its
+primary, as the superuser, create the database and the user:
+
+```bash
+kubectl -n <its namespace> exec -it <instance>-0 -c pg-container -- psql   # with high availability: the primary
+```
+
+```sql
+CREATE ROLE esm LOGIN PASSWORD '<a strong password>';
+CREATE DATABASE esm OWNER esm ENCODING 'UTF8' TEMPLATE template0;
+```
+
+Then give the portal a Secret in its own namespace, with the same keys as the operator's (Kubernetes reads a
+Secret only from the pod's namespace). The host is the instance's service in its namespace, which leads to the
+primary; not `<instance>-read-only`:
+
+```bash
+kubectl -n esm create secret generic esm-database \
+  --from-literal=host=<instance>.<its namespace>.svc.cluster.local --from-literal=port=5432 \
+  --from-literal=database=esm --from-literal=username=esm --from-literal=password='<a strong password>'
+```
+
+and `externalDatabase.existingSecret: esm-database` in the values file, with TLS as in step 3. If that namespace
+limits what may connect to its pods, allow the portal's namespace on port 5432. Back it up with the operator, as
+in step 4.
+
+Any other PostgreSQL works the same way: a Secret with those five keys, or `externalDatabase.host`,
+`externalDatabase.password`... in the values file (the password is then kept in the Secret `esm-app`), or one
+address in `externalDatabase.url` (`postgresql://esm:<password>@host:5432/esm`). Do not put a PgBouncer in
+transaction mode between them: the portal keeps a session lock to choose its leading worker.
 
 `install.sh` verifies the checksums, loads both images, pushes them to your registry, and runs
 `helm upgrade --install --wait`. When it finishes it prints the notes with the next steps.
@@ -187,8 +305,8 @@ link back to it. Thresholds and which checks run where are under **Advisor → R
 
 ## 8. Upgrade
 
-Transfer the new bundle into each environment and run the same `install.sh` command there, with that
-environment's values file. Each pod applies database migrations before it starts. A database lock makes
+Transfer the new bundle into each environment, take a backup (the bundled database's, section 10, or your
+PostgreSQL's), and run the same `install.sh` command there, with that environment's values file. Each pod applies database migrations before it starts. A database lock makes
 sure only one pod migrates at a time.
 
 ## 9. How long history is kept
@@ -206,6 +324,9 @@ Deleting an index never deletes the record that it was deleted: that stays in th
 cleanup now: `kubectl -n esm exec deploy/esm-worker -- esm housekeeping`.
 
 ## 10. Backups and restore
+
+With your own PostgreSQL, its operator backs it up ([Your own PostgreSQL](#your-own-postgresql-tanzu-postgres),
+step 4); keep the Secret `esm-app` with those backups. The rest of this section is about the bundled database.
 
 A sidecar in the database pod writes a daily `pg_dump` (02:30 UTC by default, 14 days kept) to its
 own volume. To take a backup now:
@@ -234,8 +355,9 @@ The backup container already has the connection settings (`PGHOST`, `PGUSER`, `P
 helm -n esm uninstall esm
 ```
 
-These are kept on purpose: the volumes (`data-esm-postgresql-0`, `backups-esm-postgresql-0`) and the
-Secret `esm-app`. Delete them with `kubectl` only if you really want to remove all data.
+These are kept on purpose: the volumes of the bundled database (`data-esm-postgresql-0`,
+`backups-esm-postgresql-0`) and the Secret `esm-app`. Delete them with `kubectl` only if you really want to remove
+all data. Your own PostgreSQL is yours: uninstalling the portal does not touch it.
 
 ## 12. Troubleshooting
 
@@ -245,6 +367,13 @@ Secret `esm-app`. Delete them with `kubectl` only if you really want to remove a
 | `violates PodSecurity "restricted"` | Should not happen with this chart. Make sure you did not override `podSecurityContext` or `containerSecurityContext` |
 | PVC stays `Pending` | No default storage class: set `postgresql.storageClass` (and `postgresql.backup.storageClass`) |
 | `/readyz` returns 503 "schema" | Migrations did not run: check the `migrate` init container with `kubectl -n esm logs deploy/esm-api -c migrate` |
+| Pods wait in `Init` with "waiting_for_database" | The portal cannot reach your PostgreSQL: check `externalDatabase` (host, port), that the instance runs, and that its namespace accepts connections from the portal's |
+| `password authentication failed for user "esm"` | The password in the Secret is not the user's: with Tanzu Postgres, use the operator's `<instance>-app-user-db-secret` as it is |
+| `no pg_hba.conf entry ... no encryption` | The instance accepts only TLS: set `externalDatabase.sslMode: require` (or `verify-ca` / `verify-full` with its CA) |
+| `certificate verify failed` | `externalDatabase.caSecret` does not hold the CA that signed the instance's certificate; or, with `verify-full`, the certificate does not name the host the portal uses: use `verify-ca`, or a certificate that names the service |
+| `permission denied for schema public` | The portal's user may not create tables in the database: make it the database's owner (or `GRANT CREATE ON SCHEMA public`) |
+| `could not translate host name` | The host in the Secret is a short service name of another namespace: use `<instance>.<namespace>.svc.cluster.local` |
+| `too many clients already` | The portal opens up to about 50 connections: raise `max_connections`, or give it room |
 | The pages show no environment name, or a gray bar | `portal.environment`, `portal.name` and `portal.color` are not set. The color needs quotes: `color: "#b42318"` (without them YAML treats `#` as a comment) |
 | A cluster shows "unreachable" | The worker pods cannot open the node URLs: check the firewall between Kubernetes and the Linux servers |
 | A cluster shows "credentials rejected" | Wrong password, or the user was changed on the cluster: edit the cluster and enter it again |
