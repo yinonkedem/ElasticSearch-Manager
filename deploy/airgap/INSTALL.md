@@ -104,6 +104,12 @@ kubectl -n esm exec -it deploy/esm-api -- esm create-admin --username admin
 
 Each environment's portal has its own accounts, its own random admin password and its own encryption key.
 
+**Links between the portals.** The portals never connect to each other, but each can show links to the others
+at the top of every page. Once every environment's portal is installed, list their addresses in each portal
+under **Admin → Environments → Portals of the other environments** (name, address, banner color). The same
+list can go in every portal: a portal leaves its own address out. A link is only a web address for the browser;
+it opens where people's browsers can reach that portal.
+
 > **Back up the Secret `esm-app` of every environment.** Its `ESM_MASTER_KEYS` value decrypts the cluster
 > credentials that the portal stores. Helm deliberately keeps this Secret when you uninstall.
 

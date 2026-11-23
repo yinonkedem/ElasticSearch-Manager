@@ -13,7 +13,7 @@ ES Manager is the DBA team's portal for Elasticsearch in this environment. In it
 
 1. Open the portal's address (the DBA team gives it to you).
 2. Sign in with your organization's account: your AD user name and password.
-3. The colored bar and the name at the top say which environment this portal manages, for example **Production**. Every environment (dev, test, prod) has its own portal, with its own address.
+3. The colored bar and the name at the top say which environment this portal manages, for example **Production**. Every environment (dev, test, prod) has its own portal, with its own address: the links next to the name open the others, in a new tab.
 
 > [!NOTE]
 > You see the projects of the AD groups you are in. If your project is missing, ask your team lead or the DBA team to add your group to it.

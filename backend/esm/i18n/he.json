@@ -1003,5 +1003,10 @@
   "open": "פתוח",
   "close": "סגור",
   "nodes: {nodes} · data nodes: {data}": "nodes: {nodes} · data nodes: {data}",
-  "Free before the low watermark": "פנוי עד ה-low watermark"
+  "Free before the low watermark": "פנוי עד ה-low watermark",
+  "A portal's address starts with https:// (or http://) and its host name": "כתובת של פורטל מתחילה ב-https:// או ב-http://, ואחריהן שם השרת שלו",
+  "A portal's address is only its web address: no user name, no ? and no #": "כתובת של פורטל היא רק כתובת האינטרנט שלו: בלי שם משתמש, בלי ? ובלי #",
+  "Give the portal a name, for example Production": "יש לתת לפורטל שם, למשל Production",
+  "A color is written #rrggbb, for example #b42318": "צבע נכתב בצורה #rrggbb, למשל #b42318",
+  "{url} is listed twice": "הכתובת {url} מופיעה פעמיים ברשימה"
 }

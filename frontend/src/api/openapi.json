@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -278,6 +278,75 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/portal-links": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Portal Links",
+        "description": "The portals of the other environments, shown at the top of every page. Nothing is sent to them.",
+        "operationId": "get_portal_links_api_system_portal_links_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalLink"
+                  },
+                  "type": "array",
+                  "title": "Response Get Portal Links Api System Portal Links Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Put Portal Links",
+        "operationId": "put_portal_links_api_system_portal_links_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalLinksIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalLink"
+                  },
+                  "type": "array",
+                  "title": "Response Put Portal Links Api System Portal Links Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -14145,6 +14214,54 @@
         ],
         "title": "PortalIdentity",
         "description": "Which environment this portal serves: each isolated network has its own portal."
+      },
+      "PortalLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "PortalLink",
+        "description": "Another environment's portal: a link people open in their browser (the portals never connect)."
+      },
+      "PortalLinksIn": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PortalLink"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Links"
+          }
+        },
+        "type": "object",
+        "title": "PortalLinksIn"
       },
       "PreferencesIn": {
         "properties": {

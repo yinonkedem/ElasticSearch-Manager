@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { api, type Environment, unwrap } from '../../api/client'
 import { t } from '../../i18n'
+import { PortalLinks } from './PortalLinks'
 
 interface EnvValues {
   slug: string
@@ -70,7 +71,7 @@ export function EnvironmentsPage() {
         columns={[
           { title: t('Name'), dataIndex: 'name' },
           { title: t('Short name'), dataIndex: 'slug', render: (s: string) => <Typography.Text code>{s}</Typography.Text> },
-          { title: t('Production'), dataIndex: 'is_production', render: (p: boolean) => (p ? <Tag color="red">{t('production')}</Tag> : 'no') },
+          { title: t('Production'), dataIndex: 'is_production', render: (p: boolean) => (p ? <Tag color="red">{t('production')}</Tag> : t('no')) },
           { title: t('Order'), dataIndex: 'sort_order' },
           {
             title: '',
@@ -112,6 +113,7 @@ export function EnvironmentsPage() {
           </Flex>
         </Form>
       </Modal>
+      <PortalLinks />
     </>
   )
 }

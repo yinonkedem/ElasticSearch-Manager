@@ -6,7 +6,9 @@ and what to do when something is wrong. Installing a portal is in INSTALL.md (in
 
 ## What runs
 
-One portal per environment (Helm release `esm`, namespace `esm`):
+One portal per environment (Helm release `esm`, namespace `esm`). The portals never connect to each other; each
+can show links to the others (**Admin → Environments → Portals of the other environments**), which only the
+browser follows.
 
 | Pod | Replicas | What it does | Health |
 |---|---|---|---|

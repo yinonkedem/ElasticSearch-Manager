@@ -2,7 +2,7 @@
 
 Creates the teams of the dev clusters as projects (payments owns its patterns through _meta, the others
 through rules), two developer accounts that see only their own projects, and leaves a few index patterns
-unowned on purpose, so the portal can suggest their owners.
+unowned on purpose, so the portal can suggest their owners. The two local portals link to each other.
 
     uv run --project backend python scripts/seed_portal.py --url http://127.0.0.1:8081
 """
@@ -16,6 +16,11 @@ import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
 CA = ROOT / "deploy" / "compose" / ".dev" / "certs" / "ca" / "ca.crt"
+# The two local portals (make run, make run-prod) link to each other; each leaves its own address out.
+DEV_PORTALS = [
+    {"name": "Development", "url": "http://localhost:8080", "color": "#067647"},
+    {"name": "Production", "url": "http://127.0.0.1:8081", "color": "#b42318"},
+]
 # The dev stack's stand-in for Active Directory (OpenLDAP: uid and groupOfNames instead of AD's attributes).
 DEV_DIRECTORY = {
     "enabled": True,
@@ -177,6 +182,9 @@ def main() -> None:
     connected = portal.get("/api/admin/audit/sources").json()["sources"]
     if holder and not any(source["cluster_id"] == holder for source in connected):
         portal.post("/api/admin/audit/sources", json={"cluster_id": holder, "history_days": 7}).raise_for_status()
+
+    if not portal.get("/api/system/portal-links").json():
+        portal.put("/api/system/portal-links", json={"links": DEV_PORTALS}).raise_for_status()
 
     projects = portal.get("/api/projects").json()
     unowned = portal.get("/api/ownership/unowned").json()

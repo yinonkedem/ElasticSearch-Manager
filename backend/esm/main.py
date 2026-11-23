@@ -3,6 +3,9 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from esm import __version__, i18n
@@ -86,6 +89,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.schema_head = head_revision()
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI's answer, with the portal's own sentences as written (pydantic adds "Value error, ").
+        errors = [
+            {**error, "msg": str(error["ctx"]["error"])}
+            if error.get("type") == "value_error" and "error" in error.get("ctx", {})
+            else error
+            for error in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
     @app.middleware("http")
     async def security_headers(

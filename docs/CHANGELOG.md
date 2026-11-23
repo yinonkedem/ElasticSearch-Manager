@@ -1,5 +1,22 @@
 # Changes
 
+## 1.7.0
+
+**Links to the other environments' portals.**
+
+- Each portal shows links to the other environments' portals at the top of every page, next to its own name, for
+  everyone who signs in. A click opens that portal in a new tab, on the same kind of page (the catalog opens the
+  other portal's catalog; a page of this portal's own clusters, projects or requests opens that section).
+- The DBA team lists them in **Admin → Environments → Portals of the other environments**: a name, the address
+  and the banner color, in their order. The same list can go in every portal: a portal leaves its own address out.
+  Only web addresses (`https://` or `http://`) are kept, with nothing to sign in with in them. Changes are audited.
+- The portals never connect to each other: the links are for the browser only, and the earlier plan to join the
+  portals into one main view is dropped.
+- Messages about a field that is not valid read as written ("A color is written #rrggbb…"), without "Value error, "
+  in front.
+
+Upgrading from 1.6.0: as before (OPERATIONS.md, Upgrades). No migration.
+
 ## 1.6.0
 
 **The visual guide editor.**

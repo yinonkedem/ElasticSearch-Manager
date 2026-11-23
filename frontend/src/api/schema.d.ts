@@ -144,6 +144,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/portal-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Portal Links
+         * @description The portals of the other environments, shown at the top of every page. Nothing is sent to them.
+         */
+        get: operations["get_portal_links_api_system_portal_links_get"];
+        /** Put Portal Links */
+        put: operations["put_portal_links_api_system_portal_links_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portal": {
         parameters: {
             query?: never;
@@ -4400,6 +4421,23 @@ export interface components {
              */
             directory_sign_in: boolean;
         };
+        /**
+         * PortalLink
+         * @description Another environment's portal: a link people open in their browser (the portals never connect).
+         */
+        PortalLink: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Color */
+            color?: string | null;
+        };
+        /** PortalLinksIn */
+        PortalLinksIn: {
+            /** Links */
+            links?: components["schemas"]["PortalLink"][];
+        };
         /** PreferencesIn */
         PreferencesIn: {
             /** Language */
@@ -6427,6 +6465,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+        };
+    };
+    get_portal_links_api_system_portal_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLink"][];
+                };
+            };
+        };
+    };
+    put_portal_links_api_system_portal_links_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLinksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLink"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

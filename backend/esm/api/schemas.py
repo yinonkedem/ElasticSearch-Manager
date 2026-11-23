@@ -51,4 +51,4 @@ class PortalIdentity(BaseModel):
 class SystemInfo(BaseModel):
     version: str
     schema_revision: str | None
-    portal_id: str | None = None  # stable id of this installation, for linking portals later
+    portal_id: str | None = None  # stable id of this installation

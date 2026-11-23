@@ -27,7 +27,7 @@ import { useAuth } from '../auth/AuthContext'
 import { helpFor } from '../help/pages'
 import { TourHost, tourFor, withTour } from '../help/tours'
 import { useRequestCounts } from '../pages/requests/counts'
-import { bannerBorder, EnvironmentTag, usePortal } from '../portal'
+import { bannerBorder, EnvironmentTag, OtherPortals, usePortal } from '../portal'
 import { t } from '../i18n'
 import { roleLabel, usePreferenceMenu } from '../i18n/Switches'
 
@@ -155,8 +155,9 @@ export function AppLayout() {
       </Sider>
       <Layout>
         <Header style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '0 24px', background: 'transparent' }}>
-          <div style={{ flex: 1, lineHeight: 'normal' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 16, lineHeight: 'normal' }}>
             <EnvironmentTag portal={portal} />
+            <OtherPortals />
           </div>
           <Dropdown menu={{ items: helpMenu, onClick: ({ key }) => openHelp(key) }} trigger={['click']}>
             <Button type="text" shape="circle" icon={<QuestionCircleOutlined />} aria-label={t('Help')} data-tour="help" />

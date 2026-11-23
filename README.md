@@ -22,7 +22,8 @@ Guides: [using it](docs/USER-GUIDE.md), [running it](docs/OPERATIONS.md), [insta
 Install one portal in each environment (dev, test, prod...): every environment is its own network, and
 its portal shows its own clusters, live. Each portal runs as one container image (API with the UI, and
 the worker that collects the clusters) plus PostgreSQL, and keeps its chart history in Elasticsearch.
-Every page shows which environment the portal manages, by name and color.
+Every page shows which environment the portal manages, by name and color, with links to the other
+environments' portals; the portals never connect to each other.
 
 ## Status
 
@@ -43,7 +44,7 @@ Every page shows which environment the portal manages, by name and color.
 | M12 | Change and retire requests from a project's page (a change starts from what is set up and updates only what differs; retiring ends the project's access and keeps its data), a project report of everything it has on Elasticsearch (with a delete script for the DBA team, never run by the portal), and guides imported from Word documents, kept for download | done: **v1.4.0** |
 | M13 | The cluster report (from the DBA team's own report script): every index by system (the first word of its name) and pattern, with its project, health, shards, sizes, storage per month of data and measured size, the disk left before the cluster's real low watermark; Scan now (the worker collects at once), the report as one HTML page in the reader's language, systems given to projects with one rule; the script fixed and shipped on its own for hosts without the portal | done: **v1.5.0** |
 | M14 | The visual guide editor: guides and runbooks written as the page shows them, with a toolbar (headings, lists, checklists, notes and warnings, code, tables, pictures, links), or in Markdown; kept as Markdown, so versions, search, export and import are unchanged | done: **v1.6.0** |
-| Later | Link the environment portals into one main view, once the networks can reach each other | |
+| M15 | Links between the environments' portals: each portal shows the others at the top of every page and opens them in a new tab on the same kind of page; the portals never connect to each other | done: **v1.7.0** |
 
 ## Repository layout
 

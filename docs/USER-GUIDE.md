@@ -21,6 +21,9 @@ Roles come from local accounts or, with sign-in through Active Directory, from A
 A developer belongs to the projects whose AD groups they are in.
 
 The banner at the top shows the environment (for example **Production**): each environment has its own portal.
+Next to it, the links to the other environments' portals (listed by the DBA team) open them in a new tab, on the
+same kind of page: from the catalog, the other portal's catalog. You sign in there as usual; the portals never
+connect to each other.
 
 ## Language and theme
 

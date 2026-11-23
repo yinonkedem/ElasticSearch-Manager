@@ -3,12 +3,12 @@
 #   1. installs the previous release (built from its git commit) and adds data through the API
 #   2. upgrades to this checkout with Helm: the migrations run, the data is kept, the new pages answer
 #   3. backs up, copies the backup off the cluster, loses data, and restores it the way INSTALL.md says
-#   deploy/upgrade-test.sh [previous-commit]     default: 6a9b535 (v1.5.0)      (make upgrade-test)
+#   deploy/upgrade-test.sh [previous-commit]     default: 6c170df (v1.6.0)      (make upgrade-test)
 #   KEEP=1 deploy/upgrade-test.sh                leave the release running afterwards
 # Uses the kind context explicitly: the current kubectl context is never changed.
 set -euo pipefail
 
-OLD_REF=${1:-6a9b535}
+OLD_REF=${1:-6c170df}
 CLUSTER=esm-test
 NS=esm-upgrade
 CTX="kind-$CLUSTER"
@@ -125,6 +125,10 @@ api GET /api/report-naming | python3 -c 'import json,sys; sys.exit(0 if json.loa
 # 1.6: a guide written before the upgrade keeps its text exactly.
 api GET /api/guides/drill-guide | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["body"] == "## Steps\n\n1. One\n2. Two" else 1)' \
   || { echo "FAIL: a guide written before the upgrade changed"; exit 1; }
+# 1.7: the portals of the other environments are listed, and come back as written.
+api PUT /api/system/portal-links '{"links":[{"name":"Production","url":"https://esm.prod.example.local/","color":"#B42318"}]}' >/dev/null
+api GET /api/system/portal-links | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin) == [{"name": "Production", "url": "https://esm.prod.example.local", "color": "#b42318"}] else 1)' \
+  || { echo "FAIL: the links to the other portals are not kept"; exit 1; }
 echo "    data kept; the new pages answer, also in Hebrew; readyz: $(curl -fsS "http://127.0.0.1:$PORT/readyz")"
 
 echo "==> [3/3] Restore drill: back up, copy the backup off the cluster, lose data, restore"

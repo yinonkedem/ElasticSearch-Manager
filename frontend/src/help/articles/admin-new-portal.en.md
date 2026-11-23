@@ -1,6 +1,6 @@
 ---
 title: Set up a new environment's portal
-summary: From the first sign-in to a working portal: environments, clusters, the telemetry store, audit logs, AD, notifications, projects and guides.
+summary: From the first sign-in to a working portal: environments, links to the other environments' portals, clusters, the telemetry store, audit logs, AD, notifications, projects and guides.
 audience: admin
 order: 210
 ---
@@ -10,6 +10,7 @@ Every environment (dev, test, prod...) has its own portal on its own Tanzu, whic
 
 - [ ] **Sign in as the first admin.** Its password is in the `esm-app` Secret (`ESM_BOOTSTRAP_ADMIN_PASSWORD`). Keep this local account: it is the way in when AD is down.
 - [ ] **Admin → Environments**: the stages your clusters belong to, in the order the fleet shows them.
+- [ ] **Admin → Environments → Portals of the other environments**: the addresses of the other environments' portals. See below.
 - [ ] **Prepare the clusters**: create the read-only role `esm_monitor` and the user `esm-monitor` on each cluster, from the bundle's `es-setup` folder.
 - [ ] **Admin → Clusters → Add cluster** for each cluster. See [Clusters](/help/admin-clusters).
 - [ ] **Admin → Telemetry store**: the cluster that keeps the history behind the charts and the audit-log results. Press **Test, prepare and save**.
@@ -18,6 +19,12 @@ Every environment (dev, test, prod...) has its own portal on its own Tanzu, whic
 - [ ] **Admin → Notifications**: a webhook (Mattermost, Slack, Rocket.Chat…) and/or email for new advisor findings, and the language of the messages. **Send a test**.
 - [ ] **Projects**: one project for each team, with its AD groups. See [Projects, owners and AD groups](/help/admin-projects).
 - [ ] **Guides**: import your guides and runbooks, or the export of another environment's portal. See [Write guides and runbooks](/help/admin-guides).
+
+## Links to the other environments
+
+The portals never connect to each other. Instead, each portal shows links to the others at the top of every page, next to its own name, for everyone who signs in. A click opens that portal in a new tab, on the same kind of page (from the catalog, the other portal's catalog); people sign in there with the same account as always.
+
+In **Admin → Environments**, under **Portals of the other environments**: **Add a portal**, with its name (for example **Production**), its address and its banner color. Use the arrows to set the order. The same list can go in every portal, this one too: a portal leaves its own address out. A link works where the browser can open that portal's address.
 
 ## The portal's name and color
 
