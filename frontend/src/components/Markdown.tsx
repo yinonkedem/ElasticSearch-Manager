@@ -301,8 +301,23 @@ const AUTOLINK = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i
 // A web address in the text: up to a space, without the punctuation that ends a sentence.
 export const BARE_URL = /^https?:\/\/[^\s<]*[^\s<.,:;"')\]!?]/i
 
+/** A piece of a code block: as written, or a value the person filled in (shown highlighted). */
+export interface CodeSegment {
+  text: string
+  filled?: boolean
+}
+
+/** What a page may change in how Markdown shows (runbooks: their links and their commands with your values). */
+export interface MarkdownOptions {
+  /** A relative link ("01-deploy.md", "scripts/x.sh") -> its page in the portal; null when it has none. */
+  link?: (href: string) => string | null
+  /** A code block's text -> what to show (and copy) in its place. */
+  code?: (text: string, lang: string) => CodeSegment[]
+}
+
 interface Context {
   key: number
+  options?: MarkdownOptions
 }
 
 function linkEnd(text: string, open: number): { label: string; url: string; end: number } | null {
@@ -329,7 +344,16 @@ function linkEnd(text: string, open: number): { label: string; url: string; end:
   return null
 }
 
-function Anchor({ href, children }: { href: string; children: ReactNode }) {
+function Anchor({ href, children, options }: { href: string; children: ReactNode; options?: MarkdownOptions }) {
+  if (options?.link && !/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith('/') && !href.startsWith('#')) {
+    const page = options.link(href)
+    if (page) return <Link to={page}>{children}</Link>
+    return (
+      <span className="esm-md-missing" title={t('Not in the portal: only in git')}>
+        {children}
+      </span>
+    )
+  }
   const safe = safeHref(href)
   if (!safe) return <span>{children}</span>
   if (safe.startsWith('/') && !safe.startsWith('/api/')) return <Link to={safe}>{children}</Link>
@@ -497,7 +521,7 @@ function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
         return <Picture key={ctx.key++} src={node.src} alt={node.alt} />
       case 'link':
         return (
-          <Anchor key={ctx.key++} href={node.href}>
+          <Anchor key={ctx.key++} href={node.href} options={ctx.options}>
             {renderInline(node.children, ctx)}
           </Anchor>
         )
@@ -539,24 +563,40 @@ export function alertLabel(kind: AlertKind): string {
   }
 }
 
-function CodeBlock({ lang, text }: { lang: string; text: string }) {
+/** A block of code with a Copy button; `segments` shows filled-in values highlighted (copied as plain text). */
+export function CodeBlock({ lang, text, segments, actions }: { lang: string; text: string; segments?: CodeSegment[]; actions?: ReactNode }) {
   const { message } = App.useApp()
+  const shown = segments ?? [{ text }]
+  const copied = shown.map((segment) => segment.text).join('')
   return (
     <div className="esm-md-code">
       <div className="esm-md-code-bar">
         <span>{lang}</span>
-        <Button
+        <span>
+          {actions}
+          <Button
           size="small"
           type="text"
           icon={<CopyOutlined />}
           aria-label={t('Copy the code')}
-          onClick={() => copyText(text, () => void message.success(t('Copied')), () => void message.info(t('Select the text and copy it')))}
-        >
-          {t('Copy')}
-        </Button>
+          onClick={() => copyText(copied, () => void message.success(t('Copied')), () => void message.info(t('Select the text and copy it')))}
+          >
+            {t('Copy')}
+          </Button>
+        </span>
       </div>
       <pre dir="ltr">
-        <code>{text}</code>
+        <code>
+          {shown.map((segment, n) =>
+            segment.filled ? (
+              <mark key={n} className="esm-md-var">
+                {segment.text}
+              </mark>
+            ) : (
+              <Fragment key={n}>{segment.text}</Fragment>
+            ),
+          )}
+        </code>
       </pre>
     </div>
   )
@@ -594,7 +634,9 @@ function render(blocks: Block[], state: RenderState, tight = false): ReactNode[]
           </p>
         )
       case 'code':
-        return <CodeBlock key={key} lang={block.lang} text={block.text} />
+        return (
+          <CodeBlock key={key} lang={block.lang} text={block.text} segments={state.options?.code?.(block.text, block.lang)} />
+        )
       case 'rule':
         return <hr key={key} />
       case 'quote':
@@ -686,12 +728,12 @@ export function countTasks(markdown: string): number {
 }
 
 /** A guide's Markdown, as a page. `checklist` makes its checklist items tickable (kept by the page). */
-export function Markdown({ text, checklist }: { text: string; checklist?: Checklist }) {
+export function Markdown({ text, checklist, options }: { text: string; checklist?: Checklist; options?: MarkdownOptions }) {
   const blocks = useMemo(() => parseMarkdown(text), [text])
   const dir = useMemo(() => direction(text), [text])
   return (
     <div className="esm-md" dir={dir}>
-      {render(blocks, { key: 0, task: 0, checklist, dir })}
+      {render(blocks, { key: 0, task: 0, checklist, dir, options })}
     </div>
   )
 }

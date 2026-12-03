@@ -19,6 +19,7 @@ from esm.db.models.inventory import ChangeEvent, Cluster, ClusterScan, ClusterSt
 from esm.db.models.portal import AppSetting, PortalAudit
 from esm.db.models.projects import FamilyAssignment, OwnershipRule, Project, ProjectMember
 from esm.db.models.requests import OnboardingRequest, ProvisioningPlan, RequestActivity
+from esm.db.models.runbooks import Runbook, RunbookFile, RunbookRevision, RunbookValue
 
 __all__ = [
     "AdvisorFinding",
@@ -55,6 +56,10 @@ __all__ = [
     "ProjectMember",
     "ProvisioningPlan",
     "RequestActivity",
+    "Runbook",
+    "RunbookFile",
+    "RunbookRevision",
+    "RunbookValue",
     "User",
     "UserSession",
 ]

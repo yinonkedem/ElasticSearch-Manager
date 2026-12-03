@@ -99,6 +99,16 @@ export type ReportCluster = Schemas['ReportCluster']
 export type ReportPattern = Schemas['ReportPattern']
 export type ReportObject = Schemas['ReportObject']
 export type GuideFileInfo = Schemas['GuideFileOut']
+export type RunbookLibrary = Schemas['Library']
+export type RunbookSummary = Schemas['RunbookSummary']
+export type Runbook = Schemas['RunbookOut']
+export type RunbookFileSummary = Schemas['RunbookFileSummary']
+export type RunbookFile = Schemas['RunbookFileOut']
+export type RunbookVariable = Schemas['VariableOut']
+export type RunbookVersion = Schemas['RunbookVersion']
+export type RunbookVersionDetail = Schemas['RunbookVersionDetail']
+export type RunbookImport = Schemas['ImportOut']
+export type RunbookImportChange = Schemas['ImportChange']
 
 /** Answer of "Test connection" (admin). */
 export interface ConnectionCheck {

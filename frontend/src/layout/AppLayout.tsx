@@ -4,6 +4,7 @@ import {
   BarChartOutlined,
   BookOutlined,
   BulbOutlined,
+  CodeOutlined,
   ClusterOutlined,
   DashboardOutlined,
   DatabaseFilled,
@@ -74,6 +75,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
     { key: '/guides', icon: <BookOutlined />, label: guidesLabel() },
   ]
   if (isAdmin) {
+    items.push({ key: '/runbooks', icon: <CodeOutlined />, label: t('Runbooks') })
     items.push({
       key: 'admin',
       icon: <SettingOutlined />,
@@ -96,7 +98,7 @@ function menuItems(isAdmin: boolean, seesEverything: boolean, waiting: number): 
 
 /** The longest menu key that prefixes the current path ("/" only matches exactly). */
 function selectedKey(pathname: string): string {
-  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/guides', '/help', '/admin/clusters',
+  const keys = ['/catalog', '/projects', '/requests', '/activity', '/advisor', '/reports', '/guides', '/runbooks', '/help', '/admin/clusters',
     '/admin/environments', '/admin/telemetry', '/admin/automations', '/admin/audit', '/admin/notifications',
     '/admin/users', '/admin/directory']
   return keys.find((key) => pathname === key || pathname.startsWith(`${key}/`)) ?? '/'

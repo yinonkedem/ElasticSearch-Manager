@@ -176,6 +176,38 @@ or Filebeat): only admins see them.
   environment's portal to have the same guides there (**Update guides that have the same short name** updates
   them instead of adding copies).
 
+## Runbooks from git
+
+**Runbooks** (admins only) shows the DBA team's runbooks, scripts and templates as they are in your git
+repository. The portal cannot reach git, so you bring a .zip of the repository in.
+
+- **In git**, a runbook is a Markdown file that starts with a header:
+  ```yaml
+  ---
+  topic: Filebeat          # runbooks with the same topic are grouped together
+  platform: vms            # vms or kubernetes (without it: the folder, rhel-vms/ or kubernetes/)
+  kind: runbook            # runbook (steps), explainer, or reference
+  order: 6                 # place in the list (optional)
+  ---
+  ```
+  Its title is the first `# heading`. Markdown without a `topic` (a README) stays in git. The scripts (`.sh`,
+  `.py`, `.ps1`), templates (`.yaml` with `${VARIABLES}`), the variables file (`env.example.sh`) and settings
+  files in the runbook's folder and its subfolders come with it; a folder called `archive` does not.
+- **Import from git**: choose the .zip (on GitHub: **Code → Download ZIP**), **Check**, read what is new,
+  changed, removed or unchanged, then **Apply**. Do it in each environment's portal. Every change is a version
+  (**Versions**); a runbook that left the repository is kept as removed, never deleted.
+- **Runbooks** tab: a card per topic, with an option for each platform (**On Kubernetes**, **On VMs**), and
+  which platform is not written yet. A runbook opens with its steps on the side; tick them as you go (your
+  browser remembers them). The switch under the title opens the same topic on the other platform. Links to
+  other runbooks and to scripts open in the portal.
+- **Your values**: fill in the runbooks' variables (`HARBOR`, `CLUSTER`, ...) once. Every command then shows
+  them, highlighted and ready to copy. They belong to this portal, so each environment has its own. Passwords
+  and keys are never kept; values worked out on the server (`$(kubectl ...)`) are shown, not filled in.
+  **Download env.sh** gives every variable with your values, to load with `. ./env.sh`.
+- **Scripts and files**: a script shows what it does (its opening comment), fields for its arguments, and the
+  command that runs it with the variables it needs. The portal never runs scripts. A template shows **With
+  your values** or **As in git**, and **Download** saves it as shown.
+
 ## Automations
 
 **Admin → Automations**: changes you make often, from a few fields, with a dry run first. For example: an AD

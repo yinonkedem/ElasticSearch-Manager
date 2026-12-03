@@ -2140,6 +2140,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library
+         * @description Every runbook and file in the portal (the removed ones stay in the database, not here).
+         */
+        get: operations["library_api_runbooks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/variables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variables
+         * @description The runbooks' variables, with the value filled in for this portal's environment.
+         */
+        get: operations["variables_api_runbooks_variables_get"];
+        /**
+         * Save Variables
+         * @description Keep the values of this environment; passwords and worked-out values are refused, never kept.
+         */
+        put: operations["save_variables_api_runbooks_variables_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Library
+         * @description A .zip of the repository (or of one folder of it): with `dry_run`, what would change; without, it is
+         *     applied. Runbooks and files that left the repository are kept as removed, with their versions.
+         */
+        post: operations["import_library_api_runbooks_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get File
+         * @description A script, template or settings file: its text, what it says about itself, and the runbooks that link
+         *     to it.
+         */
+        get: operations["get_file_api_runbooks_files__file_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/files/{file_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File Versions */
+        get: operations["file_versions_api_runbooks_files__file_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/files/{file_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File Version */
+        get: operations["file_version_api_runbooks_files__file_id__versions__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Runbook */
+        get: operations["get_runbook_api_runbooks__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/{slug}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runbook Versions */
+        get: operations["runbook_versions_api_runbooks__slug__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/{slug}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runbook Version */
+        get: operations["runbook_version_api_runbooks__slug__versions__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4063,6 +4234,51 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ImportChange */
+        ImportChange: {
+            /** Path */
+            path: string;
+            /** Title */
+            title?: string | null;
+            /** Topic */
+            topic?: string | null;
+            /** Platform */
+            platform?: string | null;
+            /** Kind */
+            kind: string;
+            /** Change */
+            change: string;
+        };
+        /** ImportIn */
+        ImportIn: {
+            /** Name */
+            name: string;
+            /** Data */
+            data: string;
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+        };
+        /** ImportOut */
+        ImportOut: {
+            /** Applied */
+            applied: boolean;
+            /** Runbooks */
+            runbooks: components["schemas"]["ImportChange"][];
+            /** Files */
+            files: components["schemas"]["ImportChange"][];
+            /** Skipped */
+            skipped: components["schemas"]["ImportSkipped"][];
+        };
+        /** ImportSkipped */
+        ImportSkipped: {
+            /** Path */
+            path: string;
+            /** Reason */
+            reason: string;
+        };
         /** IndexOut */
         IndexOut: {
             /** Uuid */
@@ -4146,6 +4362,13 @@ export interface components {
             requests: number;
             /** Last Seen */
             last_seen: string | null;
+        };
+        /** Library */
+        Library: {
+            /** Runbooks */
+            runbooks: components["schemas"]["RunbookSummary"][];
+            /** Files */
+            files: components["schemas"]["RunbookFileSummary"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -5437,6 +5660,140 @@ export interface components {
             /** Owns */
             owns: number;
         };
+        /** RunbookFileOut */
+        RunbookFileOut: {
+            /** Id */
+            id: number;
+            /** Path */
+            path: string;
+            /** Kind */
+            kind: string;
+            /** Language */
+            language: string;
+            /** Version */
+            version: number;
+            /** Imported At */
+            imported_at: string | null;
+            /** Content */
+            content: string;
+            /** Folder */
+            folder: string;
+            /** Relative */
+            relative: string;
+            /** Doc */
+            doc: string;
+            /** Usage */
+            usage: string;
+            /** Arguments */
+            arguments: components["schemas"]["ScriptArgument"][];
+            /** Environment */
+            environment: string[];
+            /** Variables */
+            variables: string[];
+            /** Used By */
+            used_by: components["schemas"]["RunbookSummary"][];
+        };
+        /** RunbookFileSummary */
+        RunbookFileSummary: {
+            /** Id */
+            id: number;
+            /** Path */
+            path: string;
+            /** Kind */
+            kind: string;
+            /** Language */
+            language: string;
+            /** Version */
+            version: number;
+            /** Imported At */
+            imported_at: string | null;
+        };
+        /** RunbookOut */
+        RunbookOut: {
+            /** Slug */
+            slug: string;
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
+            /** Platform */
+            platform: string;
+            /** Kind */
+            kind: string;
+            /** Order */
+            order: number | null;
+            /** Version */
+            version: number;
+            /** Imported At */
+            imported_at: string | null;
+            /** Imported By */
+            imported_by: string | null;
+            /** Body */
+            body: string;
+            /** Links */
+            links: {
+                [key: string]: string;
+            };
+            /** Variables */
+            variables: string[];
+            /** Files */
+            files: components["schemas"]["RunbookFileSummary"][];
+        };
+        /** RunbookSummary */
+        RunbookSummary: {
+            /** Slug */
+            slug: string;
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
+            /** Platform */
+            platform: string;
+            /** Kind */
+            kind: string;
+            /** Order */
+            order: number | null;
+            /** Version */
+            version: number;
+            /** Imported At */
+            imported_at: string | null;
+            /** Imported By */
+            imported_by: string | null;
+        };
+        /** RunbookVersion */
+        RunbookVersion: {
+            /** Version */
+            version: number;
+            /** Title */
+            title: string | null;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string | null;
+        };
+        /** RunbookVersionDetail */
+        RunbookVersionDetail: {
+            /** Version */
+            version: number;
+            /** Title */
+            title: string | null;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string | null;
+            /** Content */
+            content: string;
+        };
         /** SampleAccount */
         SampleAccount: {
             /**
@@ -5530,6 +5887,13 @@ export interface components {
             };
             /** Error */
             error: string | null;
+        };
+        /** ScriptArgument */
+        ScriptArgument: {
+            /** Name */
+            name: string;
+            /** Example */
+            example: string;
         };
         /** ScriptIn */
         ScriptIn: {
@@ -6186,6 +6550,34 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VariableOut */
+        VariableOut: {
+            /** Name */
+            name: string;
+            /** Example */
+            example: string;
+            /** Comment */
+            comment: string;
+            /** Group */
+            group: string;
+            /** Computed */
+            computed: boolean;
+            /** Secret */
+            secret: boolean;
+            /** Value */
+            value: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** VariablesIn */
+        VariablesIn: {
+            /** Values */
+            values: {
+                [key: string]: string | null;
+            };
         };
         /** VersionOut */
         VersionOut: {
@@ -10536,6 +10928,300 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_api_runbooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+        };
+    };
+    variables_api_runbooks_variables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariableOut"][];
+                };
+            };
+        };
+    };
+    save_variables_api_runbooks_variables_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariablesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariableOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_library_api_runbooks_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_file_api_runbooks_files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_versions_api_runbooks_files__file_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_version_api_runbooks_files__file_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookVersionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_runbook_api_runbooks__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runbook_versions_api_runbooks__slug__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runbook_version_api_runbooks__slug__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookVersionDetail"];
                 };
             };
             /** @description Validation Error */

@@ -36,6 +36,11 @@ const RequestWizard = lazy(() => import('./pages/requests/RequestWizard').then((
 const GuidesPage = lazy(() => import('./pages/guides/GuidesPage').then((m) => ({ default: m.GuidesPage })))
 const GuidePage = lazy(() => import('./pages/guides/GuidePage').then((m) => ({ default: m.GuidePage })))
 const GuideEditor = lazy(() => import('./pages/guides/GuideEditor').then((m) => ({ default: m.GuideEditor })))
+const RunbooksPage = lazy(() => import('./pages/runbooks/RunbooksPage').then((m) => ({ default: m.RunbooksPage })))
+const RunbookPage = lazy(() => import('./pages/runbooks/RunbookPage').then((m) => ({ default: m.RunbookPage })))
+const RunbookFilePage = lazy(() =>
+  import('./pages/runbooks/RunbookFilePage').then((m) => ({ default: m.RunbookFilePage })),
+)
 const HelpPage = lazy(() => import('./pages/help/HelpPage').then((m) => ({ default: m.HelpPage })))
 const HelpArticlePage = lazy(() => import('./pages/help/HelpArticlePage').then((m) => ({ default: m.HelpArticlePage })))
 const AutomationsPage = lazy(() =>
@@ -119,6 +124,31 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole role="admin">
             <GuideEditor />
+          </RequireRole>
+        ),
+      },
+      // The DBA team's runbooks and scripts, from their git repository.
+      {
+        path: 'runbooks',
+        element: (
+          <RequireRole role="admin">
+            <RunbooksPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'runbooks/files/:fileId',
+        element: (
+          <RequireRole role="admin">
+            <RunbookFilePage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'runbooks/:slug',
+        element: (
+          <RequireRole role="admin">
+            <RunbookPage />
           </RequireRole>
         ),
       },

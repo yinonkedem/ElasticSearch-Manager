@@ -1,5 +1,26 @@
 # Changes
 
+## 2.1.0
+
+**Runbooks and scripts from your git repository.**
+
+- **Runbooks** (admins): the DBA team's runbooks, scripts and templates, imported from a .zip of your git
+  repository (GitHub's **Download ZIP**, or `git archive`). A runbook is a Markdown file that starts with a short
+  header (`topic`, `platform`, `kind`, `order`); the scripts, templates and settings files in its folder come with
+  it.
+- The import first shows what is new, changed, removed or unchanged, and nothing is kept until you apply it. Every
+  change is a version; a runbook that left the repository is kept as removed, never deleted.
+- Runbooks are grouped by topic, with an option per platform (**On VMs**, **On Kubernetes**), and open with their
+  steps on the side to tick as you go.
+- **Your values**: the runbooks' variables (`export HARBOR=...`) filled in once per portal, so per environment, and
+  shown highlighted in every command, ready to copy. Passwords are never kept. **Download env.sh** gives all of
+  them in one file.
+- Scripts show what they say about themselves and the command that runs them, with fields for their arguments;
+  the portal never runs them. Templates are shown and downloaded with your values filled in.
+- Links between runbooks and to their scripts open in the portal.
+
+No settings to change: the upgrade adds the new tables.
+
 ## 2.0.0
 
 **Your PostgreSQL only: the portal connects to the database you give it, and installs none.**

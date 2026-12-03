@@ -1,0 +1,229 @@
+import { CodeOutlined, FileTextOutlined, ImportOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Col, Empty, Flex, Input, Row, Segmented, Skeleton, Table, Tabs, Tag, Typography } from 'antd'
+import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+
+import type { RunbookFileSummary, RunbookSummary } from '../../api/client'
+import { t } from '../../i18n'
+import { ago } from '../../utils/format'
+import { ImportModal } from './ImportModal'
+import { fileKindLabel, KindTag, PLATFORM_ORDER, platformLabel, useLibrary, VariablesForm } from './shared'
+
+const HEADER = `---
+topic: Filebeat          # runbooks with the same topic are grouped together
+platform: vms            # vms or kubernetes
+kind: runbook            # runbook (steps), explainer, or reference
+order: 6                 # place in the list (optional)
+---
+
+# Install Filebeat on the RHEL servers`
+
+interface Topic {
+  name: string
+  order: number
+  runbooks: RunbookSummary[]
+}
+
+function topicsOf(runbooks: RunbookSummary[]): Topic[] {
+  const topics = new Map<string, Topic>()
+  for (const r of runbooks) {
+    const topic = topics.get(r.topic) ?? { name: r.topic, order: Number.MAX_SAFE_INTEGER, runbooks: [] }
+    topic.order = Math.min(topic.order, r.order ?? Number.MAX_SAFE_INTEGER)
+    topic.runbooks.push(r)
+    topics.set(r.topic, topic)
+  }
+  for (const topic of topics.values()) topic.runbooks.sort((a, b) => PLATFORM_ORDER.indexOf(a.platform) - PLATFORM_ORDER.indexOf(b.platform) || a.title.localeCompare(b.title))
+  return [...topics.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+}
+
+function TopicCard({ topic }: { topic: Topic }) {
+  const platforms = new Set(topic.runbooks.map((r) => r.platform))
+  const steps = topic.runbooks.some((r) => r.kind === 'runbook')
+  const missing = steps && !platforms.has('any') ? ['kubernetes', 'vms'].filter((p) => !platforms.has(p)) : []
+  return (
+    <Card title={<span dir="auto">{topic.name}</span>} size="small" style={{ height: '100%' }}>
+      <Flex vertical gap={10}>
+        {topic.runbooks.map((r) => (
+          <Link key={r.slug} to={`/runbooks/${r.slug}`} className="esm-runbook-option">
+            <Flex vertical gap={2}>
+              <Flex gap={6} align="center" wrap>
+                <Typography.Text strong>{platformLabel(r.platform)}</Typography.Text>
+                <KindTag kind={r.kind} />
+              </Flex>
+              <Typography.Text type="secondary" dir="auto" style={{ fontSize: 13 }}>
+                {r.title}
+              </Typography.Text>
+            </Flex>
+          </Link>
+        ))}
+        {missing.map((p) => (
+          <Typography.Text key={p} type="secondary" style={{ fontSize: 13 }}>
+            {t('{platform}: not written yet', { platform: platformLabel(p) })}
+          </Typography.Text>
+        ))}
+      </Flex>
+    </Card>
+  )
+}
+
+/** The DBA team's runbooks by topic, with an option per platform; their scripts and files; their variables. */
+export function RunbooksPage() {
+  const library = useLibrary()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') ?? 'topics'
+  const [platform, setPlatform] = useState<string>('all')
+  const [query, setQuery] = useState('')
+  const [importing, setImporting] = useState(false)
+
+  const topics = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const shown = (library.data?.runbooks ?? []).filter(
+      (r) =>
+        (platform === 'all' || r.platform === platform || r.platform === 'any') &&
+        (!q || `${r.topic} ${r.title} ${r.path}`.toLowerCase().includes(q)),
+    )
+    return topicsOf(shown)
+  }, [library.data, platform, query])
+  const files = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (library.data?.files ?? []).filter((f) => !q || f.path.toLowerCase().includes(q))
+  }, [library.data, query])
+
+  if (library.isPending) return <Skeleton active />
+  if (library.isError) return <Alert type="error" showIcon title={library.error.message} />
+  const empty = library.data.runbooks.length === 0
+  const latest = library.data.runbooks.reduce<RunbookSummary | null>((a, r) => (!a || (r.imported_at ?? '') > (a.imported_at ?? '') ? r : a), null)
+
+  return (
+    <Flex vertical gap={16}>
+      <Flex justify="space-between" align="start" gap={12} wrap>
+        <Flex vertical gap={4}>
+          <Typography.Title level={3} style={{ margin: 0 }}>
+            {t('Runbooks')}
+          </Typography.Title>
+          <Typography.Text type="secondary">
+            {latest?.imported_at
+              ? t('The DBA team runbooks and scripts, from git. Last import {when} by {user}.', { when: ago(latest.imported_at), user: latest.imported_by ?? '?' })
+              : t('The DBA team runbooks and scripts, from git.')}
+          </Typography.Text>
+        </Flex>
+        <Button type="primary" icon={<ImportOutlined />} onClick={() => setImporting(true)}>
+          {t('Import from git')}
+        </Button>
+      </Flex>
+
+      {empty ? (
+        <Card>
+          <Empty description={t('No runbooks yet')}>
+            <Flex vertical gap={12} align="center">
+              <Typography.Paragraph style={{ maxWidth: 640, margin: 0 }}>
+                {t('Download your runbooks repository as a .zip and import it. Every Markdown file that starts with this header becomes a runbook; the scripts and templates in its folder come with it.')}
+              </Typography.Paragraph>
+              <pre dir="ltr" style={{ textAlign: 'start', margin: 0, padding: 12, borderRadius: 8, background: 'rgba(127,127,127,0.08)' }}>
+                {HEADER}
+              </pre>
+              <Button type="primary" icon={<ImportOutlined />} onClick={() => setImporting(true)}>
+                {t('Import from git')}
+              </Button>
+            </Flex>
+          </Empty>
+        </Card>
+      ) : (
+        <Tabs
+          activeKey={tab}
+          onChange={(key) => setParams(key === 'topics' ? {} : { tab: key }, { replace: true })}
+          tabBarExtraContent={
+            tab !== 'variables' ? (
+              <Input
+                allowClear
+                prefix={<SearchOutlined />}
+                placeholder={tab === 'files' ? t('Search files') : t('Search runbooks')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                style={{ width: 240 }}
+              />
+            ) : undefined
+          }
+          items={[
+            {
+              key: 'topics',
+              label: (
+                <span>
+                  <FileTextOutlined /> {t('Runbooks')}
+                </span>
+              ),
+              children: (
+                <Flex vertical gap={12}>
+                  <Segmented
+                    value={platform}
+                    onChange={(value) => setPlatform(String(value))}
+                    options={[
+                      { value: 'all', label: t('All platforms') },
+                      { value: 'kubernetes', label: platformLabel('kubernetes') },
+                      { value: 'vms', label: platformLabel('vms') },
+                    ]}
+                    style={{ alignSelf: 'start' }}
+                  />
+                  {topics.length ? (
+                    <Row gutter={[16, 16]}>
+                      {topics.map((topic) => (
+                        <Col key={topic.name} xs={24} md={12} xl={8}>
+                          <TopicCard topic={topic} />
+                        </Col>
+                      ))}
+                    </Row>
+                  ) : (
+                    <Empty description={t('No runbook matches')} />
+                  )}
+                </Flex>
+              ),
+            },
+            {
+              key: 'files',
+              label: (
+                <span>
+                  <CodeOutlined /> {t('Scripts and files')} ({library.data.files.length})
+                </span>
+              ),
+              children: (
+                <Table<RunbookFileSummary>
+                  rowKey="id"
+                  size="small"
+                  dataSource={files}
+                  pagination={{ pageSize: 50, hideOnSinglePage: true }}
+                  columns={[
+                    {
+                      title: t('File'),
+                      dataIndex: 'path',
+                      render: (path: string, f) => (
+                        <Flex vertical>
+                          <Link to={`/runbooks/files/${f.id}`}>{path.split('/').pop()}</Link>
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                            {path}
+                          </Typography.Text>
+                        </Flex>
+                      ),
+                    },
+                    { title: t('Kind'), dataIndex: 'kind', width: 160, render: (kind: string) => <Tag>{fileKindLabel(kind)}</Tag> },
+                    { title: t('Language'), dataIndex: 'language', width: 120 },
+                    { title: t('Imported'), dataIndex: 'imported_at', width: 160, render: (when: string | null) => ago(when) },
+                  ]}
+                />
+              ),
+            },
+            {
+              key: 'variables',
+              label: t('Your values'),
+              children: (
+                <Card style={{ maxWidth: 820 }}>
+                  <VariablesForm />
+                </Card>
+              ),
+            },
+          ]}
+        />
+      )}
+      <ImportModal open={importing} onClose={() => setImporting(false)} />
+    </Flex>
+  )
+}

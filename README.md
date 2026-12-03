@@ -38,6 +38,8 @@ in each environment, how to connect your clusters, and how to use it. Each part 
   usage by project, request turnaround.
 - **Guides, runbooks and automations:** guides for the teams and runbooks for the DBA team (a visual editor
   like a word processor, or Markdown; Word files import), and changes made from a few fields with a dry run.
+- **Runbooks from git:** the DBA team's runbooks, scripts and templates imported from their git repository, by
+  topic with an option per platform (VMs, Kubernetes), with your values filled in every command.
 - **Hebrew and English, light and dark,** chosen by each person; **help** for every page, with tours.
 
 ## How it is built
@@ -359,6 +361,7 @@ The portal's own checklist is in **Help → Set up a new environment's portal**.
 | **Advisor** | Findings of the best-practice checks, each with a fix to run in Dev Tools; acknowledge or suppress |
 | **Reports** | Disk capacity forecast, growth, usage by project, request turnaround; CSV |
 | **Guides** | Guides for the teams and runbooks for the DBA team |
+| **Runbooks** (admins) | The DBA team's runbooks and scripts from git: by topic and platform, steps to tick, your values in every command |
 | **Automations** (admins) | Changes made from a few fields: a dry run, then apply or a script |
 | **Help** | An article for every page, in Hebrew and English, with tours. The **?** button opens the page's article |
 

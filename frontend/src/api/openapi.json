@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -6709,6 +6709,419 @@
           }
         }
       }
+    },
+    "/api/runbooks": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Library",
+        "description": "Every runbook and file in the portal (the removed ones stay in the database, not here).",
+        "operationId": "library_api_runbooks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Library"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/variables": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Variables",
+        "description": "The runbooks' variables, with the value filled in for this portal's environment.",
+        "operationId": "variables_api_runbooks_variables_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VariableOut"
+                  },
+                  "type": "array",
+                  "title": "Response Variables Api Runbooks Variables Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Save Variables",
+        "description": "Keep the values of this environment; passwords and worked-out values are refused, never kept.",
+        "operationId": "save_variables_api_runbooks_variables_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariablesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VariableOut"
+                  },
+                  "type": "array",
+                  "title": "Response Save Variables Api Runbooks Variables Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/import": {
+      "post": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Import Library",
+        "description": "A .zip of the repository (or of one folder of it): with `dry_run`, what would change; without, it is\napplied. Runbooks and files that left the repository are kept as removed, with their versions.",
+        "operationId": "import_library_api_runbooks_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/files/{file_id}": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Get File",
+        "description": "A script, template or settings file: its text, what it says about itself, and the runbooks that link\nto it.",
+        "operationId": "get_file_api_runbooks_files__file_id__get",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunbookFileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/files/{file_id}/versions": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "File Versions",
+        "operationId": "file_versions_api_runbooks_files__file_id__versions_get",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunbookVersion"
+                  },
+                  "title": "Response File Versions Api Runbooks Files  File Id  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/files/{file_id}/versions/{version}": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "File Version",
+        "operationId": "file_version_api_runbooks_files__file_id__versions__version__get",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunbookVersionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/{slug}": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Get Runbook",
+        "operationId": "get_runbook_api_runbooks__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunbookOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/{slug}/versions": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Runbook Versions",
+        "operationId": "runbook_versions_api_runbooks__slug__versions_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunbookVersion"
+                  },
+                  "title": "Response Runbook Versions Api Runbooks  Slug  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/{slug}/versions/{version}": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Runbook Version",
+        "operationId": "runbook_version_api_runbooks__slug__versions__version__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunbookVersionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13056,6 +13469,142 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "ImportChange": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "kind",
+          "change"
+        ],
+        "title": "ImportChange"
+      },
+      "ImportIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "data"
+        ],
+        "title": "ImportIn"
+      },
+      "ImportOut": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "runbooks": {
+            "items": {
+              "$ref": "#/components/schemas/ImportChange"
+            },
+            "type": "array",
+            "title": "Runbooks"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ImportChange"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSkipped"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "runbooks",
+          "files",
+          "skipped"
+        ],
+        "title": "ImportOut"
+      },
+      "ImportSkipped": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "ImportSkipped"
+      },
       "IndexOut": {
         "properties": {
           "uuid": {
@@ -13424,6 +13973,30 @@
           "last_seen"
         ],
         "title": "IpRow"
+      },
+      "Library": {
+        "properties": {
+          "runbooks": {
+            "items": {
+              "$ref": "#/components/schemas/RunbookSummary"
+            },
+            "type": "array",
+            "title": "Runbooks"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RunbookFileSummary"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runbooks",
+          "files"
+        ],
+        "title": "Library"
       },
       "LoginRequest": {
         "properties": {
@@ -17567,6 +18140,435 @@
         ],
         "title": "RuleOut"
       },
+      "RunbookFileOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "imported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported At"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "relative": {
+            "type": "string",
+            "title": "Relative"
+          },
+          "doc": {
+            "type": "string",
+            "title": "Doc"
+          },
+          "usage": {
+            "type": "string",
+            "title": "Usage"
+          },
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/ScriptArgument"
+            },
+            "type": "array",
+            "title": "Arguments"
+          },
+          "environment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Environment"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "used_by": {
+            "items": {
+              "$ref": "#/components/schemas/RunbookSummary"
+            },
+            "type": "array",
+            "title": "Used By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "language",
+          "version",
+          "imported_at",
+          "content",
+          "folder",
+          "relative",
+          "doc",
+          "usage",
+          "arguments",
+          "environment",
+          "variables",
+          "used_by"
+        ],
+        "title": "RunbookFileOut"
+      },
+      "RunbookFileSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "imported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "language",
+          "version",
+          "imported_at"
+        ],
+        "title": "RunbookFileSummary"
+      },
+      "RunbookOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "imported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported At"
+          },
+          "imported_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported By"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "links": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Links"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RunbookFileSummary"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "path",
+          "title",
+          "topic",
+          "platform",
+          "kind",
+          "order",
+          "version",
+          "imported_at",
+          "imported_by",
+          "body",
+          "links",
+          "variables",
+          "files"
+        ],
+        "title": "RunbookOut"
+      },
+      "RunbookSummary": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "imported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported At"
+          },
+          "imported_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "path",
+          "title",
+          "topic",
+          "platform",
+          "kind",
+          "order",
+          "version",
+          "imported_at",
+          "imported_by"
+        ],
+        "title": "RunbookSummary"
+      },
+      "RunbookVersion": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "saved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "title",
+          "saved_at",
+          "saved_by"
+        ],
+        "title": "RunbookVersion"
+      },
+      "RunbookVersionDetail": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "saved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved By"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "title",
+          "saved_at",
+          "saved_by",
+          "content"
+        ],
+        "title": "RunbookVersionDetail"
+      },
       "SampleAccount": {
         "properties": {
           "auth_type": {
@@ -17854,6 +18856,24 @@
           "error"
         ],
         "title": "ScanOut"
+      },
+      "ScriptArgument": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "example"
+        ],
+        "title": "ScriptArgument"
       },
       "ScriptIn": {
         "properties": {
@@ -20062,6 +21082,105 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VariableOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "computed": {
+            "type": "boolean",
+            "title": "Computed"
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "example",
+          "comment",
+          "group",
+          "computed",
+          "secret",
+          "value",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "VariableOut"
+      },
+      "VariablesIn": {
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 500,
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "title": "VariablesIn"
       },
       "VersionOut": {
         "properties": {

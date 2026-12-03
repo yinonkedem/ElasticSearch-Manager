@@ -25,6 +25,7 @@ in the [README](../README.md).
 | M15 | Links between the environments' portals: each portal shows the others at the top of every page and opens them in a new tab on the same kind of page; the portals never connect to each other | done: **v1.7.0** |
 | M16 | Your own PostgreSQL (for example Tanzu Postgres) instead of the bundled one: the operator's Secret read as it is, TLS checked with the instance's CA, backups with the operator, tested in kind the Tanzu way | done: **v1.8.0** |
 | M17 | Your PostgreSQL only: the chart installs no database (settings in one `postgresql` section), the bundle holds one image, the kind tests run on a stand-in for Tanzu Postgres | done: **v2.0.0** |
+| M18 | Runbooks and scripts from the DBA team's git repository: a .zip imported after showing what changes (versions kept, nothing deleted), topics with an option per platform (VMs, Kubernetes), steps to tick, the runbooks' variables filled in once per environment and shown in every command, scripts with the command that runs them, templates filled in for download | done: **v2.1.0** |
 
 ## Repository layout
 

@@ -1008,5 +1008,15 @@
   "A portal's address is only its web address: no user name, no ? and no #": "כתובת של פורטל היא רק כתובת האינטרנט שלו: בלי שם משתמש, בלי ? ובלי #",
   "Give the portal a name, for example Production": "יש לתת לפורטל שם, למשל Production",
   "A color is written #rrggbb, for example #b42318": "צבע נכתב בצורה #rrggbb, למשל #b42318",
-  "{url} is listed twice": "הכתובת {url} מופיעה פעמיים ברשימה"
+  "{url} is listed twice": "הכתובת {url} מופיעה פעמיים ברשימה",
+  "No runbook in {file}: a runbook is a Markdown file that starts with a topic: header": "אין ב-{file} אף runbook: runbook הוא קובץ Markdown שמתחיל בכותרת עם topic:",
+  "Runbook not found": "ה-runbook לא נמצא",
+  "No runbook uses the variable {name}": "אף runbook לא משתמש במשתנה {name}",
+  "{name} is a password or key: the portal never keeps it": "{name} הוא סיסמה או מפתח: הפורטל אף פעם לא שומר אותו",
+  "{name} is worked out on the server, not filled in": "את {name} מחשבים על השרת, לא ממלאים בטופס",
+  "{name}: one line, up to 1000 characters": "{name}: שורה אחת, עד 1000 תווים",
+  "larger than {size} KB": "גדול מ-{size} KB",
+  "not a text file": "לא קובץ טקסט",
+  "not a script, template or settings file": "לא סקריפט, תבנית או קובץ הגדרות",
+  "argument {number}": "פרמטר {number}"
 }
