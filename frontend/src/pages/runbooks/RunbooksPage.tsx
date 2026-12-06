@@ -3,7 +3,7 @@ import { Alert, Button, Card, Col, Empty, Flex, Input, Row, Segmented, Skeleton,
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import type { RunbookFileSummary, RunbookSummary } from '../../api/client'
+import type { RunbookFileSummary, RunbookLibrary, RunbookSummary } from '../../api/client'
 import { t } from '../../i18n'
 import { ago } from '../../utils/format'
 import { ImportModal } from './ImportModal'
@@ -66,6 +66,84 @@ function TopicCard({ topic }: { topic: Topic }) {
   )
 }
 
+const FILE_COLUMNS = [
+  {
+    key: 'name',
+    width: 280,
+    render: (_: unknown, f: RunbookFileSummary) => (
+      <Link to={`/runbooks/files/${f.id}`} dir="ltr" style={{ fontFamily: 'var(--esm-mono, monospace)' }}>
+        {f.path.split('/').pop()}
+      </Link>
+    ),
+  },
+  {
+    key: 'summary',
+    render: (_: unknown, f: RunbookFileSummary) => (
+      <Typography.Text type="secondary" dir="auto">
+        {f.summary}
+      </Typography.Text>
+    ),
+  },
+  { key: 'kind', width: 140, align: 'end' as const, render: (_: unknown, f: RunbookFileSummary) => <Tag>{fileKindLabel(f.kind)}</Tag> },
+]
+
+function FileRows({ files }: { files: RunbookFileSummary[] }) {
+  return <Table<RunbookFileSummary> rowKey="id" size="small" showHeader={false} pagination={false} dataSource={files} columns={FILE_COLUMNS} />
+}
+
+/** The scripts and files under the runbook that uses them, in the order the runbook names them. A file that
+ * several runbooks use shows under each of them. */
+function FilesByRunbook({ library, platform, query }: { library: RunbookLibrary; platform: string; query: string }) {
+  const q = query.trim().toLowerCase()
+  const byId = new Map(library.files.map((f) => [f.id, f]))
+  const matches = (f: RunbookFileSummary) => !q || `${f.path} ${f.summary}`.toLowerCase().includes(q)
+  const shown = library.runbooks.filter((r) => platform === 'all' || r.platform === platform || r.platform === 'any')
+  const groups = topicsOf(shown)
+    .flatMap((topic) => topic.runbooks)
+    .map((r) => {
+      const all = (library.uses[r.slug] ?? []).map((id) => byId.get(id)).filter((f): f is RunbookFileSummary => !!f)
+      const titled = !!q && `${r.title} ${r.topic}`.toLowerCase().includes(q)
+      return { runbook: r, files: titled ? all : all.filter(matches) }
+    })
+    .filter((g) => g.files.length)
+  const named = new Set(Object.values(library.uses).flat())
+  const others = platform === 'all' ? library.files.filter((f) => !named.has(f.id) && matches(f)) : []
+
+  if (!groups.length && !others.length) return <Empty description={t('No file matches')} />
+  return (
+    <Flex vertical gap={16}>
+      {groups.map(({ runbook: r, files }) => (
+        <Card
+          key={r.slug}
+          size="small"
+          title={
+            <Flex gap={8} align="center" wrap>
+              <Link to={`/runbooks/${r.slug}`} dir="auto">
+                {r.title}
+              </Link>
+            </Flex>
+          }
+          extra={
+            <Flex gap={6} align="center">
+              <Typography.Text type="secondary" dir="auto" style={{ fontSize: 12 }}>
+                {r.topic}
+              </Typography.Text>
+              <Tag color={r.platform === 'vms' ? 'geekblue' : 'cyan'}>{platformLabel(r.platform)}</Tag>
+            </Flex>
+          }
+        >
+          <FileRows files={files} />
+        </Card>
+      ))}
+      {others.length > 0 && (
+        <Card size="small" title={t('Not named in any runbook')}>
+          <FileRows files={others} />
+        </Card>
+      )}
+    </Flex>
+  )
+}
+
 /** The DBA team's runbooks by topic, with an option per platform; their scripts and files; their variables. */
 export function RunbooksPage() {
   const library = useLibrary()
@@ -74,6 +152,7 @@ export function RunbooksPage() {
   const [platform, setPlatform] = useState<string>('all')
   const [query, setQuery] = useState('')
   const [importing, setImporting] = useState(false)
+  const [fileView, setFileView] = useState<string>('runbook')
 
   const topics = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -86,7 +165,7 @@ export function RunbooksPage() {
   }, [library.data, platform, query])
   const files = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (library.data?.files ?? []).filter((f) => !q || f.path.toLowerCase().includes(q))
+    return (library.data?.files ?? []).filter((f) => !q || `${f.path} ${f.summary}`.toLowerCase().includes(q))
   }, [library.data, query])
 
   if (library.isPending) return <Skeleton active />
@@ -186,29 +265,56 @@ export function RunbooksPage() {
                 </span>
               ),
               children: (
-                <Table<RunbookFileSummary>
-                  rowKey="id"
-                  size="small"
-                  dataSource={files}
-                  pagination={{ pageSize: 50, hideOnSinglePage: true }}
-                  columns={[
-                    {
-                      title: t('File'),
-                      dataIndex: 'path',
-                      render: (path: string, f) => (
-                        <Flex vertical>
-                          <Link to={`/runbooks/files/${f.id}`}>{path.split('/').pop()}</Link>
-                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                            {path}
-                          </Typography.Text>
-                        </Flex>
-                      ),
-                    },
-                    { title: t('Kind'), dataIndex: 'kind', width: 160, render: (kind: string) => <Tag>{fileKindLabel(kind)}</Tag> },
-                    { title: t('Language'), dataIndex: 'language', width: 120 },
-                    { title: t('Imported'), dataIndex: 'imported_at', width: 160, render: (when: string | null) => ago(when) },
-                  ]}
-                />
+                <Flex vertical gap={12}>
+                  <Flex gap={12} wrap>
+                    <Segmented
+                      value={fileView}
+                      onChange={(value) => setFileView(String(value))}
+                      options={[
+                        { value: 'runbook', label: t('By runbook') },
+                        { value: 'list', label: t('All files') },
+                      ]}
+                    />
+                    {fileView === 'runbook' && (
+                      <Segmented
+                        value={platform}
+                        onChange={(value) => setPlatform(String(value))}
+                        options={[
+                          { value: 'all', label: t('All platforms') },
+                          { value: 'kubernetes', label: platformLabel('kubernetes') },
+                          { value: 'vms', label: platformLabel('vms') },
+                        ]}
+                      />
+                    )}
+                  </Flex>
+                  {fileView === 'runbook' ? (
+                    <FilesByRunbook library={library.data} platform={platform} query={query} />
+                  ) : (
+                    <Table<RunbookFileSummary>
+                      rowKey="id"
+                      size="small"
+                      dataSource={files}
+                      pagination={{ pageSize: 50, hideOnSinglePage: true }}
+                      columns={[
+                        {
+                          title: t('File'),
+                          dataIndex: 'path',
+                          render: (path: string, f) => (
+                            <Flex vertical>
+                              <Link to={`/runbooks/files/${f.id}`}>{path.split('/').pop()}</Link>
+                              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                {path}
+                              </Typography.Text>
+                            </Flex>
+                          ),
+                        },
+                        { title: t('What it does'), dataIndex: 'summary', render: (summary: string) => <Typography.Text type="secondary">{summary}</Typography.Text> },
+                        { title: t('Kind'), dataIndex: 'kind', width: 160, render: (kind: string) => <Tag>{fileKindLabel(kind)}</Tag> },
+                        { title: t('Imported'), dataIndex: 'imported_at', width: 160, render: (when: string | null) => ago(when) },
+                      ]}
+                    />
+                  )}
+                </Flex>
               ),
             },
             {

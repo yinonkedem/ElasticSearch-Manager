@@ -2215,7 +2215,7 @@ export interface paths {
         /**
          * Get File
          * @description A script, template or settings file: its text, what it says about itself, and the runbooks that link
-         *     to it.
+         *     to it or name it.
          */
         get: operations["get_file_api_runbooks_files__file_id__get"];
         put?: never;
@@ -4369,6 +4369,10 @@ export interface components {
             runbooks: components["schemas"]["RunbookSummary"][];
             /** Files */
             files: components["schemas"]["RunbookFileSummary"][];
+            /** Uses */
+            uses: {
+                [key: string]: number[];
+            };
         };
         /** LoginRequest */
         LoginRequest: {
@@ -5674,6 +5678,11 @@ export interface components {
             version: number;
             /** Imported At */
             imported_at: string | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
             /** Content */
             content: string;
             /** Folder */
@@ -5707,6 +5716,11 @@ export interface components {
             version: number;
             /** Imported At */
             imported_at: string | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
         };
         /** RunbookOut */
         RunbookOut: {

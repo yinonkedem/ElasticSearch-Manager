@@ -482,3 +482,38 @@ def links(body: str, path: str, targets: dict[str, str]) -> dict[str, str]:
         if portal:
             out[href] = f"{portal}#{fragment}" if fragment else portal
     return out
+
+
+def files_of(body: str, path: str, file_paths: list[str]) -> list[str]:
+    """The files of the library a runbook uses, in the order it first names them: the ones it links to, and
+    the ones in its folder it names in its text (`preflight.sh`, `scripts/check.sh`)."""
+    folder = posixpath.dirname(path)
+    found: dict[str, int] = {}
+    for match in LINK.finditer(body):
+        target = match[1].partition("#")[0]
+        if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("/"):
+            continue
+        resolved = posixpath.normpath(posixpath.join(folder, target))
+        if resolved in file_paths:
+            found.setdefault(resolved, match.start())
+    for file_path in file_paths:
+        if folder and not file_path.startswith(f"{folder}/"):
+            continue
+        relative = file_path[len(folder) + 1 :] if folder else file_path
+        for name in dict.fromkeys([relative, posixpath.basename(file_path)]):
+            mention = re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", body)
+            if mention:
+                found[file_path] = min(found.get(file_path, mention.start()), mention.start())
+    return sorted(found, key=lambda p: found[p])
+
+
+def summary_line(doc: str) -> str:
+    """The first sentence-like line of a script's description, without its own file name in front."""
+    for line in doc.splitlines():
+        line = line.strip()
+        if not line or re.match(r"^(usage|example)s?:", line, re.I) or set(line) <= set("-=#* "):
+            continue
+        line = re.sub(r"^[\w.-]+\.(?:sh|bash|py|ps1)\s*[-:\u2014\u2013]+\s*", "", line)
+        line = re.sub(r",?\s*(?:in this order|as follows|like this)?\s*:$", ".", line)
+        return line[:200]
+    return ""

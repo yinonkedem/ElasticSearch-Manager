@@ -40,11 +40,13 @@ class RunbookFileSummary(BaseModel):
     language: str
     version: int
     imported_at: datetime | None
+    summary: str = ""  # what a script says it does, in one line
 
 
 class Library(BaseModel):
     runbooks: list[RunbookSummary]
     files: list[RunbookFileSummary]
+    uses: dict[str, list[int]]  # runbook slug -> the ids of the files it links to or names, in its order
 
 
 class RunbookOut(RunbookSummary):
@@ -141,7 +143,10 @@ async def _active_files(db: AsyncSession) -> list[RunbookFile]:
 
 
 def _file_summary(f: RunbookFile) -> RunbookFileSummary:
-    return RunbookFileSummary.model_validate(f, from_attributes=True)
+    out = RunbookFileSummary.model_validate(f, from_attributes=True)
+    if f.kind == "script":
+        out.summary = runbooks.summary_line(runbooks.script_info(f.path, f.language, f.content).doc)
+    return out
 
 
 def _summary(r: Runbook) -> RunbookSummary:
@@ -171,9 +176,12 @@ def _folder_of(path: str, books: list[Runbook]) -> str:
 @router.get("")
 async def library(db: DbSession, admin: AdminUser) -> Library:
     """Every runbook and file in the portal (the removed ones stay in the database, not here)."""
+    books, files = await _active_runbooks(db), await _active_files(db)
+    ids = {f.path: f.id for f in files}
     return Library(
-        runbooks=[_summary(r) for r in await _active_runbooks(db)],
-        files=[_file_summary(f) for f in await _active_files(db)],
+        runbooks=[_summary(r) for r in books],
+        files=[_file_summary(f) for f in files],
+        uses={r.slug: [ids[p] for p in runbooks.files_of(r.body, r.path, list(ids))] for r in books},
     )
 
 
@@ -436,17 +444,11 @@ async def _file(db: AsyncSession, file_id: int) -> RunbookFile:
 @router.get("/files/{file_id}")
 async def get_file(file_id: int, db: DbSession, admin: AdminUser) -> RunbookFileOut:
     """A script, template or settings file: its text, what it says about itself, and the runbooks that link
-    to it."""
+    to it or name it."""
     found = await _file(db, file_id)
     books, files = await _active_runbooks(db), await _active_files(db)
     known = {v.name for v in _catalog(books, files)}
-    targets = _targets(books, files)
-    page = f"/runbooks/files/{found.id}"
-    used_by = [
-        _summary(r)
-        for r in books
-        if any(p.split("#", 1)[0] == page for p in runbooks.links(r.body, r.path, targets).values())
-    ]
+    used_by = [_summary(r) for r in books if found.path in runbooks.files_of(r.body, r.path, [found.path])]
     info = (
         runbooks.script_info(found.path, found.language, found.content)
         if found.kind == "script"
@@ -503,14 +505,15 @@ async def get_runbook(slug: str, db: DbSession, admin: AdminUser) -> RunbookOut:
     books, files = await _active_runbooks(db), await _active_files(db)
     targets = _targets(books, files)
     resolved = runbooks.links(found.body, found.path, targets)
-    linked = {p.split("#", 1)[0] for p in resolved.values()}
+    by_path = {f.path: f for f in files}
+    used = runbooks.files_of(found.body, found.path, list(by_path))
     known = {v.name for v in _catalog(books, files)}
     return RunbookOut(
         **_summary(found).model_dump(),
         body=found.body,
         links=resolved,
         variables=runbooks.names_used("\n".join(runbooks.code_blocks(found.body)), known),
-        files=[_file_summary(f) for f in files if f"/runbooks/files/{f.id}" in linked],
+        files=[_file_summary(by_path[p]) for p in used],
     )
 
 

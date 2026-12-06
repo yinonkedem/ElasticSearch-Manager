@@ -20,7 +20,11 @@ const LIBRARY = {
     summary('filebeat-k8s', 'Filebeat', 'kubernetes', 'Filebeat on ECK', 2),
     summary('filebeat-vms', 'Filebeat', 'vms', 'Filebeat on the RHEL servers', 2),
   ],
-  files: [{ id: 7, path: 'kubernetes/scripts/push-images.sh', kind: 'script', language: 'bash', version: 1, imported_at: WHEN }],
+  files: [
+    { id: 7, path: 'kubernetes/scripts/push-images.sh', kind: 'script', language: 'bash', version: 1, imported_at: WHEN, summary: 'load every image archive and push it' },
+    { id: 8, path: 'kubernetes/notes/old.sh', kind: 'script', language: 'bash', version: 1, imported_at: WHEN, summary: '' },
+  ],
+  uses: { '01-deploy': [7], 'filebeat-k8s': [7], 'filebeat-vms': [] },
 }
 const VARIABLE: Omit<RunbookVariable, 'name' | 'example'> = { comment: '', group: 'Deploy', computed: false, secret: false, array: false, value: null, updated_at: null, updated_by: null }
 const VARIABLES: RunbookVariable[] = [
@@ -107,6 +111,19 @@ describe('runbooks', () => {
     const user = userEvent.setup()
     await user.click(screen.getByText('On VMs', { selector: '.ant-segmented-item-label' }))
     expect(screen.queryByText('Deploy a cluster')).toBeNull()
+  })
+
+  it('shows the scripts under the runbooks that use them', async () => {
+    fakeApi(base())
+    show('/runbooks?tab=files')
+    const deploy = (await screen.findByRole('link', { name: 'Elasticsearch on ECK' })).closest('.ant-card') as HTMLElement
+    expect(within(deploy).getByRole('link', { name: 'push-images.sh' })).toHaveAttribute('href', '/runbooks/files/7')
+    expect(within(deploy).getByText('load every image archive and push it')).toBeInTheDocument()
+    const filebeat = screen.getByRole('link', { name: 'Filebeat on ECK' }).closest('.ant-card') as HTMLElement
+    expect(within(filebeat).getByRole('link', { name: 'push-images.sh' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Filebeat on the RHEL servers' })).toBeNull() // no files
+    const others = screen.getByText('Not named in any runbook').closest('.ant-card') as HTMLElement
+    expect(within(others).getByRole('link', { name: 'old.sh' })).toBeInTheDocument()
   })
 
   it('a runbook shows its steps, its links in the portal, and the commands with the values filled in', async () => {

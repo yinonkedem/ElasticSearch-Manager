@@ -22,7 +22,7 @@ const KINDS: Record<string, string> = {
 }
 const FILE_KINDS: Record<string, string> = {
   script: msg('Script'),
-  template: msg('Template'),
+  template: msg('Template file'),
   env: msg('Variables file'),
   config: msg('Settings file'),
 }

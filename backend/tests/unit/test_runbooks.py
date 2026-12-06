@@ -197,6 +197,37 @@ def test_links_to_other_runbooks_and_files_open_in_the_portal() -> None:
     }
 
 
+def test_a_runbook_uses_the_files_it_links_to_or_names() -> None:
+    body = (
+        "Run `preflight.sh` first, then [check](scripts/check.sh) and\n"
+        "```bash\nsudo scripts/check-network.sh\n```\n"
+        "Copy env.example.sh to env.sh. Not mylib.sh."
+    )
+    files = [
+        "vms/elk/scripts/check.sh",
+        "vms/elk/scripts/check-network.sh",
+        "vms/elk/scripts/preflight.sh",
+        "vms/elk/scripts/env.example.sh",
+        "vms/elk/scripts/lib.sh",
+        "k8s/scripts/preflight.sh",  # another runbook's folder
+    ]
+    assert runbooks.files_of(body, "vms/elk/01-deploy.md", files) == [
+        "vms/elk/scripts/preflight.sh",
+        "vms/elk/scripts/check.sh",
+        "vms/elk/scripts/check-network.sh",
+        "vms/elk/scripts/env.example.sh",
+    ]
+
+
+def test_a_script_says_what_it_is_for_in_one_line() -> None:
+    assert runbooks.summary_line(runbooks.script_info("s/push-images.sh", "bash", PUSH).doc) == (
+        "load every image archive and push it."
+    )
+    assert runbooks.summary_line("# ------\nUsage: x.sh <a>\n") == ""
+    upgrade = "upgrade.sh - upgrade this VM. Run as root, one VM at a time, in this order:"
+    assert runbooks.summary_line(upgrade) == "upgrade this VM. Run as root, one VM at a time."
+
+
 def test_short_names_are_unique() -> None:
     slugs = runbooks.unique_slugs(["a/01-deploy.md", "b/01-deploy.md", "c/files.md"], {"01-deploy"})
     assert slugs == {

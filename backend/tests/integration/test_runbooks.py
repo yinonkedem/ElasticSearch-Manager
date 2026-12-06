@@ -62,6 +62,10 @@ async def test_import_read_and_fill_in(
     assert next(r["topic"] for r in library["runbooks"]) == "Deploy a cluster"  # order 1 first
     files = {f["path"]: f["id"] for f in library["files"]}
     assert set(files) == {"k8s/scripts/push-images.sh", "k8s/scripts/env.example.sh"}
+    assert library["uses"]["01-deploy"] == [files["k8s/scripts/push-images.sh"]]
+    assert next(f["summary"] for f in library["files"] if f["path"].endswith("push-images.sh")) == (
+        "load every image archive and push it."
+    )
 
     deploy = (await client.get("/api/runbooks/01-deploy", headers=admin)).json()
     assert (

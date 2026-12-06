@@ -1,5 +1,17 @@
 # Changes
 
+## 2.1.2
+
+**Scripts under the runbook they belong to.**
+
+- **Scripts and files** now shows a header per runbook, and under it the scripts, templates and settings files it
+  uses, in the order the runbook names them. A runbook uses a file when it links to it or names it
+  (`preflight.sh`, `scripts/check.sh`), in its own folder. A file several runbooks use shows under each; files no
+  runbook names are listed at the end. **All files** still gives the plain list, and the platform choice works
+  here too.
+- Each script shows what it does in one line, taken from its own opening comment.
+- A runbook's page and a script's **Used by** find their files the same way.
+
 ## 2.1.1
 
 **Runbooks written with an env.sh, like the RHEL VMs runbook.**

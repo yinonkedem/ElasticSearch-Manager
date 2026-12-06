@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.1.0"
+    "version": "2.1.1"
   },
   "paths": {
     "/api/auth/login": {
@@ -6850,7 +6850,7 @@
           "runbooks"
         ],
         "summary": "Get File",
-        "description": "A script, template or settings file: its text, what it says about itself, and the runbooks that link\nto it.",
+        "description": "A script, template or settings file: its text, what it says about itself, and the runbooks that link\nto it or name it.",
         "operationId": "get_file_api_runbooks_files__file_id__get",
         "parameters": [
           {
@@ -13989,12 +13989,23 @@
             },
             "type": "array",
             "title": "Files"
+          },
+          "uses": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Uses"
           }
         },
         "type": "object",
         "required": [
           "runbooks",
-          "files"
+          "files",
+          "uses"
         ],
         "title": "Library"
       },
@@ -18174,6 +18185,11 @@
             ],
             "title": "Imported At"
           },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
           "content": {
             "type": "string",
             "title": "Content"
@@ -18276,6 +18292,11 @@
               }
             ],
             "title": "Imported At"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
           }
         },
         "type": "object",

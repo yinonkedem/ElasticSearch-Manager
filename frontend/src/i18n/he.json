@@ -1851,5 +1851,10 @@
   "{count} files next to the runbooks are not shown in the portal": "{count} קבצים שליד ה-runbooks לא מוצגים בפורטל",
   "{platform}: not written yet": "{platform}: עדיין לא נכתב",
   "A list: the values separated by spaces": "רשימה: הערכים מופרדים ברווחים",
-  "list, separated by spaces": "רשימה, מופרדת ברווחים"
+  "list, separated by spaces": "רשימה, מופרדת ברווחים",
+  "By runbook": "לפי runbook",
+  "All files": "כל הקבצים",
+  "Not named in any runbook": "לא מוזכרים באף runbook",
+  "No file matches": "אין קובץ מתאים",
+  "Template file": "קובץ תבנית"
 }
