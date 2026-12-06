@@ -2,12 +2,13 @@ import { QueryClient } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Providers } from '../../Providers'
 import { routes } from '../../routes'
 import type { RunbookVariable } from '../../api/client'
 import { ADMIN_SESSION, PORTAL, fakeApi, json } from '../../test/fakeApi'
+import { fenceFor, fileName, fillCodeBlocks, runbookMarkdown } from './exporting'
 import { envFile, joined, substitute } from './variables'
 
 const WHEN = '2026-12-03T08:00:00Z'
@@ -38,6 +39,18 @@ const DEPLOY = {
   links: { 'scripts/push-images.sh': '/runbooks/files/7' },
   variables: ['HARBOR', 'CLUSTER', 'HARBOR_PW'],
   files: [LIBRARY.files[0]],
+}
+const EXPORTED_FILE = {
+  ...LIBRARY.files[0],
+  content: '#!/usr/bin/env bash\necho ${HARBOR}\n',
+  folder: 'kubernetes',
+  relative: 'scripts/push-images.sh',
+  doc: '',
+  usage: '',
+  arguments: [],
+  environment: [],
+  variables: ['HARBOR'],
+  used_by: [],
 }
 
 function show(path: string) {
@@ -97,6 +110,26 @@ describe('variables in commands', () => {
   })
 })
 
+describe('exporting a runbook', () => {
+  it('fills in only the code blocks, and puts the files after the text', () => {
+    const body = 'Set `$HARBOR` first.\n\n```bash\nexport HARBOR=x   # registry\necho $HARBOR\n```\n\n~~~\n$HARBOR\n~~~'
+    expect(fillCodeBlocks(body, { HARBOR: 'h.prod' }, new Set())).toBe(
+      'Set `$HARBOR` first.\n\n```bash\nexport HARBOR=h.prod # registry\necho h.prod\n```\n\n~~~\nh.prod\n~~~',
+    )
+    const text = runbookMarkdown({
+      title: 'Deploy',
+      about: [['Topic', 'Deploy a cluster']],
+      body: 'Text.',
+      files: [{ relative: 'scripts/a.sh', language: 'bash', summary: 'does a', content: 'echo ```\n' }],
+      filesHeading: 'Scripts and files',
+    })
+    expect(text).toBe('# Deploy\n\n- **Topic:** Deploy a cluster\n\nText.\n\n## Scripts and files\n\n### scripts/a.sh\n\ndoes a\n\n````bash\necho ```\n````\n')
+    expect(fenceFor('no ticks')).toBe('```')
+    expect(fileName('Runbook: ELK on RHEL VMs (RPM)', 'pdf')).toBe('Runbook-ELK-on-RHEL-VMs-RPM.pdf')
+    expect(fileName('התקנה על VMs', 'md')).toBe('התקנה-על-VMs.md')
+  })
+})
+
 describe('runbooks', () => {
   afterEach(() => localStorage.clear())
 
@@ -124,6 +157,51 @@ describe('runbooks', () => {
     expect(screen.queryByRole('link', { name: 'Filebeat on the RHEL servers' })).toBeNull() // no files
     const others = screen.getByText('Not named in any runbook').closest('.ant-card') as HTMLElement
     expect(within(others).getByRole('link', { name: 'old.sh' })).toBeInTheDocument()
+  })
+
+  it('exports a runbook as Markdown with its values and its scripts', async () => {
+    fakeApi({
+      ...base(),
+      'GET /api/runbooks/01-deploy': () => json(DEPLOY),
+      'GET /api/runbooks/variables': () => json(VARIABLES.map((v) => (v.name === 'HARBOR' ? { ...v, value: 'harbor.prod' } : v))),
+      'GET /api/runbooks/files/7': () => json(EXPORTED_FILE),
+    })
+    const blobs: Blob[] = []
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob)
+      return 'blob:x'
+    })
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
+    show('/runbooks/01-deploy')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Export/ }))
+    await user.click(screen.getByRole('radio', { name: /Markdown/ }))
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    await vi.waitFor(() => expect(blobs).toHaveLength(1))
+    const text = await blobs[0]!.text()
+    expect(text).toContain('# Elasticsearch on ECK\n')
+    expect(text).toContain('with the values of Production')
+    expect(text).toMatch(/export HARBOR=harbor\.prod +# Harbor address/)
+    expect(text).toContain('### scripts/push-images.sh\n\nload every image archive and push it\n\n```bash\n#!/usr/bin/env bash\necho ${HARBOR}\n```') // scripts as written
+  })
+
+  it('prints a runbook as a PDF: only its document, named after it', async () => {
+    fakeApi({ ...base(), 'GET /api/runbooks/01-deploy': () => json(DEPLOY), 'GET /api/runbooks/variables': () => json(VARIABLES), 'GET /api/runbooks/files/7': () => json(EXPORTED_FILE) })
+    const print = vi.fn()
+    Object.assign(window, { print })
+    show('/runbooks/01-deploy')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Export/ }))
+    await user.click(screen.getByRole('button', { name: 'Make the PDF' }))
+    await vi.waitFor(() => expect(print).toHaveBeenCalled())
+    expect(document.body).toHaveClass('esm-printing')
+    expect(document.title).toBe('Elasticsearch-on-ECK')
+    const doc = document.querySelector('.esm-print-doc') as HTMLElement
+    expect(within(doc).getByRole('heading', { name: 'Elasticsearch on ECK' })).toBeInTheDocument()
+    expect(within(doc).getByRole('heading', { name: 'scripts/push-images.sh' })).toBeInTheDocument()
+    window.dispatchEvent(new Event('afterprint'))
+    await vi.waitFor(() => expect(document.querySelector('.esm-print-doc')).toBeNull())
+    expect(document.body).not.toHaveClass('esm-printing')
   })
 
   it('a runbook shows its steps, its links in the portal, and the commands with the values filled in', async () => {

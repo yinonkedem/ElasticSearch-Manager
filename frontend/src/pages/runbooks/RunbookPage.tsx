@@ -1,4 +1,4 @@
-import { CodeOutlined, EditOutlined, HistoryOutlined, PrinterOutlined } from '@ant-design/icons'
+import { CodeOutlined, EditOutlined, ExportOutlined, HistoryOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Breadcrumb, Button, Card, Checkbox, Col, Flex, Row, Segmented, Skeleton, Tag, Typography } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
@@ -8,6 +8,7 @@ import { api, type Runbook, unwrap } from '../../api/client'
 import { Markdown, type MarkdownOptions, outline } from '../../components/Markdown'
 import { t } from '../../i18n'
 import { ago } from '../../utils/format'
+import { ExportModal } from './ExportModal'
 import {
   filledCount,
   KindTag,
@@ -112,6 +113,7 @@ export function RunbookPage() {
   const arrays = useArrays()
   const [editing, setEditing] = useState(false)
   const [history, setHistory] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const runbook = useQuery({
     queryKey: ['runbook', slug],
     queryFn: async (): Promise<Runbook> => unwrap(await api.GET('/api/runbooks/{slug}', { params: { path: { slug } } })),
@@ -169,8 +171,8 @@ export function RunbookPage() {
           <Button icon={<HistoryOutlined />} onClick={() => setHistory(true)}>
             {t('Versions')}
           </Button>
-          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>
-            {t('Print')}
+          <Button icon={<ExportOutlined />} onClick={() => setExporting(true)}>
+            {t('Export')}
           </Button>
         </Flex>
       </Flex>
@@ -208,6 +210,7 @@ export function RunbookPage() {
         </Col>
       </Row>
       <VariablesDrawer names={r.variables} open={editing} onClose={() => setEditing(false)} />
+      <ExportModal runbook={r} open={exporting} onClose={() => setExporting(false)} />
       <VersionsDrawer
         open={history}
         onClose={() => setHistory(false)}

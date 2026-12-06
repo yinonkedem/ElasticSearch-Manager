@@ -46,6 +46,8 @@ Do the same in each environment's portal. The next import of the same repository
 - A runbook opens with its steps on the side: tick each one as you finish it. Your browser remembers the ticks for that version.
 - When the topic also has a runbook for another platform, the switch under the title opens it.
 - Links to other runbooks and to scripts open them in the portal. A link to a file that is not in the portal shows in italics.
+- **Export** takes a runbook away as a **PDF** or one **Markdown (.md)** file: with your values or as in git, and with the scripts and files it uses in full at the end. For a PDF the print window opens: choose **Save as PDF** as the printer. The PDF starts with where the runbook comes from, which values its commands show, and who exported it when. Passwords are never in it.
+- **Scripts and files** shows each runbook with the scripts it uses under it, in the order it names them, each with the line it says about itself. **All files** gives the plain list.
 
 ## Your values
 

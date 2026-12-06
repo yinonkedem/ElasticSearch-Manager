@@ -1856,5 +1856,21 @@
   "All files": "כל הקבצים",
   "Not named in any runbook": "לא מוזכרים באף runbook",
   "No file matches": "אין קובץ מתאים",
-  "Template file": "קובץ תבנית"
+  "Template file": "קובץ תבנית",
+  "{version}, imported {when} by {user}": "{version}, יובאה {when} על ידי {user}",
+  "In git": "ב-git",
+  "Commands": "פקודות",
+  "with the values of {environment}": "עם הערכים של {environment}",
+  "with the values of this portal": "עם הערכים של הפורטל הזה",
+  "as written in git": "כפי שנכתבו ב-git",
+  "Exported": "יוצא",
+  "Export the runbook": "ייצוא ה-runbook",
+  "Make the PDF": "יצירת PDF",
+  "PDF": "PDF",
+  "The print window opens: choose Save as PDF as the printer.": "ייפתח חלון ההדפסה: כמדפסת, בחרו בשמירה כקובץ PDF.",
+  "Markdown (.md)": "Markdown (.md)",
+  "One text file, for an editor, a wiki or git.": "קובץ טקסט אחד, לעורך, לוויקי או ל-git.",
+  "Passwords are never in it: the portal does not keep them.": "סיסמאות לא נכללות: הפורטל לא שומר אותן.",
+  "Add the {count} scripts and files it uses, in full": "צירוף {count} הסקריפטים והקבצים שהוא משתמש בהם, במלואם",
+  "Export": "ייצוא"
 }

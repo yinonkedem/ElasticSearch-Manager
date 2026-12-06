@@ -1,5 +1,17 @@
 # Changes
 
+## 2.2.0
+
+**Export a runbook as a PDF or a Markdown file.**
+
+- **Export** on a runbook (in place of Print): a **PDF**, through the browser's own Save as PDF, so the server
+  needs nothing new; or one **Markdown (.md)** file.
+- Choose the commands **with your values** or **as in git**, and whether to add the scripts and files the runbook
+  uses, in full, at the end. Passwords are never in it: the portal does not keep them.
+- The PDF opens with where the runbook comes from (topic, platform, version, path in git), which values its
+  commands show, and who exported it when. It is named after the runbook.
+- On paper, long lines in code blocks wrap instead of being cut off at the edge (guides and help too).
+
 ## 2.1.2
 
 **Scripts under the runbook they belong to.**
