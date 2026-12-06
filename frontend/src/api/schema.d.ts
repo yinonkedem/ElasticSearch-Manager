@@ -6565,6 +6565,8 @@ export interface components {
             computed: boolean;
             /** Secret */
             secret: boolean;
+            /** Array */
+            array: boolean;
             /** Value */
             value: string | null;
             /** Updated At */

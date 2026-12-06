@@ -13,6 +13,7 @@ import {
   KindTag,
   PLATFORM_ORDER,
   platformLabel,
+  useArrays,
   useLibrary,
   useValues,
   useVariables,
@@ -108,6 +109,7 @@ export function RunbookPage() {
   const library = useLibrary()
   const variables = useVariables()
   const values = useValues()
+  const arrays = useArrays()
   const [editing, setEditing] = useState(false)
   const [history, setHistory] = useState(false)
   const runbook = useQuery({
@@ -118,9 +120,9 @@ export function RunbookPage() {
   const options = useMemo<MarkdownOptions>(
     () => ({
       link: (href) => r?.links[href] ?? null,
-      code: (text) => substitute(text, values),
+      code: (text) => substitute(text, values, arrays),
     }),
-    [r?.links, values],
+    [r?.links, values, arrays],
   )
 
   if (runbook.isPending) return <Skeleton active />

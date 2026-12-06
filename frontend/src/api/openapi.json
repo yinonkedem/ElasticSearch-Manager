@@ -21109,6 +21109,10 @@
             "type": "boolean",
             "title": "Secret"
           },
+          "array": {
+            "type": "boolean",
+            "title": "Array"
+          },
           "value": {
             "anyOf": [
               {
@@ -21152,6 +21156,7 @@
           "group",
           "computed",
           "secret",
+          "array",
           "value",
           "updated_at",
           "updated_by"

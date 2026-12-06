@@ -146,6 +146,36 @@ def test_variables_come_from_env_files_then_runbooks() -> None:
     assert used == ["HARBOR", "AD_BIND_DN", "ES_IP", "ES_NS", "HARBOR_PW"]
 
 
+VM_ENV = """# env.example.sh - every value the scripts use. Every script loads env.sh by itself.
+# --- The 5 VMs ----------
+CLUSTER_NAME=es-prod
+ES_IPS=(10.0.0.11 10.0.0.12 '10.0.0.13')        # same order as ES_NAMES
+KIBANA_URL=http://${KIBANA_IP}:5601   # the address users type
+ES_SNAPSHOT_DIR=                      # optional
+SSH_USER="admin"                      # a user with sudo
+  INDENTED=no
+# OLD=commented
+"""
+
+
+def test_env_files_without_export_and_with_arrays() -> None:
+    variables = {v.name: v for v in runbooks.catalog([("env.example.sh", VM_ENV)], [])}
+    assert list(variables) == ["CLUSTER_NAME", "ES_IPS", "KIBANA_URL", "ES_SNAPSHOT_DIR", "SSH_USER"]
+    ips = variables["ES_IPS"]
+    assert (ips.array, ips.example, ips.comment, ips.group) == (
+        True,
+        "10.0.0.11 10.0.0.12 10.0.0.13",
+        "same order as ES_NAMES",
+        "The 5 VMs",
+    )
+    assert variables["SSH_USER"].example == "admin" and not variables["SSH_USER"].array
+    kibana = variables["KIBANA_URL"]
+    assert kibana.example == "http://${KIBANA_IP}:5601" and not kibana.computed
+    # In a runbook's commands a plain `NAME=value` is not a variable of the runbooks.
+    assert runbooks.catalog([], [("Deploy", "```bash\nv=9.3.3\n```")]) == []
+    assert runbooks.names_used(VM_ENV, set(variables)) == list(variables)
+
+
 def test_scripts_describe_themselves() -> None:
     push = runbooks.script_info("scripts/push-images.sh", "bash", PUSH)
     assert push.doc.startswith("push-images.sh - load every image archive")
@@ -173,4 +203,8 @@ def test_short_names_are_unique() -> None:
         "a/01-deploy.md": "a-01-deploy",
         "b/01-deploy.md": "b-01-deploy",
         "c/files.md": "files-runbook",
+    }
+    # A later import: the first 01-deploy keeps its name, the new one gets its folder.
+    assert runbooks.unique_slugs(["rhel-vms/elk-airgap/01-deploy.md"], {"01-deploy"}) == {
+        "rhel-vms/elk-airgap/01-deploy.md": "elk-airgap-01-deploy"
     }

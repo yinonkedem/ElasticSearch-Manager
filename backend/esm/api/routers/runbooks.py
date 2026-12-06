@@ -78,6 +78,7 @@ class VariableOut(BaseModel):
     group: str
     computed: bool
     secret: bool
+    array: bool  # a bash array: the value is its words, space-separated
     value: str | None
     updated_at: datetime | None
     updated_by: str | None
@@ -192,6 +193,7 @@ async def variables(db: DbSession, admin: AdminUser) -> list[VariableOut]:
                 group=variable.group,
                 computed=variable.computed,
                 secret=variable.secret,
+                array=variable.array,
                 value=kept.value if kept else None,
                 updated_at=kept.updated_at if kept else None,
                 updated_by=kept.updated_by if kept else None,

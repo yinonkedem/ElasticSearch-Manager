@@ -61,6 +61,12 @@ export function useValues(): Record<string, string> {
   }, [variables])
 }
 
+/** The variables that are bash arrays (their value is the words, space-separated). */
+export function useArrays(): ReadonlySet<string> {
+  const variables = useVariables().data
+  return useMemo(() => new Set((variables ?? []).filter((v) => v.array).map((v) => v.name)), [variables])
+}
+
 /** Downloads env.sh with every variable of the runbooks and the values filled in here. */
 export function useEnvDownload() {
   const variables = useVariables().data ?? []
@@ -131,6 +137,7 @@ export function VariablesForm({ names, onSaved }: { names?: readonly string[]; o
                 label={
                   <Flex gap={8} align="baseline" wrap>
                     <Typography.Text code>{v.name}</Typography.Text>
+                    {v.array && <Tag>{t('list, separated by spaces')}</Tag>}
                     {v.comment && (
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         {v.comment}
@@ -151,6 +158,7 @@ export function VariablesForm({ names, onSaved }: { names?: readonly string[]; o
                   <Input
                     value={draft[v.name] ?? ''}
                     placeholder={v.example}
+                    title={v.array ? t('A list: the values separated by spaces') : undefined}
                     allowClear
                     onChange={(event) => setDraft({ ...draft, [v.name]: event.target.value })}
                   />

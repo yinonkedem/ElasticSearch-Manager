@@ -49,7 +49,7 @@ Do the same in each environment's portal. The next import of the same repository
 
 ## Your values
 
-The runbooks set their variables in the shell (`export HARBOR=harbor.example.local`). Fill in the real values once, under **Your values**, and every command in every runbook shows them, highlighted and ready to copy.
+The runbooks set their variables in the shell (`export HARBOR=harbor.example.local`), or in an `env.example.sh` next to them (`CLUSTER_NAME=es-prod`, and lists such as `ES_IPS=(10.0.0.11 10.0.0.12)`, filled in as values separated by spaces). Fill in the real values once, under **Your values**, and every command in every runbook shows them, highlighted and ready to copy. Open `env.example.sh` and **Download** it: you get `env.sh` with your values.
 
 - The values belong to this portal, so each environment keeps its own (prod and test have different registries and clusters).
 - A variable left empty stays as it is written in git.

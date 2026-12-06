@@ -22,7 +22,7 @@ const LIBRARY = {
   ],
   files: [{ id: 7, path: 'kubernetes/scripts/push-images.sh', kind: 'script', language: 'bash', version: 1, imported_at: WHEN }],
 }
-const VARIABLE: Omit<RunbookVariable, 'name' | 'example'> = { comment: '', group: 'Deploy', computed: false, secret: false, value: null, updated_at: null, updated_by: null }
+const VARIABLE: Omit<RunbookVariable, 'name' | 'example'> = { comment: '', group: 'Deploy', computed: false, secret: false, array: false, value: null, updated_at: null, updated_by: null }
 const VARIABLES: RunbookVariable[] = [
   { ...VARIABLE, name: 'HARBOR', example: 'harbor.example.local', comment: 'Harbor address' },
   { ...VARIABLE, name: 'CLUSTER', example: 'es-prod' },
@@ -66,6 +66,15 @@ describe('variables in commands', () => {
     expect(joined(substitute('export A=example.local   # a\nexport B=x             # b', { A: 'h', B: 'a-much-longer-value' }))).toBe(
       'export A=h               # a\nexport B=a-much-longer-value # b',
     )
+  })
+
+  it('fills in an env.sh without export, and bash arrays', () => {
+    const text = "CLUSTER_NAME=es-prod\nES_IPS=(10.0.0.11 10.0.0.12)        # same order\nES_SNAPSHOT_DIR=      # optional\nCLUSTER_NAME=x ./run.sh\n  CLUSTER_NAME=indented\necho $ES_IPS ${CLUSTER_NAME}"
+    const filled = substitute(text, { CLUSTER_NAME: 'logs', ES_IPS: '10.1.0.1 10.1.0.2 10.1.0.3', ES_SNAPSHOT_DIR: '/mnt/snap' }, new Set(['ES_IPS']))
+    expect(joined(filled)).toBe(
+      'CLUSTER_NAME=logs\nES_IPS=(10.1.0.1 10.1.0.2 10.1.0.3) # same order\nES_SNAPSHOT_DIR=/mnt/snap # optional\nCLUSTER_NAME=logs ./run.sh\n  CLUSTER_NAME=indented\necho $ES_IPS logs',
+    )
+    expect(envFile([{ ...VARIABLE, name: 'ES_IPS', example: '10.0.0.11 10.0.0.12', array: true }], 'T')).toContain('export ES_IPS=(10.0.0.11 10.0.0.12)\n')
   })
 
   it('writes env.sh with the values, the examples, and no passwords', () => {

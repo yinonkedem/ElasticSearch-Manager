@@ -1,5 +1,15 @@
 # Changes
 
+## 2.1.1
+
+**Runbooks written with an env.sh, like the RHEL VMs runbook.**
+
+- Variables in an `env.example.sh` no longer need `export`: `CLUSTER_NAME=es-prod` is a variable too, and a bash
+  list such as `ES_IPS=(10.0.0.11 10.0.0.12 10.0.0.13)` is filled in as values separated by spaces. The file is
+  shown and downloaded as `env.sh` with your values.
+- A new runbook whose file name another runbook already has (`01-deploy.md`) gets its folder in its short name
+  (`elk-airgap-01-deploy`), not a number; the earlier one keeps its name, so links to it still work.
+
 ## 2.1.0
 
 **Runbooks and scripts from your git repository.**

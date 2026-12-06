@@ -20,6 +20,7 @@ import hashlib
 import io
 import posixpath
 import re
+import shlex
 import zipfile
 from dataclasses import dataclass, field
 
@@ -39,6 +40,7 @@ SKIP_FOLDERS = frozenset({"archive", ".git", "node_modules", "__pycache__", "__M
 FRONT = re.compile(r"\A﻿?---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", re.S)
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n(.*?)^ {0,3}\1[ \t]*$", re.S | re.M)
 EXPORT = re.compile(r"^\s*export\s+([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+ASSIGN = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")  # in an env file: `NAME=value`, no export needed
 SECTION = re.compile(r"^#\s*-{2,}\s*(.+?)\s*-*\s*$")
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^\s)<>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REFERENCE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)[}:]|\$([A-Za-z_][A-Za-z0-9_]*)")
@@ -244,7 +246,8 @@ def read_library(entries: dict[str, bytes]) -> Library:
 
 
 def unique_slugs(paths: list[str], taken: set[str]) -> dict[str, str]:
-    """A short name per runbook: its file name ("01-deploy"), with its folder when two share one."""
+    """A short name per runbook: its file name ("01-deploy"), with its folder ("elk-airgap-01-deploy")
+    when two share one or an earlier one has it (the earlier one keeps its name, so links to it stay)."""
     stems: dict[str, list[str]] = {}
     for path in paths:
         stems.setdefault(slugify(posixpath.splitext(posixpath.basename(path))[0], "runbook"), []).append(path)
@@ -252,7 +255,7 @@ def unique_slugs(paths: list[str], taken: set[str]) -> dict[str, str]:
     for stem, group in stems.items():
         for path in group:
             base = stem
-            if len(group) > 1:
+            if len(group) > 1 or stem in taken:
                 folder = posixpath.basename(posixpath.dirname(path))
                 base = slugify(f"{folder}-{stem}", stem)
             if base in RESERVED:
@@ -281,6 +284,7 @@ class Variable:
     group: str
     computed: bool  # worked out on the server ($(kubectl ...)): shown, not filled in
     secret: bool  # a password or key: never kept by the portal
+    array: bool = False  # a bash array, `ES_IPS=(10.0.0.11 10.0.0.12)`: the value is its words
 
 
 def _value_and_comment(raw: str) -> tuple[str, str]:
@@ -309,27 +313,44 @@ def _unquote(value: str) -> str:
     return value
 
 
-def exports(text: str, group: str) -> list[Variable]:
-    """The `export NAME=value  # comment` lines of a shell text, in order; `# --- Section ---` lines name the
-    group of the lines under them."""
+def _array(value: str) -> list[str] | None:
+    """The words of `(a b 'c d')`, or None when the value is not a bash array."""
+    if not (value.startswith("(") and value.endswith(")")) or value.startswith("$("):
+        return None
+    try:
+        return shlex.split(value[1:-1])
+    except ValueError:
+        return None
+
+
+def assignment(line: str, plain: bool = False) -> re.Match[str] | None:
+    """`export NAME=value`, and with `plain` (env files) `NAME=value` at the start of a line too."""
+    return EXPORT.match(line) or (ASSIGN.match(line) if plain else None)
+
+
+def exports(text: str, group: str, plain: bool = False) -> list[Variable]:
+    """The `export NAME=value  # comment` lines of a shell text, in order (with `plain`, the `NAME=value`
+    lines too); `# --- Section ---` lines name the group of the lines under them."""
     out: list[Variable] = []
     for line in text.splitlines():
         section = SECTION.match(line.strip())
         if section:
             group = section[1].strip()[:120]
             continue
-        match = EXPORT.match(line)
+        match = assignment(line, plain)
         if not match:
             continue
         value, comment = _value_and_comment(match[2])
+        words = _array(value)
         out.append(
             Variable(
                 name=match[1],
-                example=_unquote(value)[:1000],
+                example=(" ".join(words) if words is not None else _unquote(value))[:1000],
                 comment=comment[:300],
                 group=group,
                 computed="$(" in value or "`" in value,
                 secret=bool(SECRET.search(match[1])),
+                array=words is not None,
             )
         )
     return out
@@ -342,8 +363,8 @@ def catalog(env_files: list[tuple[str, str]], runbooks: list[tuple[str, str]]) -
     sources = [(name, text) for name, text in env_files] + [
         (title, "\n".join(code_blocks(body))) for title, body in runbooks
     ]
-    for name, text in sources:
-        for variable in exports(text, name):
+    for n, (name, text) in enumerate(sources):
+        for variable in exports(text, name, plain=n < len(env_files)):
             seen.setdefault(variable.name, variable)
     return list(seen.values())
 
@@ -352,7 +373,7 @@ def names_used(text: str, known: set[str]) -> list[str]:
     """The known variables a text sets or uses, in the order they first show."""
     found: dict[str, None] = {}
     for line in text.splitlines():
-        match = EXPORT.match(line)
+        match = assignment(line, plain=True)
         if match and match[1] in known:
             found.setdefault(match[1])
         for ref in REFERENCE.finditer(line):

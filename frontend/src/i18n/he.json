@@ -1849,5 +1849,7 @@
   "Your values": "הערכים שלכם",
   "{count} changes from {file}. Nothing is kept until you apply them.": "{count} שינויים מ-{file}. שום דבר לא נשמר עד שמחילים אותם.",
   "{count} files next to the runbooks are not shown in the portal": "{count} קבצים שליד ה-runbooks לא מוצגים בפורטל",
-  "{platform}: not written yet": "{platform}: עדיין לא נכתב"
+  "{platform}: not written yet": "{platform}: עדיין לא נכתב",
+  "A list: the values separated by spaces": "רשימה: הערכים מופרדים ברווחים",
+  "list, separated by spaces": "רשימה, מופרדת ברווחים"
 }

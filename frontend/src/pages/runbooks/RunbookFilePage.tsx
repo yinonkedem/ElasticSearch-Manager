@@ -8,7 +8,7 @@ import { api, type RunbookFile, unwrap } from '../../api/client'
 import { CodeBlock } from '../../components/Markdown'
 import { t } from '../../i18n'
 import { ago } from '../../utils/format'
-import { fileKindLabel, filledCount, platformLabel, useValues, useVariables, VariablesDrawer, VersionsDrawer } from './shared'
+import { fileKindLabel, filledCount, platformLabel, useArrays, useValues, useVariables, VariablesDrawer, VersionsDrawer } from './shared'
 import { download, joined, shellQuote, substitute } from './variables'
 
 const RUNNERS: Record<string, string> = { bash: 'bash', python: 'python3', powershell: 'pwsh' }
@@ -67,6 +67,7 @@ export function RunbookFilePage() {
   const { fileId = '' } = useParams()
   const id = Number(fileId)
   const values = useValues()
+  const arrays = useArrays()
   const variables = useVariables()
   const [editing, setEditing] = useState(false)
   const [history, setHistory] = useState(false)
@@ -77,7 +78,7 @@ export function RunbookFilePage() {
   })
   const f = file.data
   const fillable = f ? f.kind !== 'script' && f.variables.length > 0 : false
-  const segments = useMemo(() => (f && fillable && filledIn ? substitute(f.content, values) : undefined), [f, fillable, filledIn, values])
+  const segments = useMemo(() => (f && fillable && filledIn ? substitute(f.content, values, arrays) : undefined), [f, fillable, filledIn, values, arrays])
 
   if (file.isPending) return <Skeleton active />
   if (file.isError || !f) return <Alert type="error" showIcon title={file.error?.message ?? t('File not found')} />
@@ -162,7 +163,7 @@ export function RunbookFilePage() {
                 size="small"
                 type="text"
                 icon={<DownloadOutlined />}
-                onClick={() => download(name, segments ? joined(segments) : f.content)}
+                onClick={() => download(f.kind === 'env' ? name.replace('.example', '') : name, segments ? joined(segments) : f.content)}
               >
                 {t('Download')}
               </Button>
