@@ -102,8 +102,8 @@ check_kibana_server() {
   if [ -z "$plugins" ]; then pass "No Kibana plugins"
   else fail "Kibana plugins must match the Kibana version exactly. Put their $TARGET_VERSION .zip files in $PLUGIN_DIR: $(words "$plugins")"; fi
   ram=$(ram_gb)
-  if [ "$ram" -ge 2 ]; then pass "RAM: $ram GB (Elastic asks for at least 2 GB per Kibana for 9.x upgrades)"
-  else warn "RAM: $ram GB; Elastic asks for at least 2 GB per Kibana for 9.x upgrades"; fi
+  if [ "$ram" -ge 2 ]; then pass "RAM: $ram GB (for 9.x Elastic recommends at least 2 GB per Kibana with a Platinum or Enterprise license)"
+  else warn "RAM: $ram GB; for 9.x Elastic recommends at least 2 GB per Kibana with a Platinum or Enterprise license"; fi
   if grep -qE '^[[:space:]]*xpack\.actions\.proxyUrl' "$yml" 2>/dev/null; then
     warn "Kibana's connectors use a proxy (xpack.actions.proxyUrl): from 9.5.2 the email connector checks an HTTPS proxy's certificate. If it is self-signed or untrusted, trust it or set xpack.actions.ssl.proxyVerificationMode: none"
   fi
