@@ -179,7 +179,8 @@ or Filebeat): only admins see them.
 ## Runbooks from git
 
 **Runbooks** (admins only) shows the DBA team's runbooks, scripts and templates as they are in your git
-repository. The portal cannot reach git, so you bring a .zip of the repository in.
+repository. The portal cannot reach git, so they come in two ways: **with ES Manager** (each version carries a
+copy of the repository, and a new portal starts with it), or as a .zip of the repository that you bring in.
 
 - **In git**, a runbook is a Markdown file that starts with a header:
   ```yaml
@@ -196,6 +197,11 @@ repository. The portal cannot reach git, so you bring a .zip of the repository i
 - **Import from git**: choose the .zip (on GitHub: **Code → Download ZIP**), **Check**, read what is new,
   changed, removed or unchanged, then **Apply**. Do it in each environment's portal. Every change is a version
   (**Versions**); a runbook that left the repository is kept as removed, never deleted.
+- **Runbooks that come with ES Manager**: after an upgrade of ES Manager, **Runbooks** says when its copy brings
+  new or updated runbooks and scripts. **Review and import** shows what would change, then **Apply**. The same
+  copy is the first choice under **Import from git**. A runbook you imported from a newer .zip is not offered
+  back as an update, but the check lists it as changed: keep the newer one by not applying, or import that .zip
+  again afterwards.
 - **Runbooks** tab: a card per topic, with an option for each platform (**On Kubernetes**, **On VMs**), and
   which platform is not written yet. A runbook opens with its steps on the side; tick them as you go (your
   browser remembers them). The switch under the title opens the same topic on the other platform. Links to

@@ -73,6 +73,9 @@ config:
   # that may read it (entered each time, or saved encrypted per cluster). Never stored; every view is audited.
   sampleViewer: false
   sampleRedact: ""         # more field-name fragments whose values are hidden, e.g. "phone,email"
+  # The DBA team's runbooks come with ES Manager (a copy of their git repository): the first install puts them
+  # in the portal. Later versions only offer what changed (Runbooks -> Import). false: start without them.
+  seedRunbooks: true
   # Daily cleanup: how many days history is kept.
   retention:
     deletedObjectsDays: 30   # indices, templates and other objects that no longer exist in the cluster

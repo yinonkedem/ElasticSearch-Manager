@@ -2205,6 +2205,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runbooks/builtin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Builtin
+         * @description The copy of the runbooks' repository that comes with this ES Manager, and how much of it is new.
+         */
+        get: operations["builtin_api_runbooks_builtin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runbooks/import/builtin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Builtin
+         * @description The runbooks that come with this ES Manager: with `dry_run`, what would change; without, applied. As
+         *     with a .zip, what is not in the copy is kept as removed.
+         */
+        post: operations["import_builtin_api_runbooks_import_builtin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runbooks/files/{file_id}": {
         parameters: {
             query?: never;
@@ -2795,6 +2836,45 @@ export interface components {
             last_run_at: string | null;
             /** Last Run By */
             last_run_by: string | null;
+        };
+        /** BuiltinImportIn */
+        BuiltinImportIn: {
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+        };
+        /**
+         * BuiltinOut
+         * @description The runbooks that come with this ES Manager, and how many of them this portal does not have yet.
+         */
+        BuiltinOut: {
+            /** Available */
+            available: boolean;
+            /** Repository */
+            repository?: string | null;
+            /** Commit */
+            commit?: string | null;
+            /** Committed At */
+            committed_at?: string | null;
+            /** Synced At */
+            synced_at?: string | null;
+            /**
+             * Runbooks
+             * @default 0
+             */
+            runbooks: number;
+            /**
+             * Files
+             * @default 0
+             */
+            files: number;
+            /**
+             * Newer
+             * @default 0
+             */
+            newer: number;
         };
         /** CapacityOut */
         CapacityOut: {
@@ -11040,6 +11120,59 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builtin_api_runbooks_builtin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuiltinOut"];
+                };
+            };
+        };
+    };
+    import_builtin_api_runbooks_import_builtin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuiltinImportIn"];
             };
         };
         responses: {

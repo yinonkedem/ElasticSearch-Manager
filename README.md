@@ -38,8 +38,9 @@ in each environment, how to connect your clusters, and how to use it. Each part 
   usage by project, request turnaround.
 - **Guides, runbooks and automations:** guides for the teams and runbooks for the DBA team (a visual editor
   like a word processor, or Markdown; Word files import), and changes made from a few fields with a dry run.
-- **Runbooks from git:** the DBA team's runbooks, scripts and templates imported from their git repository, by
-  topic with an option per platform (VMs, Kubernetes), with your values filled in every command.
+- **Runbooks from git:** the DBA team's runbooks, scripts and templates from their git repository, by topic with
+  an option per platform (VMs, Kubernetes), with your values filled in every command. They come with ES Manager
+  (a new portal starts with them, an upgrade offers what is new), and a .zip of the repository brings newer ones.
 - **Hebrew and English, light and dark,** chosen by each person; **help** for every page, with tours.
 
 ## How it is built

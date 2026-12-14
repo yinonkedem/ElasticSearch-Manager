@@ -79,7 +79,8 @@ async def app(settings: Settings) -> AsyncIterator[FastAPI]:
             await conn.execute(
                 text(
                     "TRUNCATE users, sessions, portal_audit, app_settings, clusters, mapping_blobs, "
-                    "projects, guides, guide_images, automations RESTART IDENTITY CASCADE"
+                    "projects, guides, guide_images, automations, runbooks, runbook_files, "
+                    "runbook_revisions, runbook_values RESTART IDENTITY CASCADE"
                 )
             )
             await conn.execute(text("DELETE FROM environments WHERE slug NOT IN ('prod', 'test', 'dev')"))

@@ -1,0 +1,39 @@
+# kibana.yaml - template. Same content as the heredoc in 01-deploy.md, Step 4.
+# Render and apply:
+#   envsubst '${HARBOR} ${PROJECT} ${ES_VERSION} ${ES_NS} ${CLUSTER}' < manifests/kibana.yaml > kibana.yaml
+#   kubectl apply -f kibana.yaml
+apiVersion: kibana.k8s.elastic.co/v1
+kind: Kibana
+metadata:
+  name: ${CLUSTER}
+  namespace: ${ES_NS}
+spec:
+  version: ${ES_VERSION}
+  image: ${HARBOR}/${PROJECT}/kibana:${ES_VERSION}
+  count: 1
+  elasticsearchRef:
+    name: ${CLUSTER}
+  http:
+    service:
+      spec:
+        type: LoadBalancer                # users open http://<EXTERNAL-IP>:5601
+    tls:
+      selfSignedCertificate:
+        disabled: true                    # plain http, no certificates
+  config:
+    telemetry.optIn: false                # no calls to the internet
+    telemetry.allowChangingOptInStatus: false
+    newsfeed.enabled: false
+    xpack.fleet.isAirGapped: true
+  podTemplate:
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: kibana
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            memory: 2Gi

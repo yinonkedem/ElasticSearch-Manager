@@ -1,5 +1,28 @@
 # Changes
 
+## 2.3.0
+
+**The runbooks come with ES Manager.**
+
+- ES Manager now carries a copy of the DBA team's runbooks repository: the runbooks, and the scripts, templates
+  and settings files in their folders, exactly what **Import from git** would take from a .zip. This version
+  carries 10 runbooks and 38 scripts and files, among them the new RHEL VMs upgrade from 9.3.3 to 9.5.7 (with
+  scripts, and by hand) and the RHEL VMs E5 semantic search.
+- **A new portal starts with them**: `esm migrate` (the install's first step) puts them in a portal that has no
+  runbooks yet. A portal that already has runbooks is never changed by itself.
+- **An upgraded portal is offered what is new**: **Runbooks** shows "ES Manager comes with N new or updated
+  runbooks and scripts" when the copy has runbooks or files the portal lacks, or newer versions of them; **Review
+  and import** shows what would change, as for a .zip, before anything is kept. A runbook the portal got from a
+  .zip after the copy was made is not counted as older.
+- **Runbooks → Import from git** offers both: **Runbooks that come with ES Manager** or **A .zip from git**.
+- A topic with two runbooks on the same platform (the RHEL upgrade with scripts, and by hand) names each by its
+  file in the switch under the title, instead of two buttons that both say **On VMs**.
+- For the team that builds ES Manager: `make runbooks RUNBOOKS=../elasticsearch` scans the runbooks repository,
+  copies what the portal would import into `backend/esm/builtin_runbooks/` with the commit it comes from, and lists
+  what is new, changed and removed; `make runbooks-check` fails when the copy is out of date.
+
+Setting: `ESM_SEED_RUNBOOKS` (Helm `config.seedRunbooks`, default true): false starts a new portal without them.
+
 ## 2.2.0
 
 **Export a runbook as a PDF or a Markdown file.**

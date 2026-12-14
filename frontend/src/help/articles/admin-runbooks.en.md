@@ -28,9 +28,18 @@ order: 6                 # place in the list (optional)
 
 Two runbooks with the same **topic** and different **platforms** (Filebeat on VMs, Filebeat on Kubernetes) show as one topic with a choice of platform.
 
+## The runbooks that come with ES Manager
+
+Each version of ES Manager carries a copy of the DBA team's runbooks repository: the runbooks and the scripts, templates and settings files in their folders, exactly what an import of a .zip would take.
+
+- **A new portal starts with them.** The install puts them in a portal that has no runbooks yet.
+- **After an upgrade of ES Manager**, **Runbooks** says when its copy brings new or updated runbooks and scripts: **Review and import** shows what would change, then **Apply**. Nothing changes by itself.
+- **Import from git** offers the same copy as **Runbooks that come with ES Manager**, next to **A .zip from git**.
+- A runbook you imported from a newer .zip is not offered back as an update. If you apply the copy anyway, the check shows it as changed first: import that .zip again afterwards.
+
 ## Import
 
-The portals cannot reach git, so you carry a .zip in:
+The portals cannot reach git, so for runbooks newer than the copy in ES Manager you carry a .zip in:
 
 1. On GitHub: **Code** → **Download ZIP** (or `git archive --format=zip -o runbooks.zip HEAD`).
 2. Carry it into the environment.

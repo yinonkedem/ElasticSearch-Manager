@@ -109,6 +109,7 @@ export type RunbookVersion = Schemas['RunbookVersion']
 export type RunbookVersionDetail = Schemas['RunbookVersionDetail']
 export type RunbookImport = Schemas['ImportOut']
 export type RunbookImportChange = Schemas['ImportChange']
+export type RunbookBuiltin = Schemas['BuiltinOut']
 
 /** Answer of "Test connection" (admin). */
 export interface ConnectionCheck {

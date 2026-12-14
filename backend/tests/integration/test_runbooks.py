@@ -7,6 +7,7 @@ import httpx
 from fastapi import FastAPI
 from sqlalchemy import select
 
+from esm import runbook_import, runbook_library
 from esm.db.models import PortalAudit, Runbook
 from tests.conftest import Login, MakeUser
 from tests.unit.test_runbooks import DEPLOY, ENV, PUSH, UPGRADE, make_zip
@@ -130,3 +131,64 @@ async def test_import_read_and_fill_in(
         actions = [a.action for a in await db.scalars(select(PortalAudit).order_by(PortalAudit.id))]
         assert actions.count("runbook.import") == 3 and "runbook.values" in actions
         assert len(list(await db.scalars(select(Runbook)))) == 3  # nothing deleted
+
+
+async def test_runbooks_that_come_with_es_manager(
+    app: FastAPI, client: httpx.AsyncClient, make_user: MakeUser, login: Login
+) -> None:
+    library = runbook_library.library()
+    total = len(library.runbooks) + len(library.files)
+    await make_user("admin1")
+    await make_user("vera", roles=("viewer",))
+    viewer = {"X-CSRF-Token": await login("vera")}
+    assert (await client.get("/api/runbooks/builtin", headers=viewer)).status_code == 403
+    admin = {"X-CSRF-Token": await login("admin1")}
+
+    info = (await client.get("/api/runbooks/builtin", headers=admin)).json()
+    assert info["available"] and info["runbooks"] == len(library.runbooks) and info["newer"] == total
+    assert info["commit"] == runbook_library.source().commit  # type: ignore[union-attr]
+
+    preview = await client.post("/api/runbooks/import/builtin", json={"dry_run": True}, headers=admin)
+    assert preview.status_code == 200 and preview.json()["applied"] is False
+    assert {c["change"] for c in preview.json()["runbooks"]} == {"new"}
+    assert (await client.get("/api/runbooks", headers=admin)).json()["runbooks"] == []
+
+    applied = await client.post("/api/runbooks/import/builtin", json={"dry_run": False}, headers=admin)
+    assert applied.json()["applied"] is True
+    slugs = {
+        r["path"]: r["slug"] for r in (await client.get("/api/runbooks", headers=admin)).json()["runbooks"]
+    }
+    assert slugs["rhel-vms/upgrade-9.3.3-to-9.5.7/01-upgrade-with-scripts.md"] == "01-upgrade-with-scripts"
+    assert slugs["rhel-vms/elk-airgap/01-deploy.md"] in {"01-deploy", "elk-airgap-01-deploy"}
+    manual = (await client.get("/api/runbooks/02-upgrade-manual", headers=admin)).json()
+    assert manual["topic"] == "Upgrade" and manual["platform"] == "vms"
+    assert (await client.get("/api/runbooks/builtin", headers=admin)).json()["newer"] == 0
+
+    # A newer .zip from git after the copy: the copy's older version is not offered as newer
+    newer = {path: data for path, data in runbook_library.entries().items()}
+    upgrade = "rhel-vms/upgrade-9.3.3-to-9.5.7/02-upgrade-manual.md"
+    newer[upgrade] = newer[upgrade] + b"\nOne more line.\n"
+    zipped = await client.post("/api/runbooks/import", json=upload(newer, False), headers=admin)
+    assert zipped.status_code == 200, zipped.text
+    assert (await client.get("/api/runbooks/builtin", headers=admin)).json()["newer"] == 0
+    again = await client.post("/api/runbooks/import/builtin", json={"dry_run": True}, headers=admin)
+    assert {c["path"]: c["change"] for c in again.json()["runbooks"]}[upgrade] == "changed"
+
+    async with app.state.sessionmaker() as db:
+        audit = [a for a in await db.scalars(select(PortalAudit).order_by(PortalAudit.id))]
+        imports = [a.details for a in audit if a.action == "runbook.import"]
+        assert imports[0]["source"] == "built-in" and imports[0]["new"] == total
+        assert imports[1]["source"] == "zip"
+
+
+async def test_a_new_portal_starts_with_them(app: FastAPI) -> None:
+    async with app.state.sessionmaker() as db:
+        first = await runbook_import.seed_builtin(db)
+    assert first is not None and first.applied
+    async with app.state.sessionmaker() as db:
+        assert await runbook_import.seed_builtin(db) is None  # a portal with runbooks is never seeded again
+        books = list(await db.scalars(select(Runbook)))
+        assert len(books) == len(runbook_library.library().runbooks)
+        assert {b.imported_by for b in books} == {"ES Manager"}
+        audit = list(await db.scalars(select(PortalAudit).where(PortalAudit.action == "runbook.import")))
+        assert len(audit) == 1 and audit[0].username == "ES Manager" and audit[0].user_id is None

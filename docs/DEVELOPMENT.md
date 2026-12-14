@@ -26,6 +26,7 @@ in the [README](../README.md).
 | M16 | Your own PostgreSQL (for example Tanzu Postgres) instead of the bundled one: the operator's Secret read as it is, TLS checked with the instance's CA, backups with the operator, tested in kind the Tanzu way | done: **v1.8.0** |
 | M17 | Your PostgreSQL only: the chart installs no database (settings in one `postgresql` section), the bundle holds one image, the kind tests run on a stand-in for Tanzu Postgres | done: **v2.0.0** |
 | M18 | Runbooks and scripts from the DBA team's git repository: a .zip imported after showing what changes (versions kept, nothing deleted), topics with an option per platform (VMs, Kubernetes), steps to tick, the runbooks' variables filled in once per environment and shown in every command, scripts with the command that runs them, templates filled in for download | done: **v2.1.0** |
+| M19 | The runbooks come with ES Manager: a copy of the runbooks repository in the image (`make runbooks` scans the repository and lists what is new), a new portal starts with it, an upgraded portal is offered what is new | done: **v2.3.0** |
 
 ## Repository layout
 
@@ -41,7 +42,22 @@ deploy/
   es-setup/ roles and settings to prepare your clusters
 docs/       user guide, operations guide, release notes (also in the bundle)
 scripts/    dev certificates, demo data, scale check
+tools/      the standalone index report; sync_runbooks.py (the runbooks that come with ES Manager)
 ```
+
+## The runbooks that come with ES Manager
+
+`backend/esm/builtin_runbooks/` is a copy of the DBA team's runbooks repository (github.com/yinonkedem/elasticsearch):
+the runbooks and the files in their folders, as **Import from git** would take them, and `SOURCE.json` (repository,
+commit, commit date). Refresh it before a release, from a checkout of that repository:
+
+```bash
+git -C ../elasticsearch pull
+make runbooks RUNBOOKS=../elasticsearch      # copies, then lists the new, changed and removed runbooks and files
+make runbooks-check RUNBOOKS=../elasticsearch # exit 1 when the copy is out of date
+```
+
+Commit the folder with the release. Ruff, mypy and the i18n test skip it: the scripts in it are the team's own.
 
 ## Local development
 

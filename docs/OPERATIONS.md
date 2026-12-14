@@ -97,6 +97,11 @@ A new key: `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.ura
 
 - Guides, their versions, their pictures and the Word documents they were made from are in the database: its
   backups have them.
+- **The runbooks that come with ES Manager**: each version carries a copy of the DBA team's runbooks repository
+  (the commit is in `backend/esm/builtin_runbooks/SOURCE.json`). `esm migrate` puts it into a portal that has no
+  runbooks yet, once (several pods starting together are fine: one of them does it). It never changes a portal
+  that has runbooks: there, **Runbooks** offers what is new. To start a portal without them: `ESM_SEED_RUNBOOKS=false`
+  (Helm `config.seedRunbooks: false`).
 - To give another environment's portal the same guides, **Export all (.zip)** here and **Import** the file
   there (with **Update guides that have the same short name** to update rather than add copies). The file
   keeps titles, categories, tags, who reads each guide (everyone or the DBA team) and the pictures.

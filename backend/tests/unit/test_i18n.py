@@ -17,7 +17,7 @@ def keys_in_code() -> dict[str, str]:
     """Every literal given to t(), T() or N_() in the server code, and where."""
     found: dict[str, str] = {}
     for path in sorted(ROOT.rglob("*.py")):
-        if "migrations" in path.parts:
+        if "migrations" in path.parts or "builtin_runbooks" in path.parts:  # the runbooks' own scripts
             continue
         for node in ast.walk(ast.parse(path.read_text())):
             if (

@@ -146,6 +146,42 @@ describe('runbooks', () => {
     expect(screen.queryByText('Deploy a cluster')).toBeNull()
   })
 
+  it('offers the newer runbooks that come with ES Manager, and imports them after a check', async () => {
+    const builtin = {
+      available: true, repository: 'https://github.com/yinonkedem/elasticsearch', commit: 'd5753bff905831206a1c2b3f1de1c9e5e5ce0a00',
+      committed_at: '2026-12-14T08:38:59Z', synced_at: '2026-12-14T08:42:36Z', runbooks: 10, files: 38, newer: 2,
+    }
+    const change = (path: string, kind: string, c: string, topic?: string) => ({ path, kind, change: c, topic: topic ?? null, title: topic ?? null, platform: topic ? 'vms' : null })
+    const preview = {
+      applied: false,
+      runbooks: [change('rhel-vms/upgrade/01-upgrade-with-scripts.md', 'runbook', 'new', 'Upgrade'), change('vms/filebeat-vms.md', 'runbook', 'removed', 'Filebeat')],
+      files: [change('rhel-vms/upgrade/scripts/plan.sh', 'script', 'new')],
+      skipped: [],
+    }
+    const sent: unknown[] = []
+    fakeApi({
+      ...base(),
+      'GET /api/runbooks/builtin': () => json(builtin),
+      'POST /api/runbooks/import/builtin': async (request) => {
+        const body = (await request.json()) as { dry_run: boolean }
+        sent.push(body)
+        return json({ ...preview, applied: !body.dry_run })
+      },
+    })
+    show('/runbooks')
+    const banner = await screen.findByText(/ES Manager comes with 2 new or updated runbooks and scripts/)
+    const user = userEvent.setup()
+    await user.click(within(banner.closest('.ant-alert') as HTMLElement).getByRole('button', { name: 'Review and import' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/carries a copy of https:\/\/github.com\/yinonkedem\/elasticsearch .*commit d5753bf.*10 runbooks and 38 scripts/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Check' }))
+    expect(await within(dialog).findByText(/3 changes from the runbooks that come with ES Manager/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/1 runbooks and files of this portal are not in the copy/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Apply 3 changes' }))
+    expect(await within(dialog).findByText('Imported: 3 changes')).toBeInTheDocument()
+    expect(sent).toEqual([{ dry_run: true }, { dry_run: false }])
+  })
+
   it('shows the scripts under the runbooks that use them', async () => {
     fakeApi(base())
     show('/runbooks?tab=files')

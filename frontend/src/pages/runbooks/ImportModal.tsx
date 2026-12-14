@@ -1,12 +1,13 @@
 import { InboxOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, Flex, Modal, Table, Tag, Typography, Upload } from 'antd'
+import { Alert, Flex, Modal, Segmented, Table, Tag, Typography, Upload } from 'antd'
 import { useState } from 'react'
 
 import { api, type RunbookImport, type RunbookImportChange, unwrap } from '../../api/client'
 import { msg, t } from '../../i18n'
+import { date } from '../../utils/format'
 import { base64 } from '../guides/shared'
-import { fileKindLabel, KindTag, platformLabel } from './shared'
+import { fileKindLabel, KindTag, platformLabel, useBuiltin } from './shared'
 
 const MAX_MB = 50
 const CHANGES: Record<string, [string, string]> = {
@@ -24,17 +25,25 @@ function ChangeTag({ change }: { change: string }) {
 const ORDER = ['new', 'changed', 'removed', 'unchanged']
 const byChange = (a: RunbookImportChange, b: RunbookImportChange) => ORDER.indexOf(a.change) - ORDER.indexOf(b.change) || a.path.localeCompare(b.path)
 
+export type ImportSource = 'builtin' | 'zip'
+
 /**
- * A .zip of the runbooks' repository (GitHub's "Download ZIP", or `git archive`): first what would change, then
- * applied. Runbooks that left the repository are kept as removed.
+ * The runbooks that come with ES Manager (a copy of the repository, taken when ES Manager was built), or a .zip of
+ * the runbooks' repository (GitHub's "Download ZIP", or `git archive`): first what would change, then applied.
+ * Runbooks that left the repository are kept as removed.
  */
-export function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ImportModal({ open, onClose, initialSource = 'zip' }: { open: boolean; onClose: () => void; initialSource?: ImportSource }) {
   const queryClient = useQueryClient()
+  const builtin = useBuiltin()
+  const [chosen, setChosen] = useState<ImportSource | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<RunbookImport | null>(null)
+  const available = !!builtin.data?.available
+  const source: ImportSource = available ? (chosen ?? initialSource) : 'zip'
 
   const send = useMutation({
     mutationFn: async (dryRun: boolean) => {
+      if (source === 'builtin') return unwrap(await api.POST('/api/runbooks/import/builtin', { body: { dry_run: dryRun } }))
       if (!file) throw new Error(t('Choose the .zip first'))
       return unwrap(await api.POST('/api/runbooks/import', { body: { name: file.name, data: await base64(file), dry_run: dryRun } }))
     },
@@ -52,11 +61,14 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
   const close = () => {
     setFile(null)
     setPreview(null)
+    setChosen(null)
     send.reset()
     onClose()
   }
   const changes = preview ? [...preview.runbooks, ...preview.files].filter((c) => c.change !== 'unchanged').length : 0
+  const removed = preview ? [...preview.runbooks, ...preview.files].filter((c) => c.change === 'removed').length : 0
   const tooBig = !!file && file.size > MAX_MB * 1024 * 1024
+  const copy = builtin.data
 
   return (
     <Modal
@@ -64,13 +76,35 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
       width={900}
       title={t('Import runbooks from git')}
       okText={preview?.applied ? t('Done') : preview ? t('Apply {count} changes', { count: changes }) : t('Check')}
-      okButtonProps={{ disabled: !file || tooBig || (!!preview && !preview.applied && changes === 0) }}
+      okButtonProps={{ disabled: (source === 'zip' && (!file || tooBig)) || (!!preview && !preview.applied && changes === 0) }}
       confirmLoading={send.isPending}
       onOk={() => (preview?.applied ? close() : send.mutate(!preview))}
       onCancel={close}
     >
       <Flex vertical gap={12}>
-        {!preview && (
+        {!preview && available && (
+          <Segmented<ImportSource>
+            value={source}
+            onChange={(value) => setChosen(value)}
+            options={[
+              { value: 'builtin', label: t('Runbooks that come with ES Manager') },
+              { value: 'zip', label: t('A .zip from git') },
+            ]}
+            style={{ alignSelf: 'start' }}
+          />
+        )}
+        {!preview && source === 'builtin' && copy?.available && (
+          <Typography.Paragraph style={{ margin: 0 }}>
+            {t('This ES Manager carries a copy of {repository} from {date} (commit {commit}): {runbooks} runbooks and {files} scripts and files. The portal shows what would change before anything is kept.', {
+              repository: copy.repository ?? '',
+              date: date(copy.committed_at),
+              commit: (copy.commit ?? '').slice(0, 7),
+              runbooks: copy.runbooks,
+              files: copy.files,
+            })}
+          </Typography.Paragraph>
+        )}
+        {!preview && source === 'zip' && (
           <>
             <Typography.Paragraph style={{ margin: 0 }}>
               {t('Download the repository as a .zip (on GitHub: Code → Download ZIP), carry it in, and choose it here. The portal shows what would change before anything is kept.')}
@@ -104,10 +138,19 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
                 preview.applied
                   ? t('Imported: {count} changes', { count: changes })
                   : changes
-                    ? t('{count} changes from {file}. Nothing is kept until you apply them.', { count: changes, file: file?.name ?? '' })
+                    ? source === 'builtin'
+                      ? t('{count} changes from the runbooks that come with ES Manager. Nothing is kept until you apply them.', { count: changes })
+                      : t('{count} changes from {file}. Nothing is kept until you apply them.', { count: changes, file: file?.name ?? '' })
                     : t('Everything is up to date: nothing to change')
               }
             />
+            {source === 'builtin' && removed > 0 && !preview.applied && (
+              <Alert
+                type="warning"
+                showIcon
+                title={t('{count} runbooks and files of this portal are not in the copy that comes with ES Manager: they would be kept as removed. If they came from a newer .zip, import that .zip again afterwards.', { count: removed })}
+              />
+            )}
             <Typography.Title level={5} style={{ margin: 0 }}>
               {t('Runbooks')}
             </Typography.Title>

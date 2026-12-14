@@ -68,6 +68,13 @@ e2e: ## Browser tests against the running portal (needs make api + make worker +
 ui: ## Run the UI dev server on http://localhost:5173 (proxies /api to :8080)
 	cd frontend && npm run dev
 
+# ---------- runbooks ----------
+runbooks: ## Scan the runbooks repository and copy its runbooks into ES Manager: make runbooks RUNBOOKS=../elasticsearch
+	$(UV) run python tools/sync_runbooks.py $(or $(RUNBOOKS),../elasticsearch)
+
+runbooks-check: ## Is the copy of the runbooks up to date? (exit 1 if not): make runbooks-check RUNBOOKS=../elasticsearch
+	$(UV) run python tools/sync_runbooks.py --check $(or $(RUNBOOKS),../elasticsearch)
+
 # ---------- quality ----------
 lint: ## Ruff + mypy + TypeScript checks
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy esm

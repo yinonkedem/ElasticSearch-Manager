@@ -44,6 +44,7 @@ packages = ["esm"]
 [tool.ruff]
 line-length = 110
 target-version = "py313"
+extend-exclude = ["esm/builtin_runbooks"]  # the DBA team's runbooks and scripts, copied from their git
 
 [tool.ruff.format]
 exclude = ["esm/reports/es_index_report.py"]  # the standalone report keeps its own (Python 3.6) layout
@@ -63,7 +64,7 @@ allowed-confusables = ["ו"]  # Hebrew in tests: vav is a letter, not a Latin l
 python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
-exclude = ["esm/migrations/"]
+exclude = ["esm/migrations/", "esm/builtin_runbooks/"]
 
 [[tool.mypy.overrides]]
 module = ["asyncpg.*", "ldap3.*"]

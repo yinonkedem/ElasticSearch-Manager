@@ -13,6 +13,7 @@ data:
   ESM_HEARTBEAT_FILE: /tmp/esm-heartbeat
   ESM_SAMPLE_VIEWER: {{ .Values.config.sampleViewer | quote }}
   ESM_SAMPLE_REDACT: {{ .Values.config.sampleRedact | quote }}
+  ESM_SEED_RUNBOOKS: {{ .Values.config.seedRunbooks | quote }}
   ESM_DELETED_RETENTION_DAYS: {{ .Values.config.retention.deletedObjectsDays | quote }}
   ESM_EVENTS_RETENTION_DAYS: {{ .Values.config.retention.changeEventsDays | quote }}
   ESM_AUDIT_RETENTION_DAYS: {{ .Values.config.retention.portalAuditDays | quote }}
