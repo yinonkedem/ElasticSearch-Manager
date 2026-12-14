@@ -1,0 +1,70 @@
+# elasticsearch.yaml - template. Same content as the heredoc in 01-deploy.md, Step 3.2.
+# Render with your variables (see scripts/env.example.sh), then apply:
+#   envsubst '${HARBOR} ${PROJECT} ${ES_VERSION} ${ES_NS} ${CLUSTER} ${STORAGE_CLASS} ${AD_DOMAIN} ${AD_DC} ${AD_BIND_DN}' \
+#     < manifests/elasticsearch.yaml > elasticsearch.yaml
+#   kubectl apply -f elasticsearch.yaml
+# Secrets that must exist in ${ES_NS} first: regcred (01 Step 2.2), ad-bind-password (01 Step 3.1).
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: ${CLUSTER}
+  namespace: ${ES_NS}
+spec:
+  version: ${ES_VERSION}
+  image: ${HARBOR}/${PROJECT}/elasticsearch:${ES_VERSION}
+  volumeClaimDeletePolicy: DeleteOnScaledownOnly   # keep the data if this object is deleted by mistake
+  http:
+    service:
+      spec:
+        type: LoadBalancer                # users connect to http://<EXTERNAL-IP>:9200
+    tls:
+      selfSignedCertificate:
+        disabled: true                    # plain http, no certificates
+  secureSettings:
+  - secretName: ad-bind-password          # AD service-account password -> keystore
+  nodeSets:
+  - name: default
+    count: 3                              # no node.roles = every pod has every role
+    config:
+      ingest.geoip.downloader.enabled: false
+      # xpack.ml.model_repository: http://<MODELS_HOST>:8080   # added by 02 Step 3 (E5 download)
+      xpack.security.authc.realms.active_directory.ad1:
+        order: 2
+        domain_name: ${AD_DOMAIN}
+        url: "ldap://${AD_DC}:389"
+        bind_dn: "${AD_BIND_DN}"
+    podTemplate:
+      spec:
+        imagePullSecrets:
+        - name: regcred
+        initContainers:
+        - name: sysctl                    # sets vm.max_map_count on the node
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          command: ['sh', '-c', 'sysctl -w vm.max_map_count=1048576']
+        containers:
+        - name: elasticsearch
+          resources:                      # heap is set automatically to about half the memory
+            requests:
+              cpu: "2"
+              memory: 6Gi
+            limits:
+              cpu: "2"
+              memory: 6Gi
+        affinity:
+          podAntiAffinity:                # one Elasticsearch pod per worker node
+            requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  elasticsearch.k8s.elastic.co/cluster-name: ${CLUSTER}
+              topologyKey: kubernetes.io/hostname
+    volumeClaimTemplates:
+    - metadata:
+        name: elasticsearch-data          # keep this exact name
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: ${STORAGE_CLASS}
+        resources:
+          requests:
+            storage: 50Gi

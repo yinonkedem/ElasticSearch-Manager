@@ -61,7 +61,8 @@ def worker() -> None:
     help="Wait up to this long for PostgreSQL to accept connections.",
 )
 def migrate(wait_for_db: int) -> None:
-    """Upgrade the database schema to this version, then create the bootstrap admin if no users exist."""
+    """Upgrade the database schema to this version, create the bootstrap admin if no users exist, and put the
+    runbooks that come with ES Manager into a portal that has none (ESM_SEED_RUNBOOKS)."""
     from esm.db.migrate import ensure_bootstrap_admin, upgrade_to_head, wait_for_database
 
     settings = get_settings()
@@ -97,6 +98,24 @@ def migrate(wait_for_db: int) -> None:
     log.info(
         "migrate.portal_ready", portal_id=asyncio.run(_identity()), environment=settings.portal_environment
     )
+
+    if settings.seed_runbooks:
+        from esm.runbook_import import seed_builtin
+
+        async def _seed() -> dict[str, int] | None:
+            engine = create_engine(settings.database_url)
+            try:
+                async with create_sessionmaker(engine)() as db:
+                    out = await seed_builtin(db)
+                    if out is None:
+                        return None
+                    return {"runbooks": len(out.runbooks), "files": len(out.files)}
+            finally:
+                await engine.dispose()
+
+        seeded = asyncio.run(_seed())
+        if seeded:
+            log.info("migrate.runbooks_seeded", **seeded)
 
 
 @main.command("create-admin")

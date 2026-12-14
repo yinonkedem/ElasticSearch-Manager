@@ -5,9 +5,9 @@ import { Link, useSearchParams } from 'react-router'
 
 import type { RunbookFileSummary, RunbookLibrary, RunbookSummary } from '../../api/client'
 import { t } from '../../i18n'
-import { ago } from '../../utils/format'
-import { ImportModal } from './ImportModal'
-import { fileKindLabel, KindTag, PLATFORM_ORDER, platformLabel, useLibrary, VariablesForm } from './shared'
+import { ago, date } from '../../utils/format'
+import { ImportModal, type ImportSource } from './ImportModal'
+import { fileKindLabel, KindTag, PLATFORM_ORDER, platformLabel, useBuiltin, useLibrary, VariablesForm } from './shared'
 
 const HEADER = `---
 topic: Filebeat          # runbooks with the same topic are grouped together
@@ -147,11 +147,12 @@ function FilesByRunbook({ library, platform, query }: { library: RunbookLibrary;
 /** The DBA team's runbooks by topic, with an option per platform; their scripts and files; their variables. */
 export function RunbooksPage() {
   const library = useLibrary()
+  const builtin = useBuiltin()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') ?? 'topics'
   const [platform, setPlatform] = useState<string>('all')
   const [query, setQuery] = useState('')
-  const [importing, setImporting] = useState(false)
+  const [importing, setImporting] = useState<ImportSource | null>(null)
   const [fileView, setFileView] = useState<string>('runbook')
 
   const topics = useMemo(() => {
@@ -186,10 +187,26 @@ export function RunbooksPage() {
               : t('The DBA team runbooks and scripts, from git.')}
           </Typography.Text>
         </Flex>
-        <Button type="primary" icon={<ImportOutlined />} onClick={() => setImporting(true)}>
+        <Button type="primary" icon={<ImportOutlined />} onClick={() => setImporting('zip')}>
           {t('Import from git')}
         </Button>
       </Flex>
+
+      {!empty && builtin.data?.available && builtin.data.newer > 0 && (
+        <Alert
+          type="info"
+          showIcon
+          title={t('ES Manager comes with {count} new or updated runbooks and scripts, from git as of {date}.', {
+            count: builtin.data.newer,
+            date: date(builtin.data.committed_at),
+          })}
+          action={
+            <Button size="small" type="primary" onClick={() => setImporting('builtin')}>
+              {t('Review and import')}
+            </Button>
+          }
+        />
+      )}
 
       {empty ? (
         <Card>
@@ -201,9 +218,16 @@ export function RunbooksPage() {
               <pre dir="ltr" style={{ textAlign: 'start', margin: 0, padding: 12, borderRadius: 8, background: 'rgba(127,127,127,0.08)' }}>
                 {HEADER}
               </pre>
-              <Button type="primary" icon={<ImportOutlined />} onClick={() => setImporting(true)}>
-                {t('Import from git')}
-              </Button>
+              <Flex gap={8} wrap justify="center">
+                {builtin.data?.available && (
+                  <Button type="primary" icon={<ImportOutlined />} onClick={() => setImporting('builtin')}>
+                    {t('Import the runbooks that come with ES Manager')}
+                  </Button>
+                )}
+                <Button type={builtin.data?.available ? 'default' : 'primary'} icon={<ImportOutlined />} onClick={() => setImporting('zip')}>
+                  {t('Import from git')}
+                </Button>
+              </Flex>
             </Flex>
           </Empty>
         </Card>
@@ -329,7 +353,7 @@ export function RunbooksPage() {
           ]}
         />
       )}
-      <ImportModal open={importing} onClose={() => setImporting(false)} />
+      <ImportModal open={importing !== null} initialSource={importing ?? 'zip'} onClose={() => setImporting(null)} />
     </Flex>
   )
 }

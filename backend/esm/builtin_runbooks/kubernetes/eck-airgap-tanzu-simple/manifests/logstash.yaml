@@ -1,0 +1,66 @@
+# logstash.yaml - template. Same content as the heredoc in 05-logstash.md, Step 2.
+# Render with your variables (see scripts/env.example.sh), then apply:
+#   envsubst '${HARBOR} ${PROJECT} ${ES_VERSION} ${ES_NS} ${CLUSTER} ${STORAGE_CLASS}' \
+#     < manifests/logstash.yaml > logstash.yaml
+#   kubectl apply -f logstash.yaml
+# Keep the variable list in envsubst: ${ECK_ES_HOSTS}, ${ECK_ES_USER} and ${ECK_ES_PASSWORD}
+# must stay as they are. Logstash fills them in at run time.
+# Pipelines are not in this file: you create them in Kibana (05 Step 4).
+# Secret that must exist in ${ES_NS} first: regcred (01 Step 2.2).
+apiVersion: logstash.k8s.elastic.co/v1alpha1
+kind: Logstash
+metadata:
+  name: ${CLUSTER}
+  namespace: ${ES_NS}
+spec:
+  version: ${ES_VERSION}                  # same version as Elasticsearch
+  image: ${HARBOR}/${PROJECT}/logstash:${ES_VERSION}
+  count: 1
+  elasticsearchRefs:
+  - name: ${CLUSTER}                      # the Elasticsearch cluster from 01-deploy.md
+    clusterName: eck                      # -> ECK_ES_HOSTS, ECK_ES_USER, ECK_ES_PASSWORD
+  config:                                 # logstash.yml
+    xpack.management.enabled: true        # pipelines come from Kibana, not from this file
+    xpack.management.pipeline.id: ["*"]   # run every pipeline created in Kibana
+    xpack.management.elasticsearch.hosts: ["${ECK_ES_HOSTS}"]
+    xpack.management.elasticsearch.username: "${ECK_ES_USER}"
+    xpack.management.elasticsearch.password: "${ECK_ES_PASSWORD}"
+  services:
+  - name: beats                           # -> service ${CLUSTER}-ls-beats
+    service:
+      spec:
+        type: LoadBalancer                # senders connect to <EXTERNAL-IP>:5044
+        ports:
+        - name: beats
+          port: 5044
+          targetPort: 5044
+          protocol: TCP
+  - name: api                             # the monitoring API on 9600 (${CLUSTER}-ls-api)
+    tls:
+      selfSignedCertificate:
+        disabled: true                    # plain http, no certificates
+  podTemplate:
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: logstash
+        env:
+        - name: LS_JAVA_OPTS
+          value: "-Xms1g -Xmx1g"          # heap: half the memory
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            cpu: "2"
+            memory: 2Gi
+  volumeClaimTemplates:
+  - metadata:
+      name: logstash-data                 # keep this exact name; holds the disk queue
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: ${STORAGE_CLASS}
+      resources:
+        requests:
+          storage: 10Gi

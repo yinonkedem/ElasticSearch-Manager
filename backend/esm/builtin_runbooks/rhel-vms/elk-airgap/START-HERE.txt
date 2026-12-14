@@ -1,0 +1,60 @@
+ELASTICSEARCH, KIBANA AND LOGSTASH ON RHEL VMs (AIR-GAPPED) - START HERE
+=========================================================================
+
+This page is the short version. The full guide, with what you should see at
+each step and what to do when something fails, is 01-deploy.md
+(01-deploy.md.txt in the .txt bundle; on GitHub: rhel-vms/elk-airgap/01-deploy.md).
+
+Rule for every step: go on only when the script ends with "0 failed".
+A [FAIL] line says what is wrong: fix it and run the same command again.
+
+ON WINDOWS
+ 1. Open scripts\env.sh.txt (scripts/env.sh in git) in Notepad and put in your values:
+    the cluster name, the names and IPs of the 3 Elasticsearch nodes
+    (the FIRST IP starts the cluster), and the Kibana and Logstash names and IPs.
+
+IN MOBAXTERM: one SSH tab per server; close every other tab
+ 2. Drag into each server's home folder (the Sftp panel on the left):
+      - this whole elk-airgap folder
+      - that server's package, its .sha512 file, and GPG-KEY-elasticsearch (optional):
+          3 Elasticsearch nodes: elasticsearch-<version>-x86_64.rpm
+          Kibana server:         kibana-<version>-x86_64.rpm
+          Logstash server:       logstash-<version>-x86_64.rpm
+
+ 3. ALL 5, MultiExec ON:
+      sudo bash ~/elk-airgap/setup-bundle.sh.txt
+    (in git the file is setup-bundle.sh: then type that name)
+
+ 4. ALL 5, MultiExec ON. One command at a time, check "0 failed" after each:
+      sudo -i
+      cd /opt/elk-airgap/scripts
+      ./preflight.sh
+      ./prepare-os.sh
+      ./check-network.sh          (REFUSED is fine here: nothing is installed yet)
+
+    MultiExec OFF from here on.
+
+ 5. es-node1:   ./install-elasticsearch.sh
+                Save the elastic password and the CA fingerprint it shows.
+ 6. es-node1:   ./node-token.sh                 copy the token
+    es-node2:   ./install-elasticsearch.sh      paste the token, answer y, paste the password
+ 7. es-node1:   ./node-token.sh                 a NEW token
+    es-node3:   ./install-elasticsearch.sh
+ 8. es-node1:   ./finish-cluster.sh
+ 9. kibana1:    ./install-kibana.sh             compare the fingerprint, answer y, paste the password
+10. logstash1:  ./install-logstash.sh           the same questions
+11. ALL 5, MultiExec ON:
+                ./check.sh                      every tab must say "0 failed"
+
+Kibana: http://<KIBANA_IP>:5601, log in as elastic.
+
+OPTIONAL: YOUR OWN CERTIFICATES FOR ELASTICSEARCH (PORT 9200) - runbook Part 5
+12. Upload: each Elasticsearch node gets ITS OWN .pfx; all 5 servers get your CA file.
+13. ALL 5, MultiExec ON:   ./use-own-cert.sh trust ~/<your-ca-file>
+14. MultiExec OFF, es-node2, then es-node3, then es-node1 (wait for green between):
+                ./use-own-cert.sh install ~/<that-node>.pfx
+15. ALL 5:      ./check.sh
+
+OPTIONAL: E5 SEMANTIC SEARCH - runbook 02-semantic-search-e5.md (.md.txt in the .txt bundle)
+16. The 3 E5 model files go to /etc/elasticsearch/models on the 3 Elasticsearch nodes.
+17. The rest is done in Kibana -> Dev Tools: one cluster setting, the model, the e5 endpoint.

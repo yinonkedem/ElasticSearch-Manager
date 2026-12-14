@@ -11,11 +11,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from esm import runbooks
+from esm import runbook_import, runbook_library, runbooks
 from esm.api.deps import AdminUser, DbSession, client_ip
 from esm.db.models import Runbook, RunbookFile, RunbookRevision, RunbookValue
 from esm.i18n import t
 from esm.portal_audit import record
+from esm.runbook_import import ImportOut
 
 router = APIRouter(prefix="/api/runbooks", tags=["runbooks"])
 
@@ -107,25 +108,21 @@ class ImportIn(BaseModel):
     dry_run: bool = True  # show what would change; false applies it
 
 
-class ImportChange(BaseModel):
-    path: str
-    title: str | None = None
-    topic: str | None = None
-    platform: str | None = None
-    kind: str
-    change: str  # new | changed | unchanged | removed
+class BuiltinOut(BaseModel):
+    """The runbooks that come with this ES Manager, and how many of them this portal does not have yet."""
+
+    available: bool
+    repository: str | None = None
+    commit: str | None = None
+    committed_at: datetime | None = None
+    synced_at: datetime | None = None
+    runbooks: int = 0
+    files: int = 0
+    newer: int = 0  # new runbooks and files, and changed ones the portal got before this copy was made
 
 
-class ImportSkipped(BaseModel):
-    path: str
-    reason: str
-
-
-class ImportOut(BaseModel):
-    applied: bool
-    runbooks: list[ImportChange]
-    files: list[ImportChange]
-    skipped: list[ImportSkipped]
+class BuiltinImportIn(BaseModel):
+    dry_run: bool = True
 
 
 def _sort_key(r: Runbook) -> tuple[int, str, str]:
@@ -287,151 +284,62 @@ async def import_library(body: ImportIn, request: Request, db: DbSession, admin:
             ),
         )
 
-    existing_books = {r.path: r for r in await db.scalars(select(Runbook))}
-    existing_files = {f.path: f for f in await db.scalars(select(RunbookFile))}
-    book_changes: list[ImportChange] = []
-    file_changes: list[ImportChange] = []
-    for book in parsed.runbooks:
-        old = existing_books.get(book.path)
-        if old is None or old.removed:
-            change = "new"
-        elif (old.sha256, old.title, old.topic, old.platform, old.kind, old.order) != (
-            book.sha256,
-            book.title,
-            book.topic,
-            book.platform,
-            book.kind,
-            book.order,
-        ):
-            change = "changed"
-        else:
-            change = "unchanged"
-        book_changes.append(
-            ImportChange(
-                path=book.path,
-                title=book.title,
-                topic=book.topic,
-                platform=book.platform,
-                kind=book.kind,
-                change=change,
-            )
-        )
-    for file in parsed.files:
-        old_file = existing_files.get(file.path)
-        if old_file is None or old_file.removed:
-            change = "new"
-        elif (old_file.sha256, old_file.kind) != (file.sha256, file.kind):
-            change = "changed"
-        else:
-            change = "unchanged"
-        file_changes.append(ImportChange(path=file.path, kind=file.kind, change=change))
-    paths = {b.path for b in parsed.runbooks}
-    for path, old in existing_books.items():
-        if path not in paths and not old.removed:
-            book_changes.append(
-                ImportChange(
-                    path=path,
-                    title=old.title,
-                    topic=old.topic,
-                    platform=old.platform,
-                    kind=old.kind,
-                    change="removed",
-                )
-            )
-    file_paths = {f.path for f in parsed.files}
-    for path, old_file in existing_files.items():
-        if path not in file_paths and not old_file.removed:
-            file_changes.append(ImportChange(path=path, kind=old_file.kind, change="removed"))
-    out = ImportOut(
-        applied=False,
-        runbooks=book_changes,
-        files=file_changes,
-        skipped=[ImportSkipped(path=p, reason=r) for p, r in parsed.skipped],
-    )
     if body.dry_run:
-        return out
+        return await runbook_import.changes(db, parsed)
+    return await runbook_import.apply(
+        db, parsed, name=body.name, source="zip", user=admin, ip=client_ip(request)
+    )
 
-    now = datetime.now(UTC)
-    taken = {r.slug for r in existing_books.values()}
-    slugs = runbooks.unique_slugs([b.path for b in parsed.runbooks if b.path not in existing_books], taken)
-    for book in parsed.runbooks:
-        old = existing_books.get(book.path)
-        if (
-            old is not None
-            and not old.removed
-            and old.sha256 == book.sha256
-            and (old.title, old.topic, old.platform, old.kind, old.order)
-            == (book.title, book.topic, book.platform, book.kind, book.order)
-        ):
-            continue
-        if old is None:
-            old = Runbook(path=book.path, slug=slugs[book.path], version=0)
-            db.add(old)
-        old.title, old.topic, old.platform, old.kind, old.order = (
-            book.title,
-            book.topic,
-            book.platform,
-            book.kind,
-            book.order,
-        )
-        old.body, old.sha256, old.removed = book.body, book.sha256, False
-        old.version = (old.version or 0) + 1
-        old.imported_at, old.imported_by = now, admin.username
-        await db.flush()
-        db.add(
-            RunbookRevision(
-                runbook_id=old.id,
-                version=old.version,
-                title=old.title,
-                content=old.body,
-                saved_by=admin.username,
-            )
-        )
-    for file in parsed.files:
-        old_file = existing_files.get(file.path)
-        if (
-            old_file is not None
-            and not old_file.removed
-            and (old_file.sha256, old_file.kind) == (file.sha256, file.kind)
-        ):
-            continue
-        if old_file is None:
-            old_file = RunbookFile(path=file.path, version=0)
-            db.add(old_file)
-        old_file.kind, old_file.language, old_file.content = file.kind, file.language, file.content
-        old_file.sha256, old_file.removed = file.sha256, False
-        old_file.version = (old_file.version or 0) + 1
-        old_file.imported_at, old_file.imported_by = now, admin.username
-        await db.flush()
-        db.add(
-            RunbookRevision(
-                file_id=old_file.id,
-                version=old_file.version,
-                content=old_file.content,
-                saved_by=admin.username,
-            )
-        )
-    for path, old in existing_books.items():
-        if path not in paths:
-            old.removed = True
-    for path, old_file in existing_files.items():
-        if path not in file_paths:
-            old_file.removed = True
-    counts = {
-        kind: sum(1 for c in book_changes + file_changes if c.change == kind)
-        for kind in ("new", "changed", "removed")
-    }
-    record(
+
+def _parse_time(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+@router.get("/builtin")
+async def builtin(db: DbSession, admin: AdminUser) -> BuiltinOut:
+    """The copy of the runbooks' repository that comes with this ES Manager, and how much of it is new."""
+    source = runbook_library.source()
+    parsed = runbook_library.library()
+    if source is None or not parsed.runbooks:
+        return BuiltinOut(available=False)
+    out = await runbook_import.changes(db, parsed)
+    imported = {r.path: r.imported_at for r in await db.scalars(select(Runbook))}
+    imported.update({f.path: f.imported_at for f in await db.scalars(select(RunbookFile))})
+    committed_at = _parse_time(source.committed_at)
+    return BuiltinOut(
+        available=True,
+        repository=source.repository,
+        commit=source.commit,
+        committed_at=committed_at,
+        synced_at=_parse_time(source.synced_at),
+        runbooks=len(parsed.runbooks),
+        files=len(parsed.files),
+        newer=runbook_import.builtin_newer(out, imported, committed_at),
+    )
+
+
+@router.post("/import/builtin")
+async def import_builtin(
+    body: BuiltinImportIn, request: Request, db: DbSession, admin: AdminUser
+) -> ImportOut:
+    """The runbooks that come with this ES Manager: with `dry_run`, what would change; without, applied. As
+    with a .zip, what is not in the copy is kept as removed."""
+    parsed = runbook_library.library()
+    if not parsed.runbooks:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, t("This ES Manager carries no runbooks"))
+    if body.dry_run:
+        return await runbook_import.changes(db, parsed)
+    return await runbook_import.apply(
         db,
-        "runbook.import",
+        parsed,
+        name=runbook_import.BUILTIN_NAME,
+        source="built-in",
         user=admin,
-        target_type="runbook",
-        details={"file": body.name, **counts},
         ip=client_ip(request),
     )
-    await db.commit()
-    out.applied = True
-    return out
 
 
 async def _file(db: AsyncSession, file_id: int) -> RunbookFile:

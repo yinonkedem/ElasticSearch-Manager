@@ -34,7 +34,7 @@ MAX_RUNBOOK = 1024 * 1024
 MAX_FILE = 512 * 1024  # a script, template or settings file
 PLATFORMS = ("kubernetes", "vms", "any")
 KINDS = ("runbook", "explainer", "reference")
-RESERVED = frozenset({"files", "variables", "import", "versions"})
+RESERVED = frozenset({"files", "variables", "import", "versions", "builtin"})
 SKIP_FOLDERS = frozenset({"archive", ".git", "node_modules", "__pycache__", "__MACOSX"})
 
 FRONT = re.compile(r"\A﻿?---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", re.S)

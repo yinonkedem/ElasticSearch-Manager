@@ -1,0 +1,18 @@
+# nomic-proxy.service - systemd unit for scripts/nomic-proxy.py (02, Way B, Step 7.3).
+# Install on the Linux computer:
+#   sudo mkdir -p /opt/nomic-proxy && sudo cp scripts/nomic-proxy.py /opt/nomic-proxy/
+#   envsubst '${NOMIC_REMOTE}' < manifests/nomic-proxy.service | sudo tee /etc/systemd/system/nomic-proxy.service >/dev/null
+#   sudo systemctl daemon-reload && sudo systemctl enable --now nomic-proxy
+[Unit]
+Description=Relay from the Elasticsearch cluster to nomic
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/nomic-proxy/nomic-proxy.py 11434 ${NOMIC_REMOTE}
+User=nobody
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.1.1"
+    "version": "2.3.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -6844,6 +6844,70 @@
         }
       }
     },
+    "/api/runbooks/builtin": {
+      "get": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Builtin",
+        "description": "The copy of the runbooks' repository that comes with this ES Manager, and how much of it is new.",
+        "operationId": "builtin_api_runbooks_builtin_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuiltinOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runbooks/import/builtin": {
+      "post": {
+        "tags": [
+          "runbooks"
+        ],
+        "summary": "Import Builtin",
+        "description": "The runbooks that come with this ES Manager: with `dry_run`, what would change; without, applied. As\nwith a .zip, what is not in the copy is kept as removed.",
+        "operationId": "import_builtin_api_runbooks_import_builtin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuiltinImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runbooks/files/{file_id}": {
       "get": {
         "tags": [
@@ -8549,6 +8613,92 @@
           "last_run_by"
         ],
         "title": "AutomationSummary"
+      },
+      "BuiltinImportIn": {
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "BuiltinImportIn"
+      },
+      "BuiltinOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "runbooks": {
+            "type": "integer",
+            "title": "Runbooks",
+            "default": 0
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files",
+            "default": 0
+          },
+          "newer": {
+            "type": "integer",
+            "title": "Newer",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "available"
+        ],
+        "title": "BuiltinOut",
+        "description": "The runbooks that come with this ES Manager, and how many of them this portal does not have yet."
       },
       "CapacityOut": {
         "properties": {

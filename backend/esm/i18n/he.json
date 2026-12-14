@@ -1011,6 +1011,7 @@
   "{url} is listed twice": "הכתובת {url} מופיעה פעמיים ברשימה",
   "No runbook in {file}: a runbook is a Markdown file that starts with a topic: header": "אין ב-{file} אף runbook: runbook הוא קובץ Markdown שמתחיל בכותרת עם topic:",
   "Runbook not found": "ה-runbook לא נמצא",
+  "This ES Manager carries no runbooks": "ב-ES Manager הזה אין runbooks מובנים",
   "No runbook uses the variable {name}": "אף runbook לא משתמש במשתנה {name}",
   "{name} is a password or key: the portal never keeps it": "{name} הוא סיסמה או מפתח: הפורטל אף פעם לא שומר אותו",
   "{name} is worked out on the server, not filled in": "את {name} מחשבים על השרת, לא ממלאים בטופס",

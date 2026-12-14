@@ -1,0 +1,41 @@
+UPGRADE ELASTICSEARCH, KIBANA AND LOGSTASH 9.3.3 -> 9.5.7 ON RHEL 9 (AIR-GAPPED) - START HERE
+================================================================================================
+
+This page is the short version. The full guide, with what you should see at each step and what to
+do when something fails, is 01-upgrade-with-scripts.md (01-upgrade-with-scripts.md.txt in the .txt
+bundle, and the PDF). By hand, without scripts: 02-upgrade-manual.md.
+
+Rule for every step: go on only when the script ends with "0 failed".
+A [FAIL] line says what is wrong: fix it and run the same command again.
+There is NO downgrade: the snapshot (step 5) is the only way back.
+
+ON WINDOWS
+ 1. scripts\env.sh.txt in Notepad: ES_HOSTS (EVERY Elasticsearch node), KIBANA_HOSTS, LOGSTASH_HOSTS,
+    SNAPSHOT_REPO.
+
+IN MOBAXTERM: one SSH tab per server; close every other tab
+ 2. Drag into each server's home folder: this whole folder, and that server's 9.5.7 package + .sha512
+    (elasticsearch / kibana / logstash-9.5.7-x86_64.rpm), GPG-KEY-elasticsearch (optional).
+ 3. ALL, MultiExec ON:
+      sudo bash ~/upgrade-9.3.3-to-9.5.7/setup-bundle.sh.txt
+ 4. ALL, MultiExec ON:
+      sudo -i
+      cd /opt/elk-upgrade/scripts
+      read -rs ELASTIC_PASSWORD; export ELASTIC_PASSWORD
+      ./precheck.sh                          every tab: 0 failed
+
+UPGRADE DAY. MultiExec OFF unless it says ALL.
+ 5. es-node1:            ./snapshot.sh                   write the snapshot name down
+ 6. any:                 ./plan.sh                       the order; <- NEXT is the next node
+ 7. each node, in the order plan.sh shows (the elected master LAST), one at a time:
+                         ./upgrade-es-node.sh --dry-run
+                         ./upgrade-es-node.sh            wait for "0 failed" before the next node
+ 8. es-node1:            ./finish-es.sh
+ 9. ALL ES nodes:        ./cluster-state-encryption.sh add
+    es-node1:            ./cluster-state-encryption.sh reload
+10. ALL Kibana servers:  ./upgrade-kibana.sh stop        (Kibana is down from here)
+    kibana1:             ./upgrade-kibana.sh             wait for "available"
+    other Kibana:        ./upgrade-kibana.sh
+11. each Logstash, one at a time:
+                         ./upgrade-logstash.sh
+12. ALL:                 ./postcheck.sh                  every tab: 0 failed. Done.

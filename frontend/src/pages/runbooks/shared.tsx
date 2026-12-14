@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Drawer, Empty, Flex, Form, Input, Modal, Skeleton, Table, Tag, Tooltip, Typography } from 'antd'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 
-import { api, type RunbookLibrary, type RunbookVariable, type RunbookVersion, type RunbookVersionDetail, unwrap } from '../../api/client'
+import { api, type RunbookBuiltin, type RunbookLibrary, type RunbookVariable, type RunbookVersion, type RunbookVersionDetail, unwrap } from '../../api/client'
 import { CodeBlock, Markdown } from '../../components/Markdown'
 import { msg, t } from '../../i18n'
 import { usePortal } from '../../portal'
@@ -41,6 +41,14 @@ export function useLibrary() {
   return useQuery({
     queryKey: ['runbooks'],
     queryFn: async (): Promise<RunbookLibrary> => unwrap(await api.GET('/api/runbooks')),
+  })
+}
+
+/** The runbooks that come with this ES Manager, and how many of them this portal does not have yet. */
+export function useBuiltin() {
+  return useQuery({
+    queryKey: ['runbooks', 'builtin'],
+    queryFn: async (): Promise<RunbookBuiltin> => unwrap(await api.GET('/api/runbooks/builtin')),
   })
 }
 

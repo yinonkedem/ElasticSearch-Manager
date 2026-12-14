@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     events_retention_days: int = 400  # the change timeline
     audit_retention_days: int = 730  # who did what inside the portal
 
+    # Runbooks that come with ES Manager (a copy of the DBA team's git repository): `esm migrate` puts them
+    # in a portal that has none yet. Later copies are offered under Runbooks -> Import, never applied alone.
+    seed_runbooks: bool = True
+
     # Sample document viewer: admins see a few documents of an index, read live and never stored.
     # Off unless turned on for this portal (environment).
     sample_viewer: bool = False

@@ -131,7 +131,12 @@ export function RunbookPage() {
   if (runbook.isError || !r) return <Alert type="error" showIcon title={runbook.error?.message ?? t('Runbook not found')} />
   const siblings = (library.data?.runbooks ?? [])
     .filter((other) => other.topic === r.topic)
-    .sort((a, b) => PLATFORM_ORDER.indexOf(a.platform) - PLATFORM_ORDER.indexOf(b.platform))
+    .sort((a, b) => PLATFORM_ORDER.indexOf(a.platform) - PLATFORM_ORDER.indexOf(b.platform) || a.path.localeCompare(b.path))
+  // Two runbooks of one topic on the same platform (with scripts, by hand): their file names tell them apart
+  const switchLabel = (s: (typeof siblings)[number]) =>
+    siblings.filter((o) => o.platform === s.platform).length > 1
+      ? `${platformLabel(s.platform)}: ${(s.path.split('/').pop() ?? s.slug).replace(/\.(md|markdown)$/i, '').replace(/^\d+[-_]/, '')}`
+      : platformLabel(s.platform)
   const { filled, total } = filledCount(r.variables, variables.data)
 
   return (
@@ -157,7 +162,7 @@ export function RunbookPage() {
               className="esm-no-print"
               value={r.slug}
               onChange={(value) => navigate(`/runbooks/${String(value)}`)}
-              options={siblings.map((s) => ({ value: s.slug, label: platformLabel(s.platform) }))}
+              options={siblings.map((s) => ({ value: s.slug, label: <span dir="auto">{switchLabel(s)}</span> }))}
               style={{ alignSelf: 'start' }}
             />
           )}
