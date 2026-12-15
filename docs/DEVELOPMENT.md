@@ -190,3 +190,7 @@ make airgap-smoke         # run the bundle's amd64 image on a network with no in
 ```
 
 Inside the air-gap, follow [deploy/airgap/INSTALL.md](../deploy/airgap/INSTALL.md).
+
+To build the image inside instead, from the source code and your own registry and mirrors: what it needs and how,
+in [BUILD-WITHOUT-INTERNET.md](BUILD-WITHOUT-INTERNET.md); `make build-needs` lists the exact base images and
+packages.

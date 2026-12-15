@@ -1,5 +1,20 @@
 # Changes
 
+## 2.3.1
+
+**Building the image inside a network without internet.**
+
+- [BUILD-WITHOUT-INTERNET.md](BUILD-WITHOUT-INTERNET.md): what building the image downloads (3 base images,
+  about 290 npm packages, about 40 Python packages, Debian security updates), what to have inside instead (a
+  registry and npm, PyPI and Debian mirrors, for example Nexus or Artifactory), how to check them, and how to build.
+- The Dockerfile takes your registry and mirrors: `PYTHON_IMAGE`, `NODE_IMAGE`, `UV_IMAGE`, `NPM_REGISTRY`,
+  `PIP_INDEX_URL`, `APT_MIRROR`, and `APT_UPGRADE=0` to skip the Debian updates. The packages are still the
+  locked versions with their checksums. Left out, the build is as before.
+- The Dockerfile no longer starts with a `# syntax=` line, which made Docker download a parser image from Docker
+  Hub.
+- `make build-needs` writes the exact base images and npm and Python packages of a version into
+  `dist/build-needs-<version>/`, to fill or check a mirror.
+
 ## 2.3.0
 
 **The runbooks come with ES Manager.**

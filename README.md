@@ -434,3 +434,4 @@ Upgrades, backups, the master key, logs, sizes, the network policy and troublesh
 | What changed in each version | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | `docs/CHANGELOG.md` |
 | The cluster report as a script, for hosts without the portal | [`tools/es_index_report.py`](tools/es_index_report.py) | `tools/es_index_report.py` |
 | Building a release, local development and tests | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | `docs/DEVELOPMENT.md` |
+| Building the image inside, without internet: what it needs | [`docs/BUILD-WITHOUT-INTERNET.md`](docs/BUILD-WITHOUT-INTERNET.md) | `docs/BUILD-WITHOUT-INTERNET.md` |

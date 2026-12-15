@@ -105,6 +105,9 @@ upgrade-test: ## Upgrade v1.8.0 -> this checkout in kind, on the same stand-in f
 scale-check: ## Collection, advisor and API pages with 2 synthetic clusters of 10,000 indices (dev PostgreSQL)
 	$(UV) run python scripts/scale_check.py --indices 10000 --clusters 2
 
+build-needs: ## List what building the image downloads (base images, npm and Python packages) into dist/
+	deploy/airgap/build-needs.sh
+
 bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 	deploy/airgap/build-bundle.sh $(VERSION)
 
@@ -112,4 +115,4 @@ airgap-smoke: ## Run the bundle's amd64 image with no internet access and check 
 	deploy/airgap/smoke-test.sh $(VERSION)
 
 .PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed evolve seed-portal run run-prod migrate api worker collect e2e ui lint test test-backend \
-        test-frontend openapi image k8s-test upgrade-test scale-check bundle airgap-smoke
+        test-frontend openapi image k8s-test upgrade-test scale-check build-needs bundle airgap-smoke

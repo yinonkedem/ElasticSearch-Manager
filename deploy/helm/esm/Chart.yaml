@@ -2,7 +2,7 @@ apiVersion: v2
 name: esm
 description: ES Manager - fleet visibility, data catalog, activity tracking and onboarding portal for Elasticsearch
 type: application
-version: 2.3.0
-appVersion: "2.3.0"
+version: 2.3.1
+appVersion: "2.3.1"
 kubeVersion: ">=1.25.0-0"
 keywords: [elasticsearch, dba, air-gap]
