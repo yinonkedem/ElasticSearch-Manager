@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
-from esm import i18n
-from esm.api.deps import DbSession, ViewerUser
+from esm import components, i18n
+from esm.api.deps import AppSettings, DbSession, ViewerUser
 from esm.db.models import Cluster, ClusterState, Environment, EsDataStream, EsIndex, EsNode, EsObject
 from esm.es import api
 from esm.i18n import t
@@ -124,10 +124,14 @@ class ClusterDetail(ClusterCard):
     capabilities: dict[str, Any]
     summary: dict[str, Any]
     jobs: dict[str, Any]
+    # on_demand: the portal reads the cluster when someone scans it (and its health every 5 minutes).
+    collection: Literal["on_demand", "automatic"]
 
 
 @router.get("/clusters/{cluster_id}")
-async def cluster_detail(cluster_id: int, db: DbSession, _: ViewerUser) -> ClusterDetail:
+async def cluster_detail(
+    cluster_id: int, db: DbSession, settings: AppSettings, _: ViewerUser
+) -> ClusterDetail:
     cluster = await get_cluster_or_404(db, cluster_id)
     state = await db.get(ClusterState, cluster_id)
     return ClusterDetail(
@@ -139,6 +143,7 @@ async def cluster_detail(cluster_id: int, db: DbSession, _: ViewerUser) -> Clust
         capabilities=api.capabilities_out(cluster.capabilities),
         summary=state.summary if state else {},
         jobs=state.jobs if state else {},
+        collection=settings.collection,
     )
 
 
@@ -183,6 +188,106 @@ async def cluster_nodes(cluster_id: int, db: DbSession, _: ViewerUser) -> list[N
     await get_cluster_or_404(db, cluster_id)
     rows = await db.scalars(select(EsNode).where(EsNode.cluster_id == cluster_id).order_by(EsNode.name))
     return [NodeOut.model_validate({**row.__dict__, "tier": node_tier(row.roles)}) for row in rows]
+
+
+class ComponentOut(BaseModel):
+    kind: str  # logstash, beats, filebeat, metricbeat, kibana, elastic-agent...
+    version: str | None
+    how: Literal["connects", "sends data"]
+    last: str | None
+    detail: str | None  # the nodes it connects to
+
+
+class ServerNodeOut(BaseModel):
+    name: str | None
+    version: str | None
+    roles: list[str]
+    left: bool
+
+
+class ServerOut(BaseModel):
+    name: str | None
+    ip: str | None
+    node: ServerNodeOut | None  # an Elasticsearch node of this cluster
+    os: str | None
+    components: list[ComponentOut]
+
+
+class ConnectionOut(BaseModel):
+    ip: str
+    kind: str
+    agent: str
+    version: str | None
+    nodes: list[str]
+    requests: int
+    last: str | None
+    open: bool = False
+
+
+class ModelOut(BaseModel):
+    id: str | None
+    kind: str  # llm, embedding, rerank, other
+    task: str | None
+    service: str | None
+    model: str | None
+    url: str | None
+    built_in: bool
+
+
+class TrainedModelOut(BaseModel):
+    id: str | None
+    state: str
+    allocations: int | None
+
+
+class ComponentsOut(BaseModel):
+    """What else works with the cluster, from its last Components scan (esm.components)."""
+
+    scanned_at: str | None
+    servers: list[ServerOut]
+    other_connections: list[ConnectionOut]  # programs not from Elastic (scripts, curl from elsewhere...)
+    names: dict[str, Any]  # what index names tell: Beats versions, monitoring, Logstash, Kibana, Fleet
+    activity_ok: bool  # False: the account may not count the Beats data (see errors)
+    activity_since: str | None
+    inference: list[ModelOut]
+    models: list[TrainedModelOut]
+    errors: dict[str, Any]
+
+
+@router.get("/clusters/{cluster_id}/components")
+async def cluster_components(cluster_id: int, db: DbSession, _: ViewerUser) -> ComponentsOut:
+    await get_cluster_or_404(db, cluster_id)
+    state = await db.get(ClusterState, cluster_id)
+    found: dict[str, Any] = ((state.summary if state else None) or {}).get("components") or {}
+    rows = await db.scalars(select(EsNode).where(EsNode.cluster_id == cluster_id).order_by(EsNode.name))
+    nodes = [
+        {
+            "name": r.name,
+            "host": r.host,
+            "ip": r.ip,
+            "version": r.version,
+            "roles": r.roles,
+            "os": r.os,
+            "left_at": r.left_at,
+        }
+        for r in rows
+    ]
+    activity = found.get("activity") or {}
+    return ComponentsOut(
+        scanned_at=found.get("at"),
+        servers=[ServerOut.model_validate(s) for s in components.servers(nodes, found)],
+        other_connections=[
+            ConnectionOut.model_validate(c)
+            for c in found.get("connections") or []
+            if c.get("kind") in ("curl", "other")
+        ],
+        names=found.get("names") or {},
+        activity_ok=bool(activity.get("ok")),
+        activity_since=activity.get("since"),
+        inference=[ModelOut.model_validate(m) for m in found.get("inference") or []],
+        models=[TrainedModelOut.model_validate(m) for m in found.get("models") or []],
+        errors=found.get("errors") or {},
+    )
 
 
 class IndexOut(BaseModel):

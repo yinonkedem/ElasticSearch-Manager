@@ -78,7 +78,11 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
         collecting = asyncio.create_task(scheduler.run(stop), name="scheduler")
         cleaning = asyncio.create_task(_housekeeping_loop(sessionmaker, settings, stop), name="housekeeping")
         verifying = asyncio.create_task(_verification_loop(sessionmaker, settings, stop), name="verification")
-        auditing = asyncio.create_task(_audit_loop(sessionmaker, settings, stop), name="audit")
+        # On demand, the audit logs are read by the audit scan of each cluster (esm.collect.scheduler).
+        auditing = asyncio.create_task(
+            _audit_loop(sessionmaker, settings, stop) if settings.collection == "automatic" else stop.wait(),
+            name="audit",
+        )
         advising = asyncio.create_task(_advisor_loop(sessionmaker, settings, stop), name="advisor")
         try:
             while not stop.is_set() and not collecting.done():

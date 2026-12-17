@@ -542,6 +542,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clusters/{cluster_id}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cluster Components */
+        get: operations["cluster_components_api_clusters__cluster_id__components_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clusters/{cluster_id}/indices": {
         parameters: {
             query?: never;
@@ -2110,11 +2127,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Recent Scans
+         * @description The last 50 scans of the cluster, newest first: when each part was last scanned, and by whom.
+         */
+        get: operations["recent_scans_api_clusters__cluster_id__scans_get"];
         put?: never;
         /**
          * Request Scan
-         * @description Collect the cluster now (every job but field usage). A scan already asked for is given back.
+         * @description Read the cluster now: the parts asked for (none: everything but field usage and the audit logs). One
+         *     scan at a time per cluster: a scan already under way is given back.
          */
         post: operations["request_scan_api_clusters__cluster_id__scans_post"];
         delete?: never;
@@ -3134,6 +3156,11 @@ export interface components {
             jobs: {
                 [key: string]: unknown;
             };
+            /**
+             * Collection
+             * @enum {string}
+             */
+            collection: "on_demand" | "automatic";
         };
         /** ClusterHealthDisk */
         ClusterHealthDisk: {
@@ -3226,6 +3253,72 @@ export interface components {
         CommentIn: {
             /** Body */
             body: string;
+        };
+        /** ComponentOut */
+        ComponentOut: {
+            /** Kind */
+            kind: string;
+            /** Version */
+            version: string | null;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "connects" | "sends data";
+            /** Last */
+            last: string | null;
+            /** Detail */
+            detail: string | null;
+        };
+        /**
+         * ComponentsOut
+         * @description What else works with the cluster, from its last Components scan (esm.components).
+         */
+        ComponentsOut: {
+            /** Scanned At */
+            scanned_at: string | null;
+            /** Servers */
+            servers: components["schemas"]["ServerOut"][];
+            /** Other Connections */
+            other_connections: components["schemas"]["ConnectionOut"][];
+            /** Names */
+            names: {
+                [key: string]: unknown;
+            };
+            /** Activity Ok */
+            activity_ok: boolean;
+            /** Activity Since */
+            activity_since: string | null;
+            /** Inference */
+            inference: components["schemas"]["ModelOut"][];
+            /** Models */
+            models: components["schemas"]["TrainedModelOut"][];
+            /** Errors */
+            errors: {
+                [key: string]: unknown;
+            };
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Ip */
+            ip: string;
+            /** Kind */
+            kind: string;
+            /** Agent */
+            agent: string;
+            /** Version */
+            version: string | null;
+            /** Nodes */
+            nodes: string[];
+            /** Requests */
+            requests: number;
+            /** Last */
+            last: string | null;
+            /**
+             * Open
+             * @default false
+             */
+            open: boolean;
         };
         /** ConnectionTest */
         ConnectionTest: {
@@ -4504,6 +4597,23 @@ export interface components {
             role: string;
             /** Source */
             source: string;
+        };
+        /** ModelOut */
+        ModelOut: {
+            /** Id */
+            id: string | null;
+            /** Kind */
+            kind: string;
+            /** Task */
+            task: string | null;
+            /** Service */
+            service: string | null;
+            /** Model */
+            model: string | null;
+            /** Url */
+            url: string | null;
+            /** Built In */
+            built_in: boolean;
         };
         /** NamingIn */
         NamingIn: {
@@ -5953,6 +6063,11 @@ export interface components {
             /** Saved Account */
             saved_account: string | null;
         };
+        /** ScanIn */
+        ScanIn: {
+            /** Kinds */
+            kinds?: ("health" | "nodes" | "indices" | "objects" | "security" | "components" | "usage" | "audit")[];
+        };
         /** ScanOut */
         ScanOut: {
             /** Id */
@@ -5964,6 +6079,8 @@ export interface components {
              * @enum {string}
              */
             status: "requested" | "running" | "done" | "failed";
+            /** Kinds */
+            kinds: string[];
             /** Requested By */
             requested_by: string | null;
             /**
@@ -6042,6 +6159,29 @@ export interface components {
             roles: string[];
             /** Realm */
             realm: string | null;
+        };
+        /** ServerNodeOut */
+        ServerNodeOut: {
+            /** Name */
+            name: string | null;
+            /** Version */
+            version: string | null;
+            /** Roles */
+            roles: string[];
+            /** Left */
+            left: boolean;
+        };
+        /** ServerOut */
+        ServerOut: {
+            /** Name */
+            name: string | null;
+            /** Ip */
+            ip: string | null;
+            node: components["schemas"]["ServerNodeOut"] | null;
+            /** Os */
+            os: string | null;
+            /** Components */
+            components: components["schemas"]["ComponentOut"][];
         };
         /** SessionOut */
         SessionOut: {
@@ -6469,6 +6609,15 @@ export interface components {
             };
             /** Refused */
             refused: number[];
+        };
+        /** TrainedModelOut */
+        TrainedModelOut: {
+            /** Id */
+            id: string | null;
+            /** State */
+            state: string;
+            /** Allocations */
+            allocations: number | null;
         };
         /** TransitionIn */
         TransitionIn: {
@@ -7875,6 +8024,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_components_api_clusters__cluster_id__components_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentsOut"];
                 };
             };
             /** @description Validation Error */
@@ -10975,7 +11155,7 @@ export interface operations {
             };
         };
     };
-    request_scan_api_clusters__cluster_id__scans_post: {
+    recent_scans_api_clusters__cluster_id__scans_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -10985,6 +11165,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_scan_api_clusters__cluster_id__scans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ScanIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {

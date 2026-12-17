@@ -94,19 +94,26 @@ needs no manual migration step.
 | An Elasticsearch telemetry store (optional: one cluster of the environment) | History for the charts: cluster, node and index metrics (full detail for 30 days, then one point an hour up to 400 days), and "who did what" from the audit logs. The portal creates its own `esm-*` data streams |
 | Your clusters | Nothing, unless an admin applies an approved request or an automation |
 
-**What the worker reads, and how often.** Only metadata: ES Manager never reads documents.
+**What the worker reads, and when.** Only metadata: ES Manager never reads documents. By default it reads a
+cluster **on demand**, to keep the load on the clusters low: when someone presses a **Scan** button on the
+cluster's page, one button per part (health, nodes, indices, templates and settings, security, components, field
+usage, audit logs) or **Scan everything**. A scan runs its parts one after another.
 
-| What | Every |
-|---|---|
-| Cluster health; nodes | 30 seconds; 60 seconds |
-| Indices and sizes; mappings, settings, aliases, lifecycle | 5 minutes; 10 minutes |
-| Templates, policies, pipelines, snapshots; users, roles, API keys | 15 minutes |
-| Audit log streams (who did what) | 1 minute |
-| Advisor checks, then notifications | 15 minutes |
-| Setups that wait to be checked | 5 minutes |
-| Cleanup of history past its retention | daily |
+| What | When (on demand, the default) | When (`config.collection: automatic`) |
+|---|---|---|
+| Cluster health | every 5 minutes, and on **Health** | every 30 seconds |
+| Version, nodes and what the account may read | when the worker starts, and on **Nodes** | every 10 minutes |
+| Nodes' load and disk | on **Nodes** | every minute |
+| Indices and sizes; mappings, settings, aliases, lifecycle | on **Indices** | 5 minutes; 10 minutes |
+| Templates, policies, pipelines, snapshots; users, roles, API keys | on **Templates and settings**; on **Security** | 15 minutes |
+| Logstash, Beats, Kibana, LLMs and models (Components) | on **Components** | every hour |
+| Audit log streams (who did what) | on **Audit logs** | 1 minute |
+| Setups that wait to be checked | 5 minutes | 5 minutes |
+| Advisor checks, then notifications (reads only what the portal stored) | 15 minutes | 15 minutes |
+| Cleanup of history past its retention (in PostgreSQL) | daily | daily |
 
-**Scan now**, on a cluster's **Report** tab, collects that cluster at once.
+On demand, a cluster's page shows it as it was at its last scan: each button says when it last ran and who
+pressed it.
 
 ## What it connects to, and what not
 

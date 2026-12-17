@@ -25,7 +25,7 @@ test('the report of a cluster: systems, a scan now, and the report as one page',
 
   // Scan now: the worker collects the cluster, and the report refreshes when it ends.
   await page.getByRole('button', { name: /Scan now/ }).click()
-  await expect(page.getByText('Scan finished: the report shows the cluster as it is now.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Scan finished: the page shows the cluster as it is now.')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText(/Last scan .* by e2e-admin/)).toBeVisible()
 
   // The whole report as one page.

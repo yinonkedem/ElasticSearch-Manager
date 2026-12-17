@@ -21,7 +21,7 @@ A cluster's **Report** tab (its page in **Fleet**) shows everything the cluster 
 
 ## Scan now
 
-The report is built from what ES Manager collects: indices every 5 minutes, templates and security every 15. **Scan now** collects the cluster at once (everything but field usage); the report refreshes by itself when the scan ends, usually in seconds. A scan only reads from the cluster.
+The report is built from what ES Manager last read from the cluster: by default, when someone scanned it. **Scan now** reads the cluster at once (everything but field usage and the audit logs), like **Scan everything** above the tabs; the report refreshes by itself when the scan ends, usually in seconds. A scan only reads from the cluster.
 
 ## The report as one page
 

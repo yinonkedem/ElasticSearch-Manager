@@ -4,7 +4,7 @@ summary: Who did what: the telemetry store, the clusters' audit logs, shipping t
 audience: admin
 order: 270
 ---
-"Who did what" comes from the clusters' security audit logs (Platinum and Enterprise licenses). ES Manager reads them every minute, counts requests per user and API key, keeps the important events, and names the author of every change.
+"Who did what" comes from the clusters' security audit logs (Platinum and Enterprise licenses). ES Manager reads them when someone presses **Audit logs** on the cluster's page that stores them (or every minute, with automatic collection), counts requests per user and API key, keeps the important events, and names the author of every change.
 
 ## 1. The telemetry store
 

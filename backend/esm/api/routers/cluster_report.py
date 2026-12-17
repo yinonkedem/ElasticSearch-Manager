@@ -315,10 +315,19 @@ async def put_naming(body: NamingIn, request: Request, db: DbSession, admin: Adm
 
 
 # ------------------------------------------------------------------ Scan now
+ScanKind = Literal["health", "nodes", "indices", "objects", "security", "components", "usage", "audit"]
+
+
+class ScanIn(BaseModel):
+    # Which scan buttons; none: everything but field usage and the audit logs.
+    kinds: list[ScanKind] = Field(default_factory=list, max_length=8)
+
+
 class ScanOut(BaseModel):
     id: int
     cluster_id: int
     status: Literal["requested", "running", "done", "failed"]
+    kinds: list[str]  # empty: everything but field usage and the audit logs
     requested_by: str | None
     requested_at: datetime
     started_at: datetime | None
@@ -341,9 +350,15 @@ async def _open_scan(db: DbSession, cluster_id: int) -> ClusterScan | None:
 
 @router.post("/clusters/{cluster_id}/scans", status_code=status.HTTP_201_CREATED)
 async def request_scan(
-    cluster_id: int, request: Request, response: Response, db: DbSession, user: ViewerUser
+    cluster_id: int,
+    request: Request,
+    response: Response,
+    db: DbSession,
+    user: ViewerUser,
+    body: ScanIn | None = None,
 ) -> ScanOut:
-    """Collect the cluster now (every job but field usage). A scan already asked for is given back."""
+    """Read the cluster now: the parts asked for (none: everything but field usage and the audit logs). One
+    scan at a time per cluster: a scan already under way is given back."""
     cluster = await get_cluster_or_404(db, cluster_id)
     if not cluster.enabled or cluster.collector.kind != "central":
         raise HTTPException(
@@ -353,7 +368,8 @@ async def request_scan(
     if found is not None:
         response.status_code = status.HTTP_200_OK
         return _scan_out(found)
-    scan = ClusterScan(cluster_id=cluster_id, requested_by=user.username)
+    kinds = sorted(set(body.kinds)) if body else []
+    scan = ClusterScan(cluster_id=cluster_id, requested_by=user.username, kinds=kinds)
     db.add(scan)
     try:
         await db.flush()
@@ -370,12 +386,25 @@ async def request_scan(
         user=user,
         target_type="cluster",
         target_id=cluster_id,
-        details={"cluster": cluster.name},
+        details={"cluster": cluster.name, "kinds": kinds or ["everything"]},
         ip=client_ip(request),
     )
     await db.commit()
     await db.refresh(scan)
     return _scan_out(scan)
+
+
+@router.get("/clusters/{cluster_id}/scans")
+async def recent_scans(cluster_id: int, db: DbSession, _: ViewerUser) -> list[ScanOut]:
+    """The last 50 scans of the cluster, newest first: when each part was last scanned, and by whom."""
+    await get_cluster_or_404(db, cluster_id)
+    scans = await db.scalars(
+        select(ClusterScan)
+        .where(ClusterScan.cluster_id == cluster_id)
+        .order_by(ClusterScan.requested_at.desc(), ClusterScan.id.desc())
+        .limit(50)
+    )
+    return [_scan_out(scan) for scan in scans]
 
 
 @router.get("/clusters/{cluster_id}/scans/latest")

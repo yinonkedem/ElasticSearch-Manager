@@ -82,7 +82,7 @@ const REPORT: ClusterReport = {
   collected_at: '2026-11-22T09:58:00Z',
 }
 const scan = (status: ClusterScan['status'], extra: Partial<ClusterScan> = {}): ClusterScan => ({
-  id: 3, cluster_id: 2, status, requested_by: 'admin', requested_at: '2026-11-22T10:00:00Z', started_at: null,
+  id: 3, cluster_id: 2, status, kinds: [], requested_by: 'admin', requested_at: '2026-11-22T10:00:00Z', started_at: null,
   finished_at: status === 'done' ? '2026-11-22T10:00:20Z' : null, jobs: {}, error: null, ...extra,
 })
 
@@ -133,9 +133,9 @@ describe('the cluster report', () => {
     await user.click(await screen.findByRole('button', { name: /Scan now/ }))
     expect(await screen.findByRole('button', { name: /Scanning/ })).toBeInTheDocument()
     latest = scan('done')
-    expect(await screen.findByText('Scan finished: the report shows the cluster as it is now.', {}, { timeout: 5000 })).toBeInTheDocument()
-    await waitFor(() => expect(reports).toBeGreaterThan(1))
-    expect(screen.getByText('Last scan', { exact: false })).toBeInTheDocument()
+    // The report reads again; the scan bar above the tabs says that the scan ended.
+    await waitFor(() => expect(reports).toBeGreaterThan(1), { timeout: 5000 })
+    expect(await screen.findByText('Last scan', { exact: false })).toBeInTheDocument()
   })
 
   it('an admin gives an unowned system to a new project of the same name', async () => {

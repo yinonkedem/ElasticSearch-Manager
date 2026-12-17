@@ -181,6 +181,40 @@ async def shards(es: ESClient, ctx: JobContext) -> Item:
     return {"type": "shards", "unassigned": unassigned[:200], "explain": explain}
 
 
+async def components(es: ESClient, ctx: JobContext) -> Item:
+    """What else works with the cluster (esm.components). Each part on its own: one the account may not
+    read, or this version does not have, is noted and the others still count."""
+    item: Item = {"type": "components", "errors": {}, "since": COMPONENTS_SINCE}
+    parts: list[tuple[str, Callable[[], Awaitable[Any]]]] = [
+        ("names", lambda: api.component_names(es)),
+        ("activity", lambda: _activity(es)),
+    ]
+    if ctx.gates.version == (0, 0, 0) or ctx.gates.version >= (7, 13, 0):
+        parts.insert(0, ("connections", lambda: api.http_clients(es)))
+    if ctx.gates.version == (0, 0, 0) or ctx.gates.version >= (8, 11, 0):
+        parts.append(("inference", lambda: api.inference_endpoints(es)))
+    parts.append(("models", lambda: api.trained_models(es)))
+    for name, read in parts:
+        try:
+            item[name] = await read()
+        except ESError as exc:
+            item["errors"][name] = {"status": exc.status, "reason": f"{exc.error_type}: {exc.reason}"[:300]}
+    return item
+
+
+# The Components scan counts which servers sent data in this window.
+COMPONENTS_SINCE = "now-1h"
+
+
+async def _activity(es: ESClient) -> dict[str, Any]:
+    patterns = await api.readable(es, api.BEATS_DATA)
+    if not patterns:
+        raise ESError(
+            403, "not_granted", "this account may not read the Beats data (role esm_components_reader)"
+        )
+    return await api.beats_activity(es, COMPONENTS_SINCE, patterns)
+
+
 @dataclass(frozen=True)
 class Job:
     name: str
@@ -200,6 +234,7 @@ JOBS: tuple[Job, ...] = (
     Job("indices", 300, 9, 120, indices),
     Job("shards", 300, 12, 60, shards),
     Job("usage", 3600, 120, 120, usage),  # after the first metadata run has found the families
+    Job("components", 3600, 15, 120, components),
 )
 
 

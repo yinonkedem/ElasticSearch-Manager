@@ -31,6 +31,7 @@ HANDLERS: dict[str, Handler] = {
     "metadata": indices.apply_metadata,
     "objects": objects.apply_objects,
     "usage": usage.apply_usage,
+    "components": cluster_items.apply_components,
 }
 # Field usage is read from the newest indices of each family (they reflect today's searches).
 USAGE_INDICES_PER_FAMILY = 3

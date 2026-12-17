@@ -14,7 +14,9 @@ import { STATUS } from '../../theme/viz'
 import { ago, bytes, count, dateTime, daysUntil, ms, pct, rate } from '../../utils/format'
 import { DataStreamsTab, IndicesTab, NodesTab } from './InventoryTabs'
 import { LifecycleTab, SecurityTab, SettingsTab, SnapshotsTab, TemplatesTab } from './ObjectTabs'
+import { ComponentsTab } from './ComponentsTab'
 import { ReportTab } from './ReportTab'
+import { ScanBar } from './ScanBar'
 import { t } from '../../i18n'
 
 function Tile({ label, value, note, alert }: { label: string; value: string; note?: string; alert?: boolean }) {
@@ -241,6 +243,7 @@ export function ClusterPage() {
           </>
         )}
       </Typography.Paragraph>
+      <ScanBar clusterId={clusterId} collection={cluster.collection} />
       <Tabs
         activeKey={tab}
         onChange={(key) => setSearch({ tab: key }, { replace: true })}
@@ -254,6 +257,7 @@ export function ClusterPage() {
             children: <FindingsTable filters={{ status: 'active', cluster_id: clusterId }} showCluster={false} />,
           },
           { key: 'nodes', label: t('Nodes'), children: <NodesTab clusterId={clusterId} /> },
+          { key: 'components', label: t('Servers and components'), children: <ComponentsTab clusterId={clusterId} /> },
           { key: 'indices', label: t('Indices'), children: <IndicesTab clusterId={clusterId} /> },
           { key: 'streams', label: t('Data streams'), children: <DataStreamsTab clusterId={clusterId} /> },
           { key: 'templates', label: t('Templates'), children: <TemplatesTab clusterId={clusterId} /> },

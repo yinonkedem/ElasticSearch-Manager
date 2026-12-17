@@ -95,7 +95,7 @@ class ClusterState(Base):
 
 
 class ClusterScan(Base):
-    """A collection of one cluster asked for now (Scan now): the worker runs the cluster's jobs at once."""
+    """One cluster read now (a scan button): the worker runs the jobs asked for, one after another."""
 
     __tablename__ = "cluster_scans"
     __table_args__ = (
@@ -111,6 +111,8 @@ class ClusterScan(Base):
     cluster_id: Mapped[int] = mapped_column(ForeignKey("clusters.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(16), default="requested", server_default="requested")
     requested_by: Mapped[str | None] = mapped_column(String(128))
+    # Which scan buttons (esm.collect.scheduler.SCANS); empty: everything but field usage and the audit logs.
+    kinds: Mapped[list[str]] = mapped_column(ARRAY(String(16)), default=list, server_default="{}")
     requested_at: Mapped[datetime] = created_at_column()
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

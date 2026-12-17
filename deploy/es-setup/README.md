@@ -54,6 +54,8 @@ The **Test connection** button in ES Manager shows exactly which features your a
 | Ingest pipelines | cluster `read_pipeline` |
 | Users, roles, role mappings, API keys | cluster `read_security` |
 | Field usage (which fields searches use) | indices `*`: `monitor` (included above) |
+| Components: who connects (Logstash, Beats, Kibana), index names, LLM inference endpoints, ML models | cluster `monitor`, indices `*`: `view_index_metadata` (included above) |
+| Components: which servers send data with which Beat, and their OS (optional) | `esm_components_reader`: [section 8](#8-optional-which-servers-send-beats-data) |
 | Exact document counts of indices with nested fields (optional) | indices `*`: `read`, **not** granted on purpose: without it the counts include nested documents |
 
 None of these can change data, mappings or settings. ES Manager never reads document contents.
@@ -262,3 +264,49 @@ What ES Manager keeps, in the telemetry store (`esm-audit-activity`, `esm-audit-
   the action and its time.
 
 The telemetry account needs nothing more: its `esm_telemetry_writer` role already covers `esm-*`.
+
+## 8. Optional: which servers send Beats data
+
+The **Components** scan of a cluster (on its **Servers and components** tab) shows what else works with it. With
+`esm-monitor` alone it sees:
+
+- **who connects to each node**: Logstash (with its version), Beats and Kibana, by IP address, from the nodes'
+  HTTP statistics. Beats 8 and 9 introduce themselves only as "beats", so this shows that a Beat connects but
+  not which one;
+- **which Beats and versions write** to the cluster, from index names (`filebeat-8.19.2`), and which products
+  have stack monitoring (`.monitoring-logstash-*`...);
+- **its LLMs and models**: inference endpoints (an OpenAI-compatible service such as an embedding proxy, with
+  its URL) and the models loaded in machine learning nodes (E5, ELSER).
+
+A Beat that sends through Logstash never connects to Elasticsearch itself. To see **which servers send data,
+with which Beat and version, and their OS**, the scan counts the last hour of Beats data. That needs read on
+the Beats indices, limited with field-level security (Platinum) to six fields, so the account still cannot
+read a log line:
+
+```
+PUT _security/role/esm_components_reader
+{
+  "indices": [
+    {
+      "names": ["filebeat-*", "metricbeat-*", "auditbeat-*", "packetbeat-*", "heartbeat-*", "winlogbeat-*",
+                "logs-*", "metrics-*"],
+      "privileges": ["read"],
+      "field_security": {
+        "grant": ["@timestamp", "host.name", "host.os.name", "host.os.version", "agent.type", "agent.version"]
+      },
+      "allow_restricted_indices": false
+    }
+  ],
+  "metadata": { "managed_by": "esm" }
+}
+
+PUT _security/user/esm-monitor
+{ "roles": ["esm_monitor", "esm_components_reader"], "full_name": "ES Manager (read-only)" }
+```
+
+(Keep any other roles the user has, such as `esm_disk_usage`.) The count runs only when someone presses
+**Components**, over the last hour, with a 20-second limit. Without the role, the scan says so and shows the
+rest.
+
+The portal never logs in to the servers: a Beat that is installed but sends nothing, or a Logstash that has not
+connected in the last minutes, is not seen.

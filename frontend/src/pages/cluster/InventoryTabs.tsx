@@ -32,7 +32,7 @@ export function NodesTab({ clusterId }: { clusterId: number }) {
       loading={nodes.isPending}
       dataSource={nodes.data}
       pagination={false}
-      scroll={{ x: 1100 }}
+      scroll={{ x: 1300 }}
       columns={[
         {
           title: t('Node'),
@@ -59,6 +59,18 @@ export function NodesTab({ clusterId }: { clusterId: number }) {
           ),
         },
         { title: t('Version'), dataIndex: 'version' },
+        {
+          title: t('Operating system'),
+          key: 'os',
+          render: (_, n) => (
+            <Flex vertical>
+              <span>{n.os ?? '–'}</span>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {[n.cpu_count != null ? t('{count} CPUs', { count: n.cpu_count }) : null, n.jvm_version ? `Java ${n.jvm_version}` : null].filter(Boolean).join(' · ')}
+              </Typography.Text>
+            </Flex>
+          ),
+        },
         {
           title: t('Disk'),
           key: 'disk',

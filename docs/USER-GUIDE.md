@@ -45,7 +45,16 @@ indexes and searches. A cluster that cannot be collected says why.
 
 ## A cluster
 
+- **Scan**, above the tabs: ES Manager reads a cluster when you ask (by itself only its health, every 5 minutes),
+  so the page shows the cluster as it was at its last scan. One button per part: **Health**, **Nodes**,
+  **Indices**, **Templates and settings**, **Security**, **Components**, **Field usage** (the heaviest), **Audit
+  logs**, and **Scan everything**. Each button says when it last ran and who pressed it.
 - **Overview**: charts of the last hours to 90 days (from the telemetry store).
+- **Nodes**: every node with its roles, version, operating system, Java, disk, heap and CPU.
+- **Servers and components**: the cluster's servers and what else works with it, from the Elasticsearch API
+  (ES Manager never logs in to the servers): Logstash, Beats and Kibana that connect, by address; the servers
+  that sent Beats data in the last hour, with the Beat's version and the server's OS (needs an optional role,
+  cluster setup section 8); its LLMs and models (inference endpoints and loaded models).
 - **Report**: every index by **system** (the first word of its name) and **pattern** (the first two words): the
   cluster's health and disk, what is free before the low watermark (from the cluster's settings) and the time left
   at the measured growth, the share of storage by system, every pattern with its type, health, shards, documents,

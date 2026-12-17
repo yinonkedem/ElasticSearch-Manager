@@ -3,6 +3,7 @@
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -62,6 +63,11 @@ class Settings(BaseSettings):
     deleted_retention_days: int = 30  # indices, templates... that no longer exist in the cluster
     events_retention_days: int = 400  # the change timeline
     audit_retention_days: int = 730  # who did what inside the portal
+
+    # How the worker reads the clusters. "on_demand": only when someone presses a scan button on a cluster,
+    # plus cluster health every 5 minutes, so the clusters carry almost no load from the portal.
+    # "automatic": each part on its own schedule (health every 30 s, nodes every minute, indices every 5 min).
+    collection: Literal["on_demand", "automatic"] = "on_demand"
 
     # Runbooks that come with ES Manager (a copy of the DBA team's git repository): `esm migrate` puts them
     # in a portal that has none yet. Later copies are offered under Runbooks -> Import, never applied alone.

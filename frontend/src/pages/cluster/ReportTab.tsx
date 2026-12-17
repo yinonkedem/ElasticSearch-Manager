@@ -22,13 +22,12 @@ import {
   Tooltip,
   Typography,
 } from 'antd'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import {
   api,
   type ClusterReport,
-  type ClusterScan,
   type Project,
   type ReportMember,
   type ReportNaming,
@@ -44,6 +43,7 @@ import { TimeSeriesChart } from '../../components/TimeSeriesChart'
 import { language, msg, t } from '../../i18n'
 import { INK, SERIES } from '../../theme/viz'
 import { ago, bytes, count, date } from '../../utils/format'
+import { EVERYTHING, useClusterScan } from './ScanBar'
 import { watermarkText } from './watermark'
 
 /** The kinds of index pattern, as the report names them. */
@@ -58,7 +58,6 @@ const TYPES: Record<string, string> = {
   'data stream': msg('data stream'),
 }
 const HEALTH_RANK: Record<string, number> = { green: 0, yellow: 1, red: 2, unknown: 3 }
-const OPEN = new Set(['requested', 'running'])
 type Owner = ReportPatternRow['owners'][number]
 
 /** A row of the patterns table: an index pattern, or a system with its patterns. */
@@ -223,39 +222,11 @@ function csv(rows: ReportPatternRow[]): string {
 
 // ------------------------------------------------------------------ Scan now
 function ScanControl({ clusterId }: { clusterId: number }) {
-  const { message } = App.useApp()
-  const queryClient = useQueryClient()
-  const latest = useQuery({
-    queryKey: ['cluster-scan', clusterId],
-    queryFn: async (): Promise<ClusterScan | null> =>
-      unwrap(await api.GET('/api/clusters/{cluster_id}/scans/latest', { params: { path: { cluster_id: clusterId } } })),
-    refetchInterval: (query) => (query.state.data && OPEN.has(query.state.data.status) ? 2000 : false),
-  })
-  const scan = latest.data ?? null
-  const open = Boolean(scan && OPEN.has(scan.status))
-  const previous = useRef<string | null>(null)
-  useEffect(() => {
-    const status = scan?.status ?? null
-    if (previous.current && OPEN.has(previous.current) && status && !OPEN.has(status)) {
-      // Fresh data: the report and the rest of the cluster's page.
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[1] === clusterId })
-      if (status === 'done' && !scan?.error) void message.success(t('Scan finished: the report shows the cluster as it is now.'))
-    }
-    previous.current = status
-  }, [scan?.status, scan?.error, clusterId, queryClient, message])
-  const start = useMutation({
-    mutationFn: async () =>
-      unwrap(await api.POST('/api/clusters/{cluster_id}/scans', { params: { path: { cluster_id: clusterId } } })),
-    onSuccess: (started) => {
-      previous.current = started.status
-      queryClient.setQueryData(['cluster-scan', clusterId], started)
-    },
-    onError: (error) => void message.error(error.message),
-  })
+  const { scan, open, start, starting } = useClusterScan(clusterId)
   return (
     <Flex vertical gap={4} align="end">
       <Tooltip title={t('Collects the cluster now (health, nodes, indices, mappings, templates, security), instead of waiting for the next collection.')}>
-        <Button type="primary" icon={<ReloadOutlined />} loading={open || start.isPending} onClick={() => start.mutate()} data-tour="report-scan">
+        <Button type="primary" icon={<ReloadOutlined />} loading={open || starting} onClick={() => start(EVERYTHING)} data-tour="report-scan">
           {open ? t('Scanning…') : t('Scan now')}
         </Button>
       </Tooltip>

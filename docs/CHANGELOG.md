@@ -1,5 +1,33 @@
 # Changes
 
+## 2.4.0
+
+**Clusters are read on demand, one part at a time, and a cluster's page shows its servers and what works with
+it.**
+
+- **Collection on demand (the new default).** ES Manager reads a cluster when someone presses a **Scan** button
+  on its page, so the clusters carry almost no load from the portal. One button per part: **Health**, **Nodes**,
+  **Indices**, **Templates and settings**, **Security**, **Components**, **Field usage**, **Audit logs**, and
+  **Scan everything** (all but field usage and the audit logs). The parts of a scan run one after another; each
+  button says when it last ran and who pressed it. By itself the worker reads only each cluster's health, every 5
+  minutes, and its version, nodes and privileges when it starts. `config.collection: automatic`
+  (`ESM_COLLECTION`) brings back the schedules of 2.3 (health every 30 seconds ... audit logs every minute).
+- **Servers and components**, a new tab on a cluster's page, filled by the **Components** scan, from the
+  Elasticsearch API only (ES Manager never logs in to the servers):
+  - every server: the cluster's nodes with their OS, and the other servers that connect or send data;
+  - what runs or connects there: Logstash (with its version), Beats, Kibana, Elastic Agent, from the nodes' HTTP
+    clients; Beats 8 and 9 introduce themselves only as "beats";
+  - which servers sent data in the last hour with which Beat and version, and their OS, also through Logstash:
+    needs the optional role `esm_components_reader` (deploy/es-setup, section 8), which reads only six fields with
+    field-level security, never a log line. Without it, the tab says so;
+  - LLMs and models: inference endpoints (an OpenAI-compatible embedding service with its address, for example)
+    and the models loaded in machine learning nodes; Elasticsearch's own preconfigured endpoints apart;
+  - what index names show: Beats and their versions, stack monitoring per product, Logstash indices, Kibana, Fleet.
+- **Nodes** shows each node's operating system (for example Red Hat Enterprise Linux 9.4), Java and CPUs.
+- The **Scan now** of the Report tab is **Scan everything**; a finished scan is announced once.
+
+Settings: `ESM_COLLECTION` (Helm `config.collection`): `on_demand` (default) or `automatic`.
+
 ## 2.3.1
 
 **Building the image inside a network without internet.**

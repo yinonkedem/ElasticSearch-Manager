@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from esm import components
 from esm.db.models import EsNode
 from esm.i18n import N_, T
 from esm.ingest.context import IngestContext, from_millis
@@ -252,4 +253,28 @@ async def apply_shards(ctx: IngestContext, item: dict[str, Any]) -> None:
     ctx.summary(
         "shards",
         {"unassigned": unassigned[:50], "unassigned_count": len(unassigned), "explain": item.get("explain")},
+    )
+
+
+async def apply_components(ctx: IngestContext, item: dict[str, Any]) -> None:
+    """What else works with the cluster (esm.components), kept as the cluster's latest picture of it."""
+    errors: dict[str, Any] = item.get("errors") or {}
+    activity: dict[str, Any] = {"since": item.get("since"), "servers": []}
+    if "activity" in item:
+        activity["servers"] = components.from_activity(item["activity"])
+        activity["ok"] = True
+    else:
+        activity["ok"] = False
+    ctx.summary(
+        "components",
+        {
+            "at": ctx.now.isoformat(),
+            "connections": components.connections(item.get("connections") or {}),
+            "names": components.from_names(item.get("names") or {}),
+            "activity": activity,
+            "inference": components.from_inference(item.get("inference") or []),
+            "models": components.from_models(item.get("models") or []),
+            # What could not be read, and why: {"activity": {"status": 403, "reason": ...}}.
+            "errors": errors,
+        },
     )

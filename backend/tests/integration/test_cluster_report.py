@@ -126,19 +126,24 @@ async def test_scan_now_is_asked_once_and_the_worker_runs_it(
 
     # The worker starts it on the cluster's runner, and records it when every job has run.
     started: list[int] = []
+    asked: list[list[str]] = []
     worker = Scheduler(app.state.sessionmaker, settings, Ingestor(app.state.sessionmaker))
 
     class Runner:
         slug = "prod-a"
 
-        def scan(self, scan_id: int, on_done: Any) -> None:
+        def scan(self, scan_id: int, jobs: list[str], on_done: Any) -> None:
             started.append(scan_id)
+            asked.append(jobs)
             self.on_done = on_done
 
     runner = Runner()
     worker._runners[cluster_id] = ("fingerprint", runner)  # type: ignore[assignment]
     await worker._scans()
     assert started == [first.json()["id"]]
+    # Everything but field usage, identity first: nodes, objects, security, health... components last.
+    assert asked == [collect.scan_jobs(collect.EVERYTHING)] and asked[0][0] == "identity"
+    assert "usage" not in asked[0] and asked[0][-1] == "components"
     running = (await client.get(f"/api/clusters/{cluster_id}/scans/latest")).json()
     assert running["status"] == "running" and running["started_at"]
     await runner.on_done(
@@ -178,11 +183,42 @@ async def test_scan_now_is_asked_once_and_the_worker_runs_it(
         assert actions == {"cluster.scan"}
 
 
-async def test_a_scan_wakes_every_job_of_the_cluster_once(monkeypatch: Any) -> None:
-    ran: list[str] = []
+async def test_each_scan_button_reads_its_own_part(
+    app: FastAPI, client: httpx.AsyncClient, make_user: MakeUser, login: Login, settings: Settings
+) -> None:
+    cluster_id, admin = await baseline(app, client, make_user, login)
+    nodes = await client.post(
+        f"/api/clusters/{cluster_id}/scans", json={"kinds": ["nodes", "components"]}, headers=admin
+    )
+    assert nodes.status_code == 201 and nodes.json()["kinds"] == ["components", "nodes"]
+    bad = await client.post(
+        f"/api/clusters/{cluster_id}/scans", json={"kinds": ["everything"]}, headers=admin
+    )
+    assert bad.status_code == 422
+    assert collect.scan_jobs(["nodes", "components"]) == ["identity", "nodes", "components"]
+    assert collect.scan_jobs(["indices", "health"]) == ["health", "metadata", "indices", "shards"]
+    assert collect.scan_jobs(["audit"]) == []
+
+    # The audit scan reads the audit logs stored on that cluster: here there are none.
+    worker = Scheduler(app.state.sessionmaker, settings, Ingestor(app.state.sessionmaker))
+    audit = await worker._read_audit(cluster_id)
+    assert not audit["ok"] and "No audit log source" in audit["error"]
+
+    # Recent scans, newest first, with what each one read and who asked.
+    recent = (await client.get(f"/api/clusters/{cluster_id}/scans", headers=admin)).json()
+    assert [s["kinds"] for s in recent] == [["components", "nodes"]] and recent[0]["requested_by"]
+
+
+def fake_jobs(monkeypatch: Any, ran: list[str], delay: float = 0) -> Any:
+    """Jobs that only note that they ran (and how many ran at once), and an ingestor that keeps nothing."""
+    running: list[int] = [0, 0]  # now, most at once
 
     async def run_job(job: Any, es: Any, ctx: Any) -> dict[str, Any]:
+        running[0] += 1
+        running[1] = max(running[1], running[0])
         ran.append(job.name)
+        await asyncio.sleep(delay)
+        running[0] -= 1
         return {"job": job.name, "duration_ms": 1}
 
     class Context:
@@ -199,7 +235,14 @@ async def test_a_scan_wakes_every_job_of_the_cluster_once(monkeypatch: Any) -> N
             raise AssertionError(exc)
 
     monkeypatch.setattr(collect, "run_job", run_job)
-    runner = ClusterRunner(1, "c", ClusterConnection(hosts=("https://c:9200",)), FakeIngestor(), None)  # type: ignore[arg-type]
+    return FakeIngestor(), running
+
+
+async def test_a_scan_runs_its_jobs_one_after_another(monkeypatch: Any) -> None:
+    ran: list[str] = []
+    ingestor, _ = fake_jobs(monkeypatch, ran, delay=0.05)
+    connection = ClusterConnection(hosts=("https://c:9200",))
+    runner = ClusterRunner(1, "c", connection, ingestor, None)
     finished: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
 
     async def on_done(scan_id: int, results: dict[str, Any]) -> None:
@@ -207,9 +250,91 @@ async def test_a_scan_wakes_every_job_of_the_cluster_once(monkeypatch: Any) -> N
 
     runner.start()
     try:
-        runner.scan(7, on_done)  # before any job's first run (identity starts at once, usage after 2 min)
-        results = await asyncio.wait_for(finished, timeout=10)
+        everything = collect.scan_jobs(collect.EVERYTHING)
+        runner.scan(7, everything, on_done)  # before most jobs' first run (usage after 2 min)
+        results = await asyncio.wait_for(finished, timeout=20)
     finally:
         await runner.stop()
-    assert set(results) == set(collect.SCAN_JOBS) and all(r["ok"] for r in results.values())
-    assert "usage" not in ran and sorted(set(ran)) == sorted(collect.SCAN_JOBS)
+    assert list(results) == everything and all(r["ok"] for r in results.values())
+    assert "usage" not in ran and set(ran) == set(everything)
+
+
+async def test_on_demand_reads_only_health_by_itself(monkeypatch: Any) -> None:
+    ran: list[str] = []
+    ingestor, running = fake_jobs(monkeypatch, ran, delay=0.05)
+    connection = ClusterConnection(hosts=("https://c:9200",))
+    runner = ClusterRunner(1, "c", connection, ingestor, None, automatic=False)
+    finished: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+
+    async def on_done(scan_id: int, results: dict[str, Any]) -> None:
+        finished.set_result(results)
+
+    runner.start()
+    try:
+        await asyncio.sleep(4)  # every job that runs at start (identity at once ... components after 15 s)
+        assert sorted(ran) == ["health", "identity"]  # what the cluster is, and its health: nothing else
+        running[1] = 0
+        runner.scan(8, collect.scan_jobs(["indices"]), on_done)
+        results = await asyncio.wait_for(finished, timeout=10)
+        await asyncio.sleep(0.5)
+    finally:
+        await runner.stop()
+    assert list(results) == ["metadata", "indices", "shards"]
+    assert sorted(ran) == ["health", "identity", "indices", "metadata", "shards"]  # each once
+    assert running[1] == 1  # one job at a time
+
+
+async def test_the_components_scan_shows_servers_and_llms(
+    app: FastAPI, client: httpx.AsyncClient, make_user: MakeUser, login: Login
+) -> None:
+    cluster_id, admin = await baseline(app, client, make_user, login)
+    empty = (await client.get(f"/api/clusters/{cluster_id}/components", headers=admin)).json()
+    assert empty["scanned_at"] is None and [s["node"]["name"] for s in empty["servers"]] == ["es-prod-a"]
+
+    item = {
+        "type": "components",
+        "job": "components",
+        "since": "now-1h",
+        "connections": {
+            "n": {
+                "name": "es-prod-a",
+                "http": {
+                    "clients": [
+                        {
+                            "agent": "Logstash/8.19.2 (OS=Linux)",
+                            "remote_address": "10.0.0.30:1",
+                            "request_count": 9,
+                        },
+                        {"agent": "beats", "remote_address": "172.19.0.2:2", "request_count": 3},
+                    ]
+                },
+            }
+        },
+        "names": {"data_streams": ["filebeat-8.19.2"], "indices": [".monitoring-logstash-7-2026.12.17"]},
+        "inference": [
+            {
+                "inference_id": "nomic",
+                "task_type": "text_embedding",
+                "service": "openai",
+                "service_settings": {},
+            }
+        ],
+        "models": [],
+        # The account may not count the Beats data: noted, and the rest still shows.
+        "errors": {
+            "activity": {"status": 403, "reason": "security_exception: action [indices:data/read/search]"}
+        },
+    }
+    await Ingestor(app.state.sessionmaker).apply(cluster_id, item)
+    found = (await client.get(f"/api/clusters/{cluster_id}/components", headers=admin)).json()
+    assert found["scanned_at"] and not found["activity_ok"] and found["errors"]["activity"]["status"] == 403
+    node, logstash = found["servers"]
+    assert node["os"] == "Red Hat Enterprise Linux 9.8 (Plow)"  # what Elasticsearch says of its server
+    assert [c["kind"] for c in node["components"]] == ["beats"]
+    assert logstash["ip"] == "10.0.0.30" and logstash["components"][0]["version"] == "8.19.2"
+    assert found["names"]["beats"] == {"filebeat": ["8.19.2"]} and found["names"]["monitoring"] == [
+        "logstash"
+    ]
+    assert [m["id"] for m in found["inference"]] == ["nomic"]
+    detail = (await client.get(f"/api/clusters/{cluster_id}", headers=admin)).json()
+    assert detail["collection"] == "on_demand" and detail["jobs"]["components"]["ok"]

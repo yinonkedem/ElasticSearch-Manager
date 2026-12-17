@@ -73,6 +73,9 @@ config:
   # that may read it (entered each time, or saved encrypted per cluster). Never stored; every view is audited.
   sampleViewer: false
   sampleRedact: ""         # more field-name fragments whose values are hidden, e.g. "phone,email"
+  # How the portal reads the clusters. on_demand: only when someone presses a scan button on a cluster, plus
+  # cluster health every 5 minutes (the least load on the clusters). automatic: every part on its own schedule.
+  collection: on_demand
   # The DBA team's runbooks come with ES Manager (a copy of their git repository): the first install puts them
   # in the portal. Later versions only offer what changed (Runbooks -> Import). false: start without them.
   seedRunbooks: true

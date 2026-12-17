@@ -442,6 +442,123 @@ async def allocation_explain(es: ESClient) -> dict[str, Any]:
     return result
 
 
+# ---------------------------------------------------------------- components (Components scan)
+# What else works with the cluster: who connects (Logstash, Beats, Kibana), which Beats send data, which LLMs
+# and models it uses. Every call is small; the data search only counts, and only if the account may.
+HTTP_CLIENTS = _fields(
+    "nodes.*",
+    [
+        "name",
+        "http.clients.agent",
+        "http.clients.remote_address",
+        "http.clients.x_opaque_id",
+        "http.clients.opened_time_millis",
+        "http.clients.closed_time_millis",
+        "http.clients.last_request_time_millis",
+        "http.clients.request_count",
+    ],
+)
+# Index and data stream names that tell what writes to the cluster (Beats with their version, Logstash,
+# stack monitoring, Kibana, Fleet).
+COMPONENT_NAMES = (
+    "filebeat-*,metricbeat-*,auditbeat-*,packetbeat-*,heartbeat-*,winlogbeat-*,logstash-*,"
+    ".monitoring-*,.kibana*,.fleet-agents*,logs-*,metrics-*"
+)
+BEATS_DATA = [
+    "filebeat-*",
+    "metricbeat-*",
+    "auditbeat-*",
+    "packetbeat-*",
+    "heartbeat-*",
+    "winlogbeat-*",
+    "logs-*",
+    "metrics-*",
+]
+TRAINED_MODELS = _fields(
+    "trained_model_stats",
+    ["model_id", "deployment_stats.state", "deployment_stats.number_of_allocations"],
+)
+
+
+async def http_clients(es: ESClient) -> dict[str, Any]:
+    """Each node's HTTP clients: the open ones and those closed in the last minutes (Elasticsearch 7.13+)."""
+    result: dict[str, Any] = (await es.get("/_nodes/stats/http", filter_path=HTTP_CLIENTS)).get("nodes", {})
+    return result
+
+
+async def component_names(es: ESClient) -> dict[str, Any]:
+    data = await get_or_empty(
+        es,
+        f"/_resolve/index/{COMPONENT_NAMES}",
+        expand_wildcards="all",
+        filter_path="indices.name,data_streams.name",
+    )
+    return {
+        "indices": [i["name"] for i in data.get("indices", [])],
+        "data_streams": [d["name"] for d in data.get("data_streams", [])],
+    }
+
+
+async def inference_endpoints(es: ESClient) -> list[dict[str, Any]]:
+    """The cluster's inference endpoints (Elasticsearch 8.11+): the LLMs and embedding models it calls."""
+    result: list[dict[str, Any]] = (await get_or_empty(es, "/_inference/_all")).get("endpoints", [])
+    return result
+
+
+async def trained_models(es: ESClient) -> list[dict[str, Any]]:
+    """Models loaded in the cluster's machine learning nodes (E5, ELSER...)."""
+    data = await get_or_empty(es, "/_ml/trained_models/_stats", size=200, filter_path=TRAINED_MODELS)
+    result: list[dict[str, Any]] = data.get("trained_model_stats", [])
+    return result
+
+
+async def readable(es: ESClient, patterns: list[str]) -> list[str]:
+    """The patterns this account may read. Needed before a wildcard search: Elasticsearch leaves out indices
+    the account may not read, so the search would answer "nothing" instead of "not allowed"."""
+    try:
+        data = await es.post(
+            "/_security/user/_has_privileges", {"index": [{"names": patterns, "privileges": ["read"]}]}
+        )
+    except ESError as exc:
+        reason = exc.reason.lower()
+        if "security" in reason and ("disabled" in reason or "not enabled" in reason):
+            return patterns  # no security: everything is allowed
+        raise
+    granted = (data or {}).get("index") or {}
+    return [p for p in patterns if (granted.get(p) or {}).get("read")]
+
+
+async def beats_activity(es: ESClient, since: str, patterns: list[str]) -> dict[str, Any]:
+    """Which servers sent data with which Beat or Elastic Agent since `since` (for example now-1h): counts
+    only. Needs read on the Beats indices: deploy/es-setup, esm_components_reader (only these fields)."""
+    body = {
+        "size": 0,
+        "track_total_hits": False,
+        "timeout": "20s",
+        "query": {"bool": {"filter": [{"range": {"@timestamp": {"gte": since}}}]}},
+        "aggs": {
+            "hosts": {
+                "terms": {"field": "host.name", "size": 1000},
+                "aggs": {
+                    "agents": {
+                        "terms": {"field": "agent.type", "size": 10},
+                        "aggs": {
+                            "versions": {"terms": {"field": "agent.version", "size": 3}},
+                            "last": {"max": {"field": "@timestamp"}},
+                        },
+                    },
+                    "os_name": {"terms": {"field": "host.os.name", "size": 1}},
+                    "os_version": {"terms": {"field": "host.os.version", "size": 1}},
+                },
+            }
+        },
+    }
+    result: dict[str, Any] = await es.post(
+        f"/{','.join(patterns)}/_search", body, ignore_unavailable="true", allow_no_indices="true"
+    )
+    return result
+
+
 # ---------------------------------------------------------------- what this connection may read
 @dataclass(frozen=True)
 class Capability:

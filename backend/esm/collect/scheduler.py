@@ -14,6 +14,7 @@ import structlog
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from esm.audit.tail import AuditReader
 from esm.clusters import cluster_connection, secret_box
 from esm.collect.jobs import JOBS, Job, run_job
 from esm.config import Settings
@@ -28,20 +29,44 @@ log = structlog.get_logger("esm.collect")
 ALWAYS_RUN = frozenset({"identity", "health"})
 UNREACHABLE_RETRY_SECONDS = 30
 CONCURRENT_JOBS_PER_CLUSTER = 2
-# Scan now: every job but field usage (hourly, and the heaviest), and how long a scan may take.
-SCAN_JOBS = frozenset(job.name for job in JOBS if job.name != "usage")
+# On demand (the default, Settings.collection): the portal reads a cluster when someone scans it, and on its
+# own only the cluster's health, this often. Identity (version, nodes, what the account may read) is read once
+# when collection of the cluster starts.
+ON_DEMAND_HEALTH_SECONDS = 300
+ON_DEMAND_AT_START = frozenset({"identity", "health"})
+# What each scan button reads (jobs, in this order). "audit" reads the security audit logs stored on the
+# cluster (esm.audit.tail), which are not a job.
+SCANS: dict[str, tuple[str, ...]] = {
+    "health": ("health", "shards"),
+    "nodes": ("identity", "nodes"),
+    "indices": ("metadata", "indices", "shards"),
+    "objects": ("objects",),
+    "security": ("security",),
+    "components": ("components",),
+    "usage": ("usage",),
+    "audit": (),
+}
+# Scan everything: all but field usage (the heaviest) and the audit logs (their own button).
+EVERYTHING = ("health", "nodes", "indices", "objects", "security", "components")
 SCAN_POLL_SECONDS = 2
 SCAN_TIMEOUT = timedelta(minutes=10)
+JOB_ORDER = {job.name: job.first_delay for job in JOBS}
 
 ScanDone = Callable[[int, dict[str, Any]], Coroutine[Any, Any, None]]
+
+
+def scan_jobs(kinds: list[str] | tuple[str, ...]) -> list[str]:
+    """The jobs of these scans, each once, in the order they depend on each other (identity first)."""
+    jobs = {job for kind in kinds for job in SCANS.get(kind, ())}
+    return sorted(jobs, key=lambda name: JOB_ORDER[name])
 
 
 @dataclass
 class _Scan:
     id: int
-    started: float  # monotonic: a job counts once a run started after this
-    pending: set[str]
+    queue: list[str]  # the jobs still to run, one after another, so a scan adds little load at a time
     on_done: ScanDone
+    woken: float = 0.0  # monotonic: when the job at the head of the queue was asked to run
     results: dict[str, Any] = field(default_factory=dict)
 
 
@@ -61,9 +86,16 @@ def fingerprint(cluster: Cluster) -> str:
 
 class ClusterRunner:
     def __init__(
-        self, cluster_id: int, slug: str, conn: ClusterConnection, ingestor: Ingestor, ca_bundle: Path | None
+        self,
+        cluster_id: int,
+        slug: str,
+        conn: ClusterConnection,
+        ingestor: Ingestor,
+        ca_bundle: Path | None,
+        automatic: bool = True,
     ) -> None:
         self.cluster_id = cluster_id
+        self.automatic = automatic
         self.slug = slug
         self._es = ESClient(conn, ca_bundle=ca_bundle)
         self._ingestor = ingestor
@@ -88,28 +120,47 @@ class ClusterRunner:
         scan, self._scan = self._scan, None
         return scan.id if scan else None
 
-    def scan(self, scan_id: int, on_done: ScanDone) -> None:
-        """Run every scan job now (each right after its current run, if one is under way)."""
-        self._scan = _Scan(scan_id, time.monotonic(), set(SCAN_JOBS), on_done)
-        for name in SCAN_JOBS:
-            self._wake[name].set()
+    def scan(self, scan_id: int, jobs: list[str], on_done: ScanDone) -> None:
+        """Run these jobs now, one after another (each right after its current run, if one is under way)."""
+        self._scan = _Scan(scan_id, list(jobs), on_done)
+        self._next()
+
+    def _next(self) -> None:
+        scan = self._scan
+        if scan is None:
+            return
+        if scan.queue:
+            scan.woken = time.monotonic()
+            self._wake[scan.queue[0]].set()
+            return
+        self._scan = None
+        task = asyncio.create_task(scan.on_done(scan.id, scan.results), name=f"scan:{self.slug}:{scan.id}")
+        self._finishing.add(task)
+        task.add_done_callback(self._finishing.discard)
 
     def _report(self, job: str, started: float, result: dict[str, Any]) -> None:
         scan = self._scan
-        if scan is None or job not in scan.pending or started < scan.started:
+        if scan is None or not scan.queue or scan.queue[0] != job or started < scan.woken:
             return
-        scan.pending.discard(job)
+        scan.queue.pop(0)
         scan.results[job] = result
-        if not scan.pending:
-            self._scan = None
-            task = asyncio.create_task(
-                scan.on_done(scan.id, scan.results), name=f"scan:{self.slug}:{scan.id}"
-            )
-            self._finishing.add(task)
-            task.add_done_callback(self._finishing.discard)
+        self._next()
 
-    async def _sleep(self, job: str, seconds: float) -> None:
-        """Wait for the next run: the job's interval, or until a scan wakes it."""
+    def _first_wait(self, job: Job) -> float | None:
+        if self.automatic or job.name in ON_DEMAND_AT_START:
+            return job.first_delay + random.uniform(0, 1.5)  # noqa: S311 - jitter, not security
+        return None
+
+    def _next_wait(self, job: Job, elapsed: float) -> float | None:
+        """Seconds until the job runs again by itself; None: only when a scan asks for it."""
+        if self.automatic:
+            return max(1.0, job.interval - elapsed) * random.uniform(0.97, 1.03)  # noqa: S311 - jitter
+        if job.name == "health":
+            return max(1.0, ON_DEMAND_HEALTH_SECONDS - elapsed) * random.uniform(0.97, 1.03)  # noqa: S311
+        return None
+
+    async def _sleep(self, job: str, seconds: float | None) -> None:
+        """Wait for the next run: the given time (None: no limit), or until a scan wakes the job."""
         wake = self._wake[job]
         try:
             await asyncio.wait_for(wake.wait(), timeout=seconds)
@@ -118,14 +169,15 @@ class ClusterRunner:
         wake.clear()
 
     async def _loop(self, job: Job) -> None:
-        await self._sleep(job.name, job.first_delay + random.uniform(0, 1.5))  # noqa: S311 - jitter, not security
+        await self._sleep(job.name, self._first_wait(job))
         while True:
             started = time.monotonic()
             try:
                 ctx = await self._ingestor.job_context(self.cluster_id)
                 if not ctx.reachable and job.name not in ALWAYS_RUN:
                     self._report(job.name, started, {"ok": False, "error": "the cluster is unreachable"})
-                    await self._sleep(job.name, UNREACHABLE_RETRY_SECONDS)
+                    retry = UNREACHABLE_RETRY_SECONDS if self.automatic else None
+                    await self._sleep(job.name, retry)
                     continue
                 async with self._slots:
                     item = await asyncio.wait_for(run_job(job, self._es, ctx), timeout=job.timeout)
@@ -141,8 +193,7 @@ class ClusterRunner:
                     await self._ingestor.apply_error(self.cluster_id, job.name, exc)
                 except Exception:
                     log.exception("collect.error_not_recorded", cluster=self.slug, job=job.name)
-            wait = max(1.0, job.interval - (time.monotonic() - started))
-            await self._sleep(job.name, wait * random.uniform(0.97, 1.03))  # noqa: S311 - jitter, not security
+            await self._sleep(job.name, self._next_wait(job, time.monotonic() - started))
 
 
 class Scheduler:
@@ -155,6 +206,10 @@ class Scheduler:
         self._settings = settings
         self._ingestor = ingestor
         self._runners: dict[int, tuple[str, ClusterRunner]] = {}
+        self._automatic = settings.collection == "automatic"
+        self._audit: AuditReader | None = None
+        self._scan_clusters: dict[int, int] = {}  # scan id -> cluster id, while it runs
+        self._audit_scans: dict[int, bool] = {}  # scan id -> also read the audit logs when its jobs are done
 
     async def run(self, stop: asyncio.Event) -> None:
         try:
@@ -196,14 +251,20 @@ class Scheduler:
                     scan.error = "The scan did not finish in 10 minutes."
                 elif scan.status == "requested" and runner is not None:
                     scan.status, scan.started_at = "running", now
-                    runner[1].scan(scan.id, self._scan_done)
-                    log.info("collect.scan_started", cluster=runner[1].slug, scan=scan.id)
+                    kinds = list(scan.kinds or EVERYTHING)
+                    self._scan_clusters[scan.id] = scan.cluster_id
+                    self._audit_scans[scan.id] = "audit" in kinds
+                    runner[1].scan(scan.id, scan_jobs(kinds), self._scan_done)
+                    log.info("collect.scan_started", cluster=runner[1].slug, scan=scan.id, kinds=kinds)
                 elif scan.status == "requested" and now - scan.requested_at > timedelta(seconds=30):
                     scan.status, scan.finished_at = "failed", now
                     scan.error = "The worker does not collect this cluster."
             await db.commit()
 
     async def _scan_done(self, scan_id: int, results: dict[str, Any]) -> None:
+        cluster_id = self._scan_clusters.pop(scan_id, None)
+        if self._audit_scans.pop(scan_id, False) and cluster_id is not None:
+            results["audit"] = await self._read_audit(cluster_id)
         failed = sorted(name for name, result in results.items() if not result.get("ok"))
         async with self._sessionmaker() as db:
             scan = await db.get(ClusterScan, scan_id)
@@ -213,6 +274,23 @@ class Scheduler:
             scan.error = "Some jobs failed: " + ", ".join(failed) if failed else None
             await db.commit()
         log.info("collect.scan_done", scan=scan_id, failed=failed)
+
+    async def _read_audit(self, cluster_id: int) -> dict[str, Any]:
+        """The audit scan: read what is new in the audit data streams stored on this cluster."""
+        if self._audit is None:
+            self._audit = AuditReader(self._sessionmaker, self._settings)
+        try:
+            read = await self._audit.run(cluster_id=cluster_id)
+        except Exception as exc:
+            log.exception("collect.audit_scan_failed", cluster=cluster_id)
+            return {"ok": False, "error": (str(exc) or type(exc).__name__)[:300]}
+        if not read:
+            return {"ok": False, "error": "No audit log source is set up on this cluster (Admin → Audit)."}
+        errors = [str(r.get("error")) for r in read.values() if not r.get("ok")]
+        if errors:
+            return {"ok": False, "error": "; ".join(errors)[:300]}
+        caught_up = all(r.get("caught_up") for r in read.values())
+        return {"ok": True, "caught_up": caught_up}
 
     async def _end_scans(self, scan_ids: list[int] | None, reason: str) -> None:
         """Mark open scans failed: the given ones, or every running one (None)."""
@@ -260,7 +338,9 @@ class Scheduler:
             except MasterKeyMissing as exc:
                 log.error("collect.credentials_unreadable", cluster=cluster.slug, error=str(exc))
                 continue
-            runner = ClusterRunner(cluster.id, cluster.slug, conn, self._ingestor, self._settings.ca_bundle)
+            runner = ClusterRunner(
+                cluster.id, cluster.slug, conn, self._ingestor, self._settings.ca_bundle, self._automatic
+            )
             runner.start()
             self._runners[cluster_id] = (fingerprint(cluster), runner)
             log.info("collect.cluster_started", cluster=cluster.slug)

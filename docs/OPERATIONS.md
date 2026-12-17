@@ -127,6 +127,26 @@ portal; deleting the project in **Projects** removes only the portal's record.
   it up within 2 seconds; one scan per cluster runs at a time, a scan that does not end in 10 minutes is marked
   failed, and so is one the worker could not finish (a restart, or the cluster's connection changed). Scans are
   audited as `cluster.scan`; viewers and admins may scan.
+
+## Collection on demand
+
+`config.collection` (`ESM_COLLECTION`) decides when the worker reads the clusters:
+
+- **`on_demand`** (the default): only when someone presses a **Scan** button on a cluster's page, one per part
+  (Health, Nodes, Indices, Templates and settings, Security, Components, Field usage, Audit logs) or **Scan
+  everything** (all but field usage and the audit logs). The parts of a scan run one after another, never two at
+  once. By itself the worker reads only each cluster's health, every 5 minutes, and its version, nodes and
+  privileges once when it starts. The audit logs are read by the **Audit logs** button, up to 50 seconds per
+  press: a long backlog takes several presses.
+- **`automatic`**: every part on its own schedule, as before 2.4 (health every 30 seconds ... field usage every
+  hour, audit logs every minute). Use it where the clusters can take it and you want history and alerts without
+  anyone pressing.
+
+What on demand gives up: change events (an index created, a node leaving, a template changed) are found at the
+next scan, not within minutes; the charts have points only where a scan or the health check measured; the
+advisor works on what the last scans found. A red cluster or an unreachable one is still noticed within 5
+minutes. Setups that wait to be checked (approved requests run as a script) are still checked every 5 minutes,
+one small request per waiting setup.
 - The low watermark comes from the cluster's settings (`cluster.routing.allocation.disk.watermark.low`, its
   `max_headroom` on 8.5 and later, and `threshold_enabled`), per data node; the Capacity report uses it too.
 - **Naming rule…** (admins, audited as `report.naming`) is one setting for the portal: the separators between the

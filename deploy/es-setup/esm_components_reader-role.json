@@ -1,0 +1,16 @@
+{
+  "indices": [
+    {
+      "names": ["filebeat-*", "metricbeat-*", "auditbeat-*", "packetbeat-*", "heartbeat-*", "winlogbeat-*", "logs-*", "metrics-*"],
+      "privileges": ["read"],
+      "field_security": {
+        "grant": ["@timestamp", "host.name", "host.os.name", "host.os.version", "agent.type", "agent.version"]
+      },
+      "allow_restricted_indices": false
+    }
+  ],
+  "metadata": {
+    "managed_by": "esm",
+    "purpose": "ES Manager (optional): count which servers send data with which Beat (Components scan). Field-level security: only these six fields, never the log contents."
+  }
+}

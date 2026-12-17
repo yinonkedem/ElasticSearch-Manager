@@ -55,20 +55,18 @@ test('add a cluster with a connection test, see it collected, then remove it', a
   await expect(form).toBeHidden({ timeout: 20_000 })
   await expect(page.getByRole('link', { name: NAME })).toBeVisible()
 
-  // The worker picks the new cluster up within ~15 seconds and collects it right away.
+  // The worker picks the new cluster up within ~15 seconds and reads what it is (version, nodes) and its health.
   await page.goto('/')
   const card = page.locator('.ant-card').filter({ hasText: NAME })
   await expect(card).toBeVisible()
   await expect(card.getByText('8.19.25')).toBeVisible({ timeout: 60_000 })
 
-  // Its indices come a few seconds after its version (a later job): wait for them before opening the tab.
-  const id = ((await (await page.request.get('/api/admin/clusters')).json()) as Admin[]).find((c) => c.name === NAME)?.id
-  await expect
-    .poll(async () => JSON.stringify(await (await page.request.get(`/api/clusters/${id}/indices`)).json()), { timeout: 60_000 })
-    .toContain('orders-prod')
+  // Collection is on demand: its indices come when someone scans them.
   await card.click()
   await expect(page.getByRole('heading', { name: NAME })).toBeVisible()
   await page.getByRole('tab', { name: 'Indices' }).click()
+  await page.locator('[data-tour=cluster-scans]').getByRole('button', { name: 'Indices', exact: true }).click()
+  await expect(page.getByText('Scan finished: the page shows the cluster as it is now.')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('orders-prod')).toBeVisible()
 
   await page.goto('/admin/clusters')

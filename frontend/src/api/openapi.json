@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.3.0"
+    "version": "2.4.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -1441,6 +1441,48 @@
                     "$ref": "#/components/schemas/NodeOut"
                   },
                   "title": "Response Cluster Nodes Api Clusters  Cluster Id  Nodes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{cluster_id}/components": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Cluster Components",
+        "operationId": "cluster_components_api_clusters__cluster_id__components_get",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentsOut"
                 }
               }
             }
@@ -6623,7 +6665,7 @@
           "cluster report"
         ],
         "summary": "Request Scan",
-        "description": "Collect the cluster now (every job but field usage). A scan already asked for is given back.",
+        "description": "Read the cluster now: the parts asked for (none: everything but field usage and the audit logs). One\nscan at a time per cluster: a scan already under way is given back.",
         "operationId": "request_scan_api_clusters__cluster_id__scans_post",
         "parameters": [
           {
@@ -6636,6 +6678,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ScanIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -6643,6 +6702,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "cluster report"
+        ],
+        "summary": "Recent Scans",
+        "description": "The last 50 scans of the cluster, newest first: when each part was last scanned, and by whom.",
+        "operationId": "recent_scans_api_clusters__cluster_id__scans_get",
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScanOut"
+                  },
+                  "title": "Response Recent Scans Api Clusters  Cluster Id  Scans Get"
                 }
               }
             }
@@ -9655,6 +9759,14 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Jobs"
+          },
+          "collection": {
+            "type": "string",
+            "enum": [
+              "on_demand",
+              "automatic"
+            ],
+            "title": "Collection"
           }
         },
         "type": "object",
@@ -9679,7 +9791,8 @@
           "cluster_uuid",
           "capabilities",
           "summary",
-          "jobs"
+          "jobs",
+          "collection"
         ],
         "title": "ClusterDetail"
       },
@@ -10126,6 +10239,211 @@
           "body"
         ],
         "title": "CommentIn"
+      },
+      "ComponentOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "connects",
+              "sends data"
+            ],
+            "title": "How"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "how",
+          "last",
+          "detail"
+        ],
+        "title": "ComponentOut"
+      },
+      "ComponentsOut": {
+        "properties": {
+          "scanned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanned At"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerOut"
+            },
+            "type": "array",
+            "title": "Servers"
+          },
+          "other_connections": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionOut"
+            },
+            "type": "array",
+            "title": "Other Connections"
+          },
+          "names": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Names"
+          },
+          "activity_ok": {
+            "type": "boolean",
+            "title": "Activity Ok"
+          },
+          "activity_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Since"
+          },
+          "inference": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOut"
+            },
+            "type": "array",
+            "title": "Inference"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/TrainedModelOut"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "errors": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scanned_at",
+          "servers",
+          "other_connections",
+          "names",
+          "activity_ok",
+          "activity_since",
+          "inference",
+          "models",
+          "errors"
+        ],
+        "title": "ComponentsOut",
+        "description": "What else works with the cluster, from its last Components scan (esm.components)."
+      },
+      "ConnectionOut": {
+        "properties": {
+          "ip": {
+            "type": "string",
+            "title": "Ip"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "ip",
+          "kind",
+          "agent",
+          "version",
+          "nodes",
+          "requests",
+          "last"
+        ],
+        "title": "ConnectionOut"
       },
       "ConnectionTest": {
         "properties": {
@@ -14286,6 +14604,84 @@
           "source"
         ],
         "title": "MemberOut"
+      },
+      "ModelOut": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "built_in": {
+            "type": "boolean",
+            "title": "Built In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "task",
+          "service",
+          "model",
+          "url",
+          "built_in"
+        ],
+        "title": "ModelOut"
       },
       "NamingIn": {
         "properties": {
@@ -18937,6 +19333,30 @@
         ],
         "title": "SamplesOut"
       },
+      "ScanIn": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "health",
+                "nodes",
+                "indices",
+                "objects",
+                "security",
+                "components",
+                "usage",
+                "audit"
+              ]
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Kinds"
+          }
+        },
+        "type": "object",
+        "title": "ScanIn"
+      },
       "ScanOut": {
         "properties": {
           "id": {
@@ -18956,6 +19376,13 @@
               "failed"
             ],
             "title": "Status"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
           },
           "requested_by": {
             "anyOf": [
@@ -19019,6 +19446,7 @@
           "id",
           "cluster_id",
           "status",
+          "kinds",
           "requested_by",
           "requested_at",
           "started_at",
@@ -19209,6 +19637,114 @@
           "realm"
         ],
         "title": "SeenIn"
+      },
+      "ServerNodeOut": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "left": {
+            "type": "boolean",
+            "title": "Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "roles",
+          "left"
+        ],
+        "title": "ServerNodeOut"
+      },
+      "ServerOut": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "node": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServerNodeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "os": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentOut"
+            },
+            "type": "array",
+            "title": "Components"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ip",
+          "node",
+          "os",
+          "components"
+        ],
+        "title": "ServerOut"
       },
       "SessionOut": {
         "properties": {
@@ -20532,6 +21068,43 @@
           "refused"
         ],
         "title": "Timeline"
+      },
+      "TrainedModelOut": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "allocations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "allocations"
+        ],
+        "title": "TrainedModelOut"
       },
       "TransitionIn": {
         "properties": {

@@ -429,16 +429,21 @@ async def detect_profile(es: ESClient, pattern: str) -> str | None:
 
 
 class AuditReader:
-    """Reads every enabled audit source; run by the worker once a minute."""
+    """Reads every enabled audit source: by the worker once a minute (automatic collection), or when someone
+    presses the audit scan of a cluster (on demand)."""
 
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], settings: Settings) -> None:
         self._sessionmaker = sessionmaker
         self._settings = settings
         self._bootstrapped: set[str] = set()
 
-    async def run(self) -> dict[int, dict[str, Any]]:
+    async def run(self, cluster_id: int | None = None) -> dict[int, dict[str, Any]]:
+        """Read every enabled source, or (the audit scan) those stored on one cluster."""
+        query = select(AuditSource).where(AuditSource.enabled.is_(True))
+        if cluster_id is not None:
+            query = query.where(AuditSource.cluster_id == cluster_id)
         async with self._sessionmaker() as db:
-            sources = list(await db.scalars(select(AuditSource).where(AuditSource.enabled.is_(True))))
+            sources = list(await db.scalars(query))
             telemetry = await load_setting(db, TELEMETRY_SETTING)
         if not sources:
             return {}
