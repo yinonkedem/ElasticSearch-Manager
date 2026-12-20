@@ -92,6 +92,10 @@ class EsIndex(Base):
     indexing_rate: Mapped[float | None] = mapped_column(Float)
     search_rate: Mapped[float | None] = mapped_column(Float)
     query_latency_ms: Mapped[float | None] = mapped_column(Float)
+    # Since when the scans saw no search (no write) on it: its counters did not grow. None: not known yet.
+    no_search_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    no_write_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pri_segments: Mapped[int | None] = mapped_column(Integer)  # segments of its primary shards, together
     first_seen_at: Mapped[datetime] = created_at_column()
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

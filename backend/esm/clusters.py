@@ -9,7 +9,8 @@ from esm.es import api
 from esm.es.client import ClusterConnection, ESClient, ESError, ESUnavailable, TlsMode
 from esm.i18n import t
 
-MIN_SUPPORTED = (7, 17, 0)
+MIN_SUPPORTED = (7, 5, 0)  # tested down to 7.5 (basic license, no security)
+FULL_SINCE = (7, 15, 0)  # everything ES Manager reads
 
 
 def secret_box(settings: Settings) -> SecretBox:
@@ -77,10 +78,19 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
                 "This is OpenSearch, not Elasticsearch. ES Manager supports Elasticsearch only."
             )
             return result
-        if api.parse_version(version.get("number", "")) < MIN_SUPPORTED:
+        found = api.parse_version(version.get("number", ""))
+        if found < MIN_SUPPORTED:
             warnings.append(
                 t(
-                    "Elasticsearch {value} is older than 7.17; some features may not work.",
+                    "Elasticsearch {value} is older than 7.5; some features may not work.",
+                    value=version.get("number"),
+                )
+            )
+        elif found < FULL_SINCE:
+            warnings.append(
+                t(
+                    "Elasticsearch {value}: what this version does not have is left out (data streams and "
+                    "index templates need 7.9, field usage 7.15, the programs that connect 7.13).",
                     value=version.get("number"),
                 )
             )
@@ -102,7 +112,7 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
                     )
                 )
         except ESError as exc:
-            if "security" in exc.reason.lower() and "not enabled" in exc.reason.lower():
+            if api.security_off(exc):
                 warnings.append(
                     t("Security is disabled on this cluster: anyone on the network can read and change it.")
                 )
@@ -117,7 +127,8 @@ async def check_connection(conn: ClusterConnection, settings: Settings) -> dict[
         except ESError:
             result["license"] = None
 
-        result["capabilities"] = api.capabilities_out(await api.probe_capabilities(es))
+        gates = api.Gates(api.parse_version(version.get("number", "")))
+        result["capabilities"] = api.capabilities_out(await api.probe_capabilities(es, gates))
         if conn.tls_mode == "insecure":
             warnings.append(
                 t("TLS verification is off: the connection could be intercepted. Upload the CA certificate.")

@@ -1945,5 +1945,15 @@
   "Scan everything": "סריקת הכול",
   "Scanning, one part after another…": "סורק, חלק אחרי חלק…",
   "The portal reads this cluster only when you scan it, so the page shows it as it was then. Only its health is checked by itself, every 5 minutes.": "הפורטל קורא את ה-cluster הזה רק כשסורקים אותו, ולכן הדף מציג אותו כפי שהיה אז. רק הבריאות שלו נבדקת לבד, כל 5 דקות.",
-  "The portal reads this cluster by itself; a scan reads a part now.": "הפורטל קורא את ה-cluster הזה בעצמו; סריקה קוראת חלק עכשיו."
+  "The portal reads this cluster by itself; a scan reads a part now.": "הפורטל קורא את ה-cluster הזה בעצמו; סריקה קוראת חלק עכשיו.",
+  "No writes for (days)": "אין כתיבות (ימים)",
+  "From (segments per shard)": "מ-(segments בכל shard)",
+  "Not known yet: the Indices scan compares two scans.": "עוד לא ידוע: סריקת האינדקסים משווה בין שתי סריקות.",
+  "No search seen since {when}": "לא נראה חיפוש מאז {when}",
+  "No write seen since {when}": "לא נראתה כתיבה מאז {when}",
+  "in use": "בשימוש",
+  "not used for {days} d": "לא בשימוש {days} ימים",
+  "{count} segments in its primary shards": "{count} segments ב-primary shards שלו",
+  "Last used": "שימוש אחרון",
+  "Needs Elasticsearch {version} or newer; this cluster has {found}.": "דורש Elasticsearch {version} ומעלה; ב-cluster הזה יש {found}."
 }

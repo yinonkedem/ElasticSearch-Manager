@@ -128,6 +128,39 @@ function fieldsUsage(index: IndexInfo) {
   )
 }
 
+const DAY = 86_400_000
+
+/** Days with neither a search nor a write, up to its last scan; null: not known yet (two scans compare). */
+export function unusedDays(index: IndexInfo): number | null {
+  if (!index.no_search_since || !index.no_write_since || !index.last_seen_at) return null
+  const since = Math.max(Date.parse(index.no_search_since), Date.parse(index.no_write_since))
+  return Math.max(Date.parse(index.last_seen_at) - since, 0) / DAY
+}
+
+function LastUsed({ index }: { index: IndexInfo }) {
+  const days = unusedDays(index)
+  if (days == null) {
+    return (
+      <Tooltip title={t('Not known yet: the Indices scan compares two scans.')}>
+        <Typography.Text type="secondary">–</Typography.Text>
+      </Tooltip>
+    )
+  }
+  const detail = [
+    t('No search seen since {when}', { when: dateTime(index.no_search_since) }),
+    t('No write seen since {when}', { when: dateTime(index.no_write_since) }),
+  ].join(' · ')
+  return (
+    <Tooltip title={detail}>
+      {days < 1 ? (
+        <Typography.Text>{t('in use')}</Typography.Text>
+      ) : (
+        <Typography.Text type={days >= 30 ? 'warning' : 'secondary'}>{t('not used for {days} d', { days: Math.floor(days) })}</Typography.Text>
+      )}
+    </Tooltip>
+  )
+}
+
 export function IndicesTab({ clusterId }: { clusterId: number }) {
   const [q, setQ] = useState('')
   const [hidden, setHidden] = useState(false)
@@ -180,7 +213,15 @@ export function IndicesTab({ clusterId }: { clusterId: number }) {
             ),
           },
           { title: t('Health'), dataIndex: 'health', render: (h: string, index) => (index.status === 'close' ? <Tag>{t('closed')}</Tag> : <HealthTag health={h} />) },
-          { title: t('Shards'), key: 'shards', render: (_, i) => `${i.primaries ?? '–'} × ${1 + (i.replicas ?? 0)}` },
+          {
+            title: t('Shards'),
+            key: 'shards',
+            render: (_, i) => (
+              <Tooltip title={i.pri_segments != null ? t('{count} segments in its primary shards', { count: i.pri_segments }) : undefined}>
+                {`${i.primaries ?? '–'} × ${1 + (i.replicas ?? 0)}`}
+              </Tooltip>
+            ),
+          },
           {
             title: t('Documents'),
             key: 'docs',
@@ -214,6 +255,13 @@ export function IndicesTab({ clusterId }: { clusterId: number }) {
               ),
           },
           { title: t('Indexing'), dataIndex: 'indexing_rate', align: 'right', render: (v: number) => rate(v) },
+          { title: t('Search'), dataIndex: 'search_rate', align: 'right', render: (v: number) => rate(v) },
+          {
+            title: t('Last used'),
+            key: 'used',
+            sorter: (a, b) => (unusedDays(a) ?? -1) - (unusedDays(b) ?? -1),
+            render: (_, i) => <LastUsed index={i} />,
+          },
           { title: t('Created'), dataIndex: 'created_at_es', render: (v: string) => <Tooltip title={dateTime(v)}>{ago(v)}</Tooltip> },
         ]}
       />

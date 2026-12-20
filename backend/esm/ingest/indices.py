@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -65,6 +65,23 @@ def _rate(new: Any, old: Any, seconds: float) -> float | None:
     if new is None or old is None or new < old or seconds <= 0:
         return None
     return round(float(new - old) / seconds, 3)
+
+
+def quiet_since(
+    new: Any, old: Any, since: datetime | None, previous: float | None, now: datetime
+) -> datetime | None:
+    """Since when a counter (searches, writes) has not grown, as far as two scans can tell.
+
+    Grown, or counted down (a node restarted or a shard moved: what happened in between is unknown): from
+    now. The same as at the scan before: since then, or since that scan. Closed (no counter): unchanged.
+    """
+    if new is None:
+        return since
+    if old is None or new != old:
+        return now
+    if since is not None:
+        return since
+    return datetime.fromtimestamp(previous, UTC) if previous else now
 
 
 # ---------------------------------------------------------------- sizes, documents and rates (every 5 min)
@@ -130,6 +147,15 @@ async def apply_indices(ctx: IngestContext, item: dict[str, Any]) -> None:
             query_total, query_ms = search.get("query_total"), search.get("query_time_in_millis")
             previous = row.counters or {}
             seconds = collected - float(previous.get("ts", 0))
+            at = datetime.fromtimestamp(collected, UTC)
+            then = float(previous["ts"]) if previous.get("ts") else None
+            row.no_search_since = quiet_since(
+                query_total, previous.get("query_total"), row.no_search_since, then, at
+            )
+            row.no_write_since = quiet_since(
+                indexing_total, previous.get("indexing_total"), row.no_write_since, then, at
+            )
+            row.pri_segments = to_int(((s.get("primaries") or {}).get("segments") or {}).get("count"))
             if previous and 0 < seconds < 3 * 3600:
                 row.indexing_rate = _rate(indexing_total, previous.get("indexing_total"), seconds)
                 row.search_rate = _rate(query_total, previous.get("query_total"), seconds)

@@ -22,7 +22,7 @@ order: 110
 | **דוח** | כל index לפי מערכת ו-pattern, עם הפרויקט, האחסון לפי חודש והדיסק שנשאר: ראו [דוח ה-cluster](/help/cluster-report). **סריקה עכשיו** אוספת את ה-cluster מיד |
 | **Nodes** | כל node: תפקידים, tier, גרסה, מערכת הפעלה, Java, מעבדים, דיסק, heap, ניצול CPU |
 | **שרתים ורכיבים** | כל שרת שה-cluster עובד איתו: ה-nodes ומערכת ההפעלה שלהם, ומה עוד רץ או מתחבר: Logstash, ‏Beats ‏(Filebeat, ‏Metricbeat...), ‏Kibana, ‏Elastic Agent, כל אחד עם הגרסה שלו. ה-LLMs והמודלים שלו (inference endpoints, כמו שירות embeddings תואם OpenAI, ומודלים שטעונים בו), מה ששמות ה-indices מראים (גרסאות Beats, ‏stack monitoring), ותוכנות אחרות שמתחברות. ראו למטה |
-| **Indices** | כל index: בריאות, מסמכים, גודל, shards, שלב במחזור החיים |
+| **Indices** | כל index: בריאות, מסמכים, גודל, shards, שלב במחזור החיים, חיפוש וכתיבה, ו**שימוש אחרון**: כמה זמן הסריקות לא ראו עליו חיפוש וכתיבה |
 | **Data streams** | כל data stream, ה-backing indices שלו וה-template שלו |
 | **Templates** | Index templates ו-component templates, ואילו index patterns הם יוצרים |
 | **מחזור חיים** | מדיניות ILM, ו-indices בשגיאת lifecycle |

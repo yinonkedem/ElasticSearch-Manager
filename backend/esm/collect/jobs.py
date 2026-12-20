@@ -43,7 +43,9 @@ async def identity(es: ESClient, ctx: JobContext) -> Item:
         "info": info,
         "license": license_info,
         "nodes": await api.nodes_info(es),
-        "capabilities": await api.probe_capabilities(es),
+        "capabilities": await api.probe_capabilities(
+            es, api.Gates(api.parse_version((info.get("version") or {}).get("number", "")))
+        ),
     }
 
 
@@ -70,8 +72,8 @@ async def indices(es: ESClient, ctx: JobContext) -> Item:
             continue
     return {
         "type": "indices",
-        "cat": await api.cat_indices(es),
-        "stats": await api.index_stats(es),
+        "cat": await api.cat_indices(es, ctx.gates),
+        "stats": await api.index_stats(es, ctx.gates),
         "top_level_counts": counts,
     }
 
@@ -104,9 +106,10 @@ async def metadata(es: ESClient, ctx: JobContext) -> Item:
         "versions": versions,
         "mappings": await api.get_mappings(es, changed) if changed else {},
         "settings": await api.get_settings(es, changed) if changed else {},
-        "aliases": await api.cat_aliases(es),
-        "data_streams": await api.data_streams(es),
-        "data_stream_stats": await api.data_stream_stats(es),
+        "aliases": await api.cat_aliases(es, ctx.gates),
+        # No data streams before 7.9: none to read.
+        "data_streams": await api.data_streams(es) if ctx.gates.data_streams else [],
+        "data_stream_stats": await api.data_stream_stats(es) if ctx.gates.data_streams else [],
         "ilm": None,
         "dsl": None,
     }
@@ -125,8 +128,9 @@ async def metadata(es: ESClient, ctx: JobContext) -> Item:
 async def objects(es: ESClient, ctx: JobContext) -> Item:
     kinds: dict[str, dict[str, Any]] = {"cluster_settings": {"cluster": await api.cluster_settings(es)}}
     if ctx.allowed("templates"):
-        kinds["index_template"] = await api.index_templates(es)
-        kinds["component_template"] = await api.component_templates(es)
+        if ctx.gates.composable_templates:  # 7.8+; older clusters have only the legacy _template
+            kinds["index_template"] = await api.index_templates(es)
+            kinds["component_template"] = await api.component_templates(es)
         kinds["legacy_template"] = await api.legacy_templates(es)
     if ctx.allowed("ilm"):
         kinds["ilm_policy"] = await api.ilm_policies(es)
@@ -163,7 +167,8 @@ async def security(es: ESClient, ctx: JobContext) -> Item:
 
 async def usage(es: ESClient, ctx: JobContext) -> Item:
     """Which fields searches touch, in the newest indices of each family (since each shard started)."""
-    if not ctx.usage_indices or not ctx.allowed("indices"):
+    # _field_usage_stats is 7.15+: older clusters have nothing to read (the scan button says so).
+    if not ctx.usage_indices or not ctx.allowed("indices") or not ctx.gates.field_usage:
         return {"type": "usage", "indices": {}}
     return {"type": "usage", "indices": await api.field_usage(es, ctx.usage_indices)}
 
@@ -186,14 +191,15 @@ async def components(es: ESClient, ctx: JobContext) -> Item:
     read, or this version does not have, is noted and the others still count."""
     item: Item = {"type": "components", "errors": {}, "since": COMPONENTS_SINCE}
     parts: list[tuple[str, Callable[[], Awaitable[Any]]]] = [
-        ("names", lambda: api.component_names(es)),
+        ("names", lambda: api.component_names(es, ctx.gates)),
         ("activity", lambda: _activity(es)),
     ]
-    if ctx.gates.version == (0, 0, 0) or ctx.gates.version >= (7, 13, 0):
+    if ctx.gates.since((7, 13, 0)):
         parts.insert(0, ("connections", lambda: api.http_clients(es)))
-    if ctx.gates.version == (0, 0, 0) or ctx.gates.version >= (8, 11, 0):
+    if ctx.gates.since((8, 11, 0)):
         parts.append(("inference", lambda: api.inference_endpoints(es)))
-    parts.append(("models", lambda: api.trained_models(es)))
+    if ctx.gates.trained_models:
+        parts.append(("models", lambda: api.trained_models(es)))
     for name, read in parts:
         try:
             item[name] = await read()

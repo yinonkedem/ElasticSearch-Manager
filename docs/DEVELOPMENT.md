@@ -92,10 +92,15 @@ host name from `localhost`, so each portal keeps its own sign-in. Register `http
 | es-prod-b | 8.19.25 | 9202 | prod-net (isolated) |
 | es-test | 8.19.25 | 9203 | central-net |
 | es-dev | 9.5.6 | 9204 | central-net |
+| es-legacy | 7.5.2 | 9205 | central-net, only with `make dev-legacy` |
 
 Every cluster uses HTTPS with the dev CA in `deploy/compose/.dev/certs/ca/ca.crt` (user `elastic`, password
 `esm-dev-pass`), a 30-day trial license (Platinum features, including audit logging), and audit
 logging turned on. When the trial expires, run `make dev-reset && make dev-up && make seed`.
+
+`es-legacy` is the old free cluster many still run: Elasticsearch 7.5.2, basic license, no security, plain
+HTTP. Register it as `http://localhost:9205` with authentication **None**. Its image is amd64 only, so on Apple
+silicon it runs emulated (slower to start).
 
 The seed plants problems the portal must find later:
 

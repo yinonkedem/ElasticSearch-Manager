@@ -23,6 +23,16 @@ export const SCANS: { kind: ScanKind; label: string; reads: string }[] = [
 /** What Scan everything reads (the server's default): all but field usage and the audit logs. */
 export const EVERYTHING: ScanKind[] = ['health', 'nodes', 'indices', 'objects', 'security', 'components']
 const OPEN = new Set(['requested', 'running'])
+/** Scans an older Elasticsearch cannot answer: the version that has what they read. */
+const NEEDS: Partial<Record<ScanKind, [number, number]>> = { usage: [7, 15] }
+
+/** Whether a cluster's version ("7.5.2") is at least major.minor; an unknown version is taken as recent. */
+export function atLeast(version: string | null | undefined, [major, minor]: [number, number]): boolean {
+  const match = /^(\d+)\.(\d+)/.exec(version ?? '')
+  if (!match) return true
+  const [found, foundMinor] = [Number(match[1]), Number(match[2])]
+  return found > major || (found === major && foundMinor >= minor)
+}
 
 function kindsOf(scan: ClusterScan): string[] {
   return scan.kinds.length ? scan.kinds : EVERYTHING
@@ -66,7 +76,7 @@ export function useClusterScan(clusterId: number, announce = false) {
 }
 
 /** One button per part of the cluster, and Scan everything: on demand, the portal reads a cluster only then. */
-export function ScanBar({ clusterId, collection }: { clusterId: number; collection: 'on_demand' | 'automatic' }) {
+export function ScanBar({ clusterId, collection, version }: { clusterId: number; collection: 'on_demand' | 'automatic'; version?: string | null }) {
   const { scan, open, start, starting } = useClusterScan(clusterId, true)
   const recent = useQuery({
     queryKey: ['cluster-scans', clusterId],
@@ -77,6 +87,16 @@ export function ScanBar({ clusterId, collection }: { clusterId: number; collecti
   const last = (kind: ScanKind) => (recent.data ?? []).find((s) => s.status === 'done' && kindsOf(s).includes(kind))
   const button = (kind: ScanKind, label: string, reads: string) => {
     const done = last(kind)
+    const needs = NEEDS[kind]
+    if (needs && !atLeast(version, needs)) {
+      return (
+        <Tooltip key={kind} title={t('Needs Elasticsearch {version} or newer; this cluster has {found}.', { version: needs.join('.'), found: version ?? '?' })}>
+          <Button size="small" disabled>
+            {t(label)}
+          </Button>
+        </Tooltip>
+      )
+    }
     return (
       <Tooltip
         key={kind}

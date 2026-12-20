@@ -13,6 +13,11 @@ Every 15 minutes ES Manager checks every cluster against best practices: shards,
 - A finding resolves by itself when the problem is gone, and opens again if it comes back.
 - **Check now** runs the checks at once.
 
+Two checks need the **Indices** scan to have run more than once, some time apart (once a week is enough):
+
+- **Indices nobody uses**: index patterns with no search and no write for 30 days, their size, and requests to check, snapshot, delete or close them. A scan compares each index's search and write counters with the scan before; a counter starts again when a node restarts, so the quiet time counts only from the scans that saw it. A search over a wildcard that includes them (`logs-*`) counts as use.
+- **Indices to force merge**: indices no one writes to any more (2 days) that still have many segments per shard. Never the index being written to, nor one a lifecycle policy already merges. The fix blocks writes, then merges each shard into one segment: run it outside busy hours, a few indices at a time.
+
 Admins can **Acknowledge** a finding (known, it stays listed) or **Suppress…** it for a while; in **Rules** they turn a check off, off in some environments, or change its thresholds. Findings also show on the cluster, index pattern and project pages.
 
 ## Reports

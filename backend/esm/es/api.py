@@ -24,6 +24,34 @@ class Gates:
     version: Version
 
     @property
+    def known(self) -> bool:
+        return self.version != (0, 0, 0)
+
+    def since(self, version: Version) -> bool:
+        """Has the feature added in `version` (unknown version: assume a recent cluster)."""
+        return not self.known or self.version >= version
+
+    @property
+    def field_usage(self) -> bool:  # _field_usage_stats (7.15)
+        return self.since((7, 15, 0))
+
+    @property
+    def hidden_indices(self) -> bool:  # expand_wildcards=hidden, and expand_wildcards on _cat (7.7)
+        return self.since((7, 7, 0))
+
+    @property
+    def composable_templates(self) -> bool:  # _index_template, _component_template (7.8)
+        return self.since((7, 8, 0))
+
+    @property
+    def data_streams(self) -> bool:  # data streams and _resolve/index (7.9)
+        return self.since((7, 9, 0))
+
+    @property
+    def trained_models(self) -> bool:  # _ml/trained_models/_stats (7.10)
+        return self.since((7, 10, 0))
+
+    @property
     def data_stream_lifecycle(self) -> bool:  # explain API for data stream lifecycle
         return self.version >= (8, 11, 0)
 
@@ -34,6 +62,18 @@ class Gates:
     @property
     def snapshot_sort(self) -> bool:
         return self.version >= (7, 14, 0)
+
+
+RECENT = Gates((0, 0, 0))
+
+
+def security_off(exc: ESError) -> bool:
+    """The answer of a security API on a cluster without security (7.x basic: "Security must be explicitly
+    enabled when using a [basic] license", later "Security is not enabled", or "disabled")."""
+    reason = exc.reason.lower()
+    return "security" in reason and any(
+        w in reason for w in ("disabled", "not enabled", "explicitly enabled")
+    )
 
 
 def _fields(prefix: str, names: list[str]) -> str:
@@ -148,9 +188,14 @@ CAT_INDICES_COLUMNS = (
 )
 
 
-async def cat_indices(es: ESClient) -> list[dict[str, Any]]:
+def _cat_wildcards(gates: Gates) -> dict[str, str]:
+    # Before 7.7 _cat has no expand_wildcards (and shows closed indices anyway).
+    return {"expand_wildcards": "all"} if gates.hidden_indices else {}
+
+
+async def cat_indices(es: ESClient, gates: Gates = RECENT) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = await es.get(
-        "/_cat/indices", format="json", bytes="b", expand_wildcards="all", h=CAT_INDICES_COLUMNS
+        "/_cat/indices", format="json", bytes="b", h=CAT_INDICES_COLUMNS, **_cat_wildcards(gates)
     )
     return result
 
@@ -162,15 +207,19 @@ INDEX_STATS = ",".join(
         "_all.total.search.query_time_in_millis",
         "indices.*.uuid",
         "indices.*.primaries.indexing.index_total",
+        "indices.*.primaries.segments.count",
         "indices.*.total.search.query_total",
         "indices.*.total.search.query_time_in_millis",
     ]
 )
 
 
-async def index_stats(es: ESClient) -> dict[str, Any]:
+async def index_stats(es: ESClient, gates: Gates = RECENT) -> dict[str, Any]:
     result: dict[str, Any] = await es.get(
-        "/_stats/indexing,search", level="indices", expand_wildcards="open,hidden", filter_path=INDEX_STATS
+        "/_stats/indexing,search,segments",
+        level="indices",
+        expand_wildcards="open,hidden" if gates.hidden_indices else "open",
+        filter_path=INDEX_STATS,
     )
     return result
 
@@ -288,9 +337,9 @@ async def search_samples(es: ESClient, name: str, body: dict[str, Any]) -> dict[
     return result
 
 
-async def cat_aliases(es: ESClient) -> list[dict[str, Any]]:
+async def cat_aliases(es: ESClient, gates: Gates = RECENT) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = await es.get(
-        "/_cat/aliases", format="json", h="alias,index,is_write_index,filter", expand_wildcards="all"
+        "/_cat/aliases", format="json", h="alias,index,is_write_index,filter", **_cat_wildcards(gates)
     )
     return result
 
@@ -486,7 +535,10 @@ async def http_clients(es: ESClient) -> dict[str, Any]:
     return result
 
 
-async def component_names(es: ESClient) -> dict[str, Any]:
+async def component_names(es: ESClient, gates: Gates = RECENT) -> dict[str, Any]:
+    if not gates.data_streams:  # no _resolve/index before 7.9, and no data streams either
+        rows = await get_or_empty(es, f"/_cat/indices/{COMPONENT_NAMES}", format="json", h="index")
+        return {"indices": [r["index"] for r in rows or []], "data_streams": []}
     data = await get_or_empty(
         es,
         f"/_resolve/index/{COMPONENT_NAMES}",
@@ -520,8 +572,7 @@ async def readable(es: ESClient, patterns: list[str]) -> list[str]:
             "/_security/user/_has_privileges", {"index": [{"names": patterns, "privileges": ["read"]}]}
         )
     except ESError as exc:
-        reason = exc.reason.lower()
-        if "security" in reason and ("disabled" in reason or "not enabled" in reason):
+        if security_off(exc):
             return patterns  # no security: everything is allowed
         raise
     granted = (data or {}).get("index") or {}
@@ -645,26 +696,41 @@ async def _has_index_privilege(es: ESClient, privilege: str) -> tuple[bool, str 
             "/_security/user/_has_privileges", {"index": [{"names": ["*"], "privileges": [privilege]}]}
         )
     except ESError as exc:
-        reason = exc.reason.lower()
-        if "security" in reason and ("disabled" in reason or "not enabled" in reason):
+        if security_off(exc):
             return True, None  # no security: everything is allowed
         return False, f"{exc.error_type}: {exc.reason}"[:300]
     granted = bool((data or {}).get("has_all_requested"))
     return granted, None if granted else N_("not granted")
 
 
-async def probe_capabilities(es: ESClient) -> dict[str, dict[str, Any]]:
+SECURITY_OFF = N_("security is off on this cluster")
+
+
+def _probes(cap: Capability, gates: Gates) -> tuple[tuple[str, dict[str, Any]], ...]:
+    """The probes the cluster's version has: older ones read the same thing another way, or not at all."""
+    out = []
+    for path, params in cap.probes:
+        if path == "/_index_template" and not gates.composable_templates:
+            path, params = "/_template", {"filter_path": "*.order"}
+        if path.startswith("/_cat/") and not gates.hidden_indices:
+            params = {k: v for k, v in params.items() if k != "expand_wildcards"}
+        out.append((path, params))
+    return tuple(out)
+
+
+async def probe_capabilities(es: ESClient, gates: Gates = RECENT) -> dict[str, dict[str, Any]]:
     """Try one cheap read per feature. 403 = not allowed; 404 = allowed, nothing configured yet."""
     result: dict[str, dict[str, Any]] = {}
     for cap in CAPABILITIES:
         ok, reason = True, None
-        for path, params in cap.probes:
+        for path, params in _probes(cap, gates):
             try:
                 await es.get(path, **params)
             except ESError as exc:
                 if exc.status == 404:
                     continue
-                ok, reason = False, f"{exc.error_type}: {exc.reason}"[:300]
+                ok = False
+                reason = SECURITY_OFF if security_off(exc) else f"{exc.error_type}: {exc.reason}"[:300]
                 break
         result[cap.key] = {"label": cap.label, "ok": ok, "needs": cap.privileges, "reason": reason}
     for key, label, privilege, needs in OPTIONAL_PRIVILEGES:
@@ -688,6 +754,6 @@ def capabilities_out(capabilities: dict[str, Any] | None) -> dict[str, Any]:
         out[key] = {
             **cap,
             "label": t(LABELS.get(key, cap.get("label") or key)),
-            "reason": t(reason) if reason == "not granted" else reason,
+            "reason": t(reason) if reason in ("not granted", SECURITY_OFF) else reason,
         }
     return out

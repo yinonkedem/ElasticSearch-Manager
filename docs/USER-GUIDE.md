@@ -277,6 +277,18 @@ never runs them.
 - **Rules**: turn a check off, off in some environments, or change its thresholds (admins).
 - Findings also show on the cluster, index pattern and project pages.
 
+Two checks need the **Indices** scan to have run more than once, some time apart:
+
+- **Indices nobody uses**: index patterns with no search and no write for 30 days, with requests to check,
+  snapshot, delete or close them. Every Indices scan compares each index's search and write counters with the
+  scan before; a counter starts again when a node restarts, so the quiet time counts only from the scans that saw
+  it. A search over a wildcard that includes an index (`logs-*`) counts as use.
+- **Indices to force merge**: indices no longer written to (2 days) that still have many segments per shard,
+  except the index being written to and indices a lifecycle already merges. The fix blocks writes and merges each
+  shard into one segment; run it outside busy hours, a few indices at a time.
+
+The cluster's **Indices** tab shows each index's **Last used** as the scans saw it.
+
 ## Reports
 
 Each report downloads as CSV.

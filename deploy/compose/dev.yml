@@ -2,7 +2,8 @@
 #   central-net  PostgreSQL + es-test (8.19) + es-dev (9.x)   - reachable by the central portal
 #   prod-net     es-prod-a (9.x) + es-prod-b (8.19)            - an isolated zone: only an agent reaches it
 # All clusters use HTTPS with a dev CA (make dev-certs), a trial license (Platinum features) and audit logging.
-# Host ports (127.0.0.1 only): PostgreSQL 5432, es-prod-a 9201, es-prod-b 9202, es-test 9203, es-dev 9204.
+# Host ports (127.0.0.1 only): PostgreSQL 5432, es-prod-a 9201, es-prod-b 9202, es-test 9203, es-dev 9204,
+# es-legacy 9205 (7.5, only with `make dev-legacy`).
 name: esm-dev
 
 x-es-env: &es-env
@@ -166,6 +167,35 @@ services:
     ports: ["127.0.0.1:9204:9200"]
     networks: [central-net]
 
+  # An old free cluster as many still run: Elasticsearch 7.5, basic license, no security, plain HTTP.
+  # Only with `make dev-legacy` (profile "legacy"). The image is amd64 only: on Apple silicon it runs emulated.
+  es-legacy:
+    profiles: [legacy]
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ES7_VERSION:-7.5.2}
+    platform: linux/amd64
+    hostname: es-legacy
+    environment:
+      discovery.type: single-node
+      cluster.name: legacy
+      node.name: es-legacy
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      path.repo: /usr/share/elasticsearch/snapshots
+      xpack.ml.enabled: "false"
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    mem_limit: 1280m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 90s
+    volumes:
+      - es-legacy-data:/usr/share/elasticsearch/data
+    ports: ["127.0.0.1:9205:9200"]
+    networks: [central-net]
+
   # Ships the prod zone's security audit logs into a local audit data stream on es-prod-a,
   # the same way Filebeat would run on your real prod nodes.
   filebeat-prod:
@@ -221,5 +251,6 @@ volumes:
   es-dev-data: {}
   es-dev-logs: {}
   es-dev-snapshots: {}
+  es-legacy-data: {}
   filebeat-prod-data: {}
   filebeat-central-data: {}

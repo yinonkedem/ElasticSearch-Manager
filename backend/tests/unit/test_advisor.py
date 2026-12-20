@@ -499,3 +499,115 @@ def test_capacity_trend_and_forecast() -> None:
 def test_csv_cells_never_run_as_formulas() -> None:
     assert _cell("=HYPERLINK(1)") == "'=HYPERLINK(1)" and _cell("orders") == "orders"
     assert _cell(["a", "b"]) == "a, b" and _cell(3) == 3
+
+
+# ---------------------------------------------------------------- indices nobody uses, and force merges
+def quiet(name: str, family_key: str | None, searched: float, written: float, **fields: Any) -> EsIndex:
+    """An index the scans saw: no search for `searched` days, no write for `written` days."""
+    return index(
+        name,
+        family_key,  # type: ignore[arg-type]
+        last_seen_at=NOW,
+        no_search_since=NOW - timedelta(days=searched),
+        no_write_since=NOW - timedelta(days=written),
+        **({"store_bytes": 20 * GB} | fields),
+    )
+
+
+def test_indices_nobody_uses_are_judged_by_their_whole_pattern() -> None:
+    f = facts(
+        families=[family("dated:orders", kind="dated", name="orders-*", pattern="orders-*")],
+        indices=[
+            quiet("orders-2026.09", "dated:orders", 45, 60),
+            quiet("orders-2026.10", "dated:orders", 40, 50),
+        ],
+    )
+    [finding] = found("indices.unused", f)
+    assert finding.title == "orders-*: no searches or writes for 40 days (2 indices)"
+    assert "from 2026-10-09 to 2026-11-18" in finding.detail
+    assert "DELETE orders-2026.09,orders-2026.10" in (finding.fix or "")
+    assert "PUT _snapshot/REPOSITORY/unused-orders-2026-11-18" in (finding.fix or "")  # no * in the name
+    assert finding.severity == "info"
+    # One index of the pattern still searched: the pattern is in use.
+    f.indices[1] = quiet("orders-2026.10", "dated:orders", 3, 50)
+    assert found("indices.unused", f) == []
+    # Not known yet (the scans have not compared two counters), closed, or Elasticsearch's own: not judged.
+    unknown = index("new", "idx:new", last_seen_at=NOW, no_search_since=None, no_write_since=None)
+    closed = quiet("old", "idx:old", 90, 90, status="close")
+    system = quiet(".tasks", "idx:.tasks", 90, 90, system=True)
+    assert found("indices.unused", facts(indices=[unknown, closed, system])) == []
+    # A big unused index, alone: a warning, and its own name.
+    [big] = found("indices.unused", facts(indices=[quiet("archive", None, 100, 100, store_bytes=200 * GB)]))
+    assert big.severity == "warning" and big.title == "archive: no searches or writes for 100 days"
+
+
+def test_an_unused_data_stream_is_deleted_as_a_stream() -> None:
+    stream = EsDataStream(cluster_id=1, name="logs-old-default", hidden=False, system=False)
+    f = facts(
+        families=[family("ds:logs-old-default", kind="data_stream")],
+        data_streams={"logs-old-default": stream},
+        indices=[
+            quiet(
+                ".ds-logs-old-default-2026.09.01-000001",
+                "ds:logs-old-default",
+                40,
+                40,
+                data_stream="logs-old-default",
+                hidden=True,
+            ),
+        ],
+    )
+    [finding] = found("indices.unused", f)
+    assert "DELETE _data_stream/logs-old-default" in (finding.fix or "")
+
+
+def test_indices_done_being_written_can_be_force_merged() -> None:
+    policy = obj("ilm_policy", "merges", {"policy": {"phases": {"warm": {"actions": {"forcemerge": {}}}}}})
+    f = facts(
+        families=[family("dated:events", kind="dated", name="events-*")],
+        objects=[policy],
+        indices=[
+            quiet("events-1", "dated:events", 0, 10, primaries=2, pri_segments=30),  # 15 per shard
+            quiet("events-2", "dated:events", 0, 10, primaries=1, pri_segments=1),  # merged already
+            quiet("events-3", "dated:events", 0, 1, primaries=1, pri_segments=20),  # written to yesterday
+            quiet(
+                "events-4",
+                "dated:events",
+                0,
+                10,
+                primaries=1,
+                pri_segments=20,
+                aliases=[{"alias": "events", "is_write_index": True}],
+            ),  # the write index
+            quiet(
+                "events-5",
+                "dated:events",
+                0,
+                10,
+                primaries=1,
+                pri_segments=20,
+                lifecycle={"manager": "ilm", "policy": "merges"},
+            ),  # its lifecycle merges it
+            quiet(
+                "events-6",
+                "dated:events",
+                0,
+                10,
+                primaries=1,
+                pri_segments=20,
+                settings={"index.store.type": "snapshot"},
+            ),  # a searchable snapshot
+            quiet(
+                "events-7", "dated:events", 0, 10, primaries=1, pri_segments=20, pri_store_bytes=1000
+            ),  # tiny
+        ],
+    )
+    [finding] = found("indices.forcemerge", f)
+    assert finding.title == "events-1: 15 segments per shard, no writes any more"
+    assert finding.evidence["indices"] == ["events-1"]
+    assert "POST events-1/_forcemerge?max_num_segments=1" in (finding.fix or "")
+    assert '"index.blocks.write": true' in (finding.fix or "")
+    assert finding.severity == "info"
+    # Not known yet whether it is still written to: not judged.
+    unknown = index("x", "idx:x", last_seen_at=NOW, no_write_since=None, primaries=1, pri_segments=40)
+    assert found("indices.forcemerge", facts(indices=[unknown])) == []

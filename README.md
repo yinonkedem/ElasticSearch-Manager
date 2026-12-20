@@ -290,6 +290,9 @@ address) to the cluster's nodes on port 9200.
 - **Certificate checking:** Strict. Choose Relaxed only for an older internal CA that Strict refuses (for example
   "Missing Authority Key Identifier"): the chain and the host name are still checked.
 - **Test connection** shows the version, the license and which features the account allows. Then **Save**.
+- **Older clusters:** Elasticsearch 7.5 and newer. A 7.x cluster with a basic license often has no security: choose
+  authentication **None (security disabled)** and `http://` node URLs. ES Manager reads only what the cluster's
+  version has (data streams from 7.9, field usage from 7.15), and Test connection says what it leaves out.
 
 The first collection runs within a minute, and the cluster appears in the **Fleet**. Repeat for every cluster of
 the environment.

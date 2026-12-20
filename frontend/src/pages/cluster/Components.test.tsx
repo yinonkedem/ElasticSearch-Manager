@@ -8,8 +8,10 @@ import { describe, expect, it } from 'vitest'
 import type { ClusterComponents, ClusterScan } from '../../api/client'
 import { Providers } from '../../Providers'
 import { ADMIN_SESSION, fakeApi, json } from '../../test/fakeApi'
+import type { IndexInfo } from '../../api/client'
 import { ComponentsTab } from './ComponentsTab'
-import { ScanBar } from './ScanBar'
+import { IndicesTab, unusedDays } from './InventoryTabs'
+import { atLeast, ScanBar } from './ScanBar'
 
 const scan = (status: ClusterScan['status'], kinds: string[], extra: Partial<ClusterScan> = {}): ClusterScan => ({
   id: 3, cluster_id: 2, status, kinds, requested_by: 'admin', requested_at: '2026-12-17T10:00:00Z', started_at: null,
@@ -121,5 +123,41 @@ describe('servers and components', () => {
     expect(screen.getByText('Machine learning is off or not licensed on this cluster.')).toBeInTheDocument()
     expect(screen.getByText('Filebeat 8.19.2')).toBeInTheDocument()
     expect(screen.getByText('python-requests/2.32')).toBeInTheDocument()
+  })
+})
+
+describe('an older Elasticsearch', () => {
+  it('cannot scan field usage before 7.15, and the button says why', async () => {
+    show(<ScanBar clusterId={2} collection="on_demand" version="7.5.2" />, {
+      'GET /api/clusters/2/scans/latest': () => json(null),
+      'GET /api/clusters/2/scans': () => json([]),
+    })
+    expect(await screen.findByRole('button', { name: 'Field usage' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Health' })).toBeEnabled()
+    await userEvent.setup().hover(screen.getByRole('button', { name: 'Field usage' }))
+    expect(await screen.findByText('Needs Elasticsearch 7.15 or newer; this cluster has 7.5.2.')).toBeInTheDocument()
+    expect([atLeast('7.15.0', [7, 15]), atLeast('8.0.1', [7, 15]), atLeast('7.9.3', [7, 15]), atLeast(null, [7, 15])]).toEqual([true, true, false, true])
+  })
+})
+
+const INDEX: IndexInfo = {
+  uuid: 'u1', name: 'orders-2026.09', data_stream: null, family_key: 'dated:orders', health: 'green', status: 'open', hidden: false,
+  system: false, primaries: 2, replicas: 1, docs_count: 10, top_level_docs: null, store_bytes: 2048, pri_store_bytes: 1024,
+  created_at_es: '2026-09-01T00:00:00Z', index_mode: 'standard', content: 'logs', ds_type: null, aliases: [], lifecycle: null,
+  lifecycle_error: null, field_count: 5, fields_limit: 1000, mapping_hash: null, indexing_rate: null, search_rate: 0,
+  no_search_since: '2026-11-01T00:00:00Z', no_write_since: '2026-10-01T00:00:00Z', last_seen_at: '2026-12-11T00:00:00Z', pri_segments: 30,
+}
+
+describe('which indices are used', () => {
+  it('shows since when an index had no search and no write, as the scans saw', async () => {
+    expect(unusedDays(INDEX)).toBe(40)
+    expect(unusedDays({ ...INDEX, no_write_since: null })).toBeNull()
+    show(<IndicesTab clusterId={2} />, {
+      'GET /api/clusters/2/indices': () => json([INDEX, { ...INDEX, uuid: 'u2', name: 'fresh', no_search_since: null }]),
+    })
+    const row = (await screen.findByText('orders-2026.09')).closest('tr') as HTMLElement
+    expect(within(row).getByText('not used for 40 d')).toBeInTheDocument()
+    const fresh = screen.getByText('fresh').closest('tr') as HTMLElement
+    expect(within(fresh).queryByText(/not used for|in use/)).toBeNull() // not known yet
   })
 })

@@ -81,6 +81,8 @@ SELECTED_SETTINGS = (
     "index.blocks.read_only",
     "index.blocks.read_only_allow_delete",
     "index.blocks.write",
+    "index.store.type",  # "snapshot": a searchable snapshot
+    "index.frozen",  # 7.x frozen indices
     "index.time_series.start_time",
     "index.time_series.end_time",
     "index.version.created",

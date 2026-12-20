@@ -319,6 +319,11 @@ class IndexOut(BaseModel):
     mapping_hash: str | None
     indexing_rate: float | None
     search_rate: float | None
+    # Since when the scans saw no search (write) on it, up to its last scan; None: not known yet.
+    no_search_since: datetime | None
+    no_write_since: datetime | None
+    last_seen_at: datetime | None
+    pri_segments: int | None
 
 
 @router.get("/clusters/{cluster_id}/indices")

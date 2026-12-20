@@ -1,5 +1,33 @@
 # Changes
 
+## 2.5.0
+
+**Indices nobody uses, indices to force merge, and clusters as old as Elasticsearch 7.5.**
+
+- **Indices nobody uses** (Advisor rule `indices.unused`, under Lifecycle and retention): an index pattern (a data
+  stream, rollover alias, daily indices, or one index) with no search and no write for 30 days (you can change
+  this), with its size, and Dev Tools requests to check, snapshot, delete or close it. A pattern counts as used if
+  any of its indices is searched. It is a warning from 100 GB, otherwise info.
+- **Indices to force merge** (`indices.forcemerge`, under Shards): indices with no writes for 2 days that still
+  have 2 or more segments per primary shard and at least 0.1 GB. Never the index being written to, an index
+  whose ILM policy already force merges, a data stream lifecycle index, a searchable snapshot or a frozen index.
+  The fix blocks writes, then merges to one segment.
+- How it knows: every **Indices** scan reads each index's search and write counters (and now its segment count,
+  in the same request). If a counter did not grow between two scans, there was nothing in between. A counter
+  starts again when a node restarts or a shard moves, so the quiet time is counted only from scans that saw it.
+  Scan the indices now and then (once a week is enough) so that the time adds up. Indices the portal already
+  knew count from their last scan before the upgrade.
+- The **Indices** tab shows each index's **Search** rate and **Last used** ("not used for 40 d", with the
+  dates in its tooltip), and its segments in the tooltip of **Shards**.
+- **Elasticsearch 7.5 to 7.14, and clusters without security.** Tested on 7.5.2 with a basic license, no
+  security and plain HTTP (choose authentication **None (security disabled)** and `http://` node URLs). ES
+  Manager reads from each cluster only what its version has: no data streams or index templates before 7.9 (the
+  legacy `_template`s are read), no field usage before 7.15 (the **Field usage** button is disabled and says
+  why), no list of programs that connect before 7.13. On a cluster without security the Security scan reads
+  nothing and the cluster's privileges say "security is off on this cluster". **Test connection** says which
+  parts the version leaves out. Audit logs need a license with audit logging, as before.
+- Developers: `make dev-legacy` starts `es-legacy`, Elasticsearch 7.5.2 without security, on http://localhost:9205.
+
 ## 2.4.0
 
 **Clusters are read on demand, one part at a time, and a cluster's page shows its servers and what works with

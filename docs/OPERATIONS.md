@@ -142,6 +142,9 @@ portal; deleting the project in **Projects** removes only the portal's record.
   hour, audit logs every minute). Use it where the clusters can take it and you want history and alerts without
   anyone pressing.
 
+The Advisor's **Indices nobody uses** and **Indices to force merge** count time between **Indices** scans: scan
+the indices of each cluster now and then (a weekly scan is enough), or their quiet time cannot add up.
+
 What on demand gives up: change events (an index created, a node leaving, a template changed) are found at the
 next scan, not within minutes; the charts have points only where a scan or the health check measured; the
 advisor works on what the last scans found. A red cluster or an unreachable one is still noticed within 5

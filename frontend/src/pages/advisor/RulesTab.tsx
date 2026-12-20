@@ -36,6 +36,8 @@ const VALUE_LABEL: Record<string, string> = {
   days: msg('Unused for (days)'),
   min_bytes: msg('From (bytes)'),
   min_gb: msg('From (GB)'),
+  quiet_days: msg('No writes for (days)'),
+  min_segments: msg('From (segments per shard)'),
 }
 
 function RuleEditor({ rule, environments }: { rule: AdvisorRule; environments: string[] }) {

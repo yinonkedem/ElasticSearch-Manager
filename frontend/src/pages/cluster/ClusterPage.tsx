@@ -243,7 +243,7 @@ export function ClusterPage() {
           </>
         )}
       </Typography.Paragraph>
-      <ScanBar clusterId={clusterId} collection={cluster.collection} />
+      <ScanBar clusterId={clusterId} collection={cluster.collection} version={cluster.version} />
       <Tabs
         activeKey={tab}
         onChange={(key) => setSearch({ tab: key }, { replace: true })}

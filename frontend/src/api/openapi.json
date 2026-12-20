@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.4.0"
+    "version": "2.5.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -14328,6 +14328,53 @@
               }
             ],
             "title": "Search Rate"
+          },
+          "no_search_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Search Since"
+          },
+          "no_write_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Write Since"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "pri_segments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pri Segments"
           }
         },
         "type": "object",
@@ -14357,7 +14404,11 @@
           "fields_limit",
           "mapping_hash",
           "indexing_rate",
-          "search_rate"
+          "search_rate",
+          "no_search_since",
+          "no_write_since",
+          "last_seen_at",
+          "pri_segments"
         ],
         "title": "IndexOut"
       },

@@ -4,6 +4,11 @@ ES Manager reads from your clusters with a **read-only** account. It changes a c
 applies an approved request or an automation, with an admin account typed for that apply and never stored
 (section 5), or runs the script the portal gives.
 
+A cluster **without security** (often Elasticsearch 7.x with a basic license, `xpack.security.enabled: false`)
+needs no account: register it with authentication **None (security disabled)** and `http://` node URLs. Anyone on
+its network can then read and change it, so consider turning security on: the basic license has it since 6.8 and
+7.1.
+
 ## 1. Create the read-only role and user (once per cluster)
 
 Run this in **Kibana → Dev Tools** on each cluster, or use the `curl` version below. Pick a strong,

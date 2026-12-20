@@ -4508,6 +4508,14 @@ export interface components {
             indexing_rate: number | null;
             /** Search Rate */
             search_rate: number | null;
+            /** No Search Since */
+            no_search_since: string | null;
+            /** No Write Since */
+            no_write_since: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Pri Segments */
+            pri_segments: number | null;
         };
         /** InferIn */
         InferIn: {

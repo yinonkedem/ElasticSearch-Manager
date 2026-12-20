@@ -22,7 +22,7 @@ Open a card for everything about the cluster.
 | **Report** | Every index by system and pattern, with its project, the storage per month and the disk left: see [The cluster report](/help/cluster-report). **Scan now** collects the cluster at once |
 | **Nodes** | Every node: roles, tier, version, operating system, Java, CPUs, disk, heap, CPU use |
 | **Servers and components** | Every server the cluster works with: its nodes and their OS, and what else runs or connects: Logstash, Beats (Filebeat, Metricbeat...), Kibana, Elastic Agent, each with its version. Its LLMs and models (inference endpoints, such as an OpenAI-compatible embedding service, and models loaded in it), what its index names show (Beats versions, stack monitoring), and other programs that connect. See below |
-| **Indices** | Every index: health, documents, size, shards, lifecycle phase |
+| **Indices** | Every index: health, documents, size, shards, lifecycle phase, search and indexing, and **Last used**: how long the scans saw no search and no write on it |
 | **Data streams** | Every data stream, its backing indices and its template |
 | **Templates** | Index and component templates, and which index patterns they make |
 | **Lifecycle** | ILM policies, and indices in a lifecycle error |

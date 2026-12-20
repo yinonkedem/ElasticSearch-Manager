@@ -22,11 +22,14 @@ dev-db: ## Start only PostgreSQL (enough for backend tests)
 dev-up: dev-certs ## Start PostgreSQL, 4 Elasticsearch clusters, 2 Filebeats (audit logs) and the AD stand-in
 	$(COMPOSE) up -d --wait
 
+dev-legacy: ## Also start es-legacy: Elasticsearch 7.5, basic license, no security, http://localhost:9205
+	$(COMPOSE) --profile legacy up -d --wait es-legacy
+
 dev-down: ## Stop the dev stack (keeps data)
-	$(COMPOSE) down
+	$(COMPOSE) --profile legacy down
 
 dev-reset: ## Delete the dev stack and all its data (e.g. when the 30-day trial license expires)
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile legacy down -v
 
 seed: ## Load realistic demo data into the 4 dev clusters
 	$(UV) run python scripts/seed_dev.py
@@ -114,5 +117,5 @@ bundle: ## Build the air-gap bundle (linux/amd64) into dist/
 airgap-smoke: ## Run the bundle's amd64 image with no internet access and check it serves the portal
 	deploy/airgap/smoke-test.sh $(VERSION)
 
-.PHONY: help dev-certs dev-db dev-up dev-down dev-reset seed evolve seed-portal run run-prod migrate api worker collect e2e ui lint test test-backend \
+.PHONY: help dev-certs dev-db dev-up dev-legacy dev-down dev-reset seed evolve seed-portal run run-prod migrate api worker collect e2e ui lint test test-backend \
         test-frontend openapi image k8s-test upgrade-test scale-check build-needs bundle airgap-smoke
