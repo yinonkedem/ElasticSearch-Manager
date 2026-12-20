@@ -449,7 +449,6 @@
   "Staging": "Staging",
   "staging": "staging",
   "Sent: check that it arrived": "נשלח: כדאי לוודא שהגיע",
-  "After each advisor check (every 15 minutes), ES Manager sends one message with the findings that are new, back again, or more severe. Nobody is told twice about the same finding. Both channels are optional.": "אחרי כל בדיקה של היועץ (כל 15 דקות), ES Manager שולח הודעה אחת עם הממצאים החדשים, אלה שחזרו ואלה שהחמירו. על אותו ממצא לא מודיעים פעמיים. שני הערוצים לא חובה.",
   "Send notifications": "שליחת התראות",
   "From severity": "מרמת חומרה",
   "Critical only": "קריטי בלבד",
@@ -1073,7 +1072,6 @@
   "As a bash script (curl)": "כסקריפט bash (curl)",
   "Download script": "הורדת סקריפט",
   "Check the cluster": "בדיקת ה-cluster",
-  "The dry run and the check use the portal's read-only account. After a script runs, ES Manager checks the cluster every 5 minutes and marks the request set up.": "ה-dry run והבדיקה משתמשים בחשבון הקריאה בלבד של הפורטל. אחרי שסקריפט רץ, ES Manager בודק את ה-cluster כל 5 דקות ומסמן את הבקשה כהוקמה.",
   "Changes: {fields}": "שינויים: {fields}",
   "Step": "שלב",
   "On the cluster": "ב-cluster",
@@ -1955,5 +1953,8 @@
   "not used for {days} d": "לא בשימוש {days} ימים",
   "{count} segments in its primary shards": "{count} segments ב-primary shards שלו",
   "Last used": "שימוש אחרון",
-  "Needs Elasticsearch {version} or newer; this cluster has {found}.": "דורש Elasticsearch {version} ומעלה; ב-cluster הזה יש {found}."
+  "Needs Elasticsearch {version} or newer; this cluster has {found}.": "דורש Elasticsearch {version} ומעלה; ב-cluster הזה יש {found}.",
+  "ES Manager checks the clusters against best practices when an admin presses Check now, from what the scans of each cluster stored (the check itself does not read the clusters): shards, lifecycle, mappings, index modes, resilience, security and ownership. Scan a cluster first to check it as it is now. Each finding says why it matters and how to fix it, as requests to run in Kibana Dev Tools: ES Manager never runs them.": "ES Manager בודק את ה-clusters מול best practices כשמנהל לוחץ ״בדיקה עכשיו״, לפי מה שהסריקות של כל cluster שמרו (הבדיקה עצמה לא קוראת את ה-clusters): shards, מחזור חיים, mappings, index modes, שרידות, אבטחה ובעלות. כדי לבדוק cluster כפי שהוא עכשיו, סרקו אותו קודם. כל ממצא מסביר למה הוא חשוב ואיך לתקן אותו, כבקשות להרצה ב-Kibana Dev Tools: ES Manager אף פעם לא מריץ אותן.",
+  "After each advisor check (Check now on the Advisor page; also every 15 minutes when the portal reads the clusters by itself), ES Manager sends one message with the findings that are new, back again, or more severe. Nobody is told twice about the same finding. Both channels are optional.": "אחרי כל בדיקה של היועץ (בדיקה עכשיו בדף היועץ; וגם כל 15 דקות כשהפורטל קורא את ה-clusters בעצמו), ES Manager שולח הודעה אחת עם הממצאים החדשים, אלה שחזרו ואלה שהחמירו. על אותו ממצא לא מודיעים פעמיים. שני הערוצים לא חובה.",
+  "The dry run and the check use the portal's read-only account. After a script runs, press Check the cluster: when everything is there, the request is marked set up. (When the portal reads the clusters by itself, it also checks every 5 minutes.)": "ה-dry run והבדיקה משתמשים בחשבון הקריאה בלבד של הפורטל. אחרי שסקריפט רץ, לחצו על ״בדיקת ה-cluster״: כשהכול נמצא שם, הבקשה מסומנת כמוכנה. (כשהפורטל קורא את ה-clusters בעצמו, הוא בודק גם כל 5 דקות.)"
 }

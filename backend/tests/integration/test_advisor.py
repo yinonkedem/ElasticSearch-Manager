@@ -193,14 +193,15 @@ async def test_new_findings_are_sent_once_by_webhook_and_email(
     assert saved.status_code == 200 and saved.json()["webhook"] == {"enabled": True, "has_url": True}
     assert "abc123" not in saved.text  # the address may hold a token: never shown again
 
-    await run_advisor(app.state.sessionmaker)
     posted: list[dict[str, Any]] = []
     with respx.mock(assert_all_called=False) as mock:
         mock.post("https://chat.example/hooks/abc123").mock(
             side_effect=lambda r: posted.append(json.loads(r.content)) or httpx.Response(200)
         )
-        told = await notify(app.state.sessionmaker, settings)
-        assert told >= 3
+        mock.route(host="test").pass_through()
+        # On demand the checks run on Check now, and it sends what is new (no 15-minute loop to do it).
+        ran = await client.post("/api/advisor/run", headers=headers)
+        assert ran.status_code == 200 and ran.json()["notified"] >= 3
         assert await notify(app.state.sessionmaker, settings) == 0  # nobody is told twice
         test = await client.post(
             "/api/admin/notifications/test", json={"channel": "webhook"}, headers=headers

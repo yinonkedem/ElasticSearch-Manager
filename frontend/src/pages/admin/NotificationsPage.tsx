@@ -81,7 +81,7 @@ export function NotificationsPage() {
   return (
     <>
       <Typography.Title level={2}>{t('Notifications')}</Typography.Title>
-      <Typography.Paragraph type="secondary" style={{ maxWidth: 860 }}>{t('After each advisor check (every 15 minutes), ES Manager sends one message with the findings that are new, back again, or more severe. Nobody is told twice about the same finding. Both channels are optional.')}</Typography.Paragraph>
+      <Typography.Paragraph type="secondary" style={{ maxWidth: 860 }}>{t('After each advisor check (Check now on the Advisor page; also every 15 minutes when the portal reads the clusters by itself), ES Manager sends one message with the findings that are new, back again, or more severe. Nobody is told twice about the same finding. Both channels are optional.')}</Typography.Paragraph>
       <Form
         form={form}
         layout="vertical"

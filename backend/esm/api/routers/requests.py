@@ -908,7 +908,7 @@ async def apply_plan(
             async with es:
                 await service.record_verification(db, req, row, await provision.verify(es, steps, req.number))
         except (ESError, ESUnavailable):
-            pass  # the background check tries again
+            pass  # Check the cluster tries again (and, with automatic collection, the worker)
     record(
         db,
         "request.apply",

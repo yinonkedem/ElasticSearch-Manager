@@ -26,7 +26,7 @@ The **Setup** tab holds the plan: lifecycle policy, templates, pipeline, roles, 
    - **Apply…**: type an Elasticsearch account that may manage templates, lifecycle, pipelines and security. The server uses it for this apply only and never stores it. **Keep it in this tab for 30 minutes** saves typing it again for the next applies on that cluster; reloading the page or signing out forgets it.
    - Or **Download script**: **For Kibana Dev Tools** or **As a bash script (curl)**, and run it yourselves.
 3. New API keys show once: copy each, and hand it to the team through a safe channel (a password manager or secret store). ES Manager does not keep them.
-4. ES Manager checks the cluster (**Check the cluster**, or by itself every 5 minutes after a script) and marks the request **set up**.
+4. ES Manager checks the cluster (at once after an apply; after a script, press **Check the cluster**, or with automatic collection it checks by itself every 5 minutes) and marks the request **set up**.
 
 > [!WARNING]
 > A conflict means an object with that name exists on the cluster and ES Manager does not manage it for this project. Rename or remove it (or change the request), then **Dry run** again.

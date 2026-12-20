@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.5.0"
+    "version": "2.5.1"
   },
   "paths": {
     "/api/auth/login": {
@@ -4863,7 +4863,7 @@
           "advisor"
         ],
         "summary": "Run Now",
-        "description": "Check everything now (the worker does it every 15 minutes).",
+        "description": "Check everything now, then send the notifications (on demand the only way; automatic: also every 15\nminutes).",
         "operationId": "run_now_api_advisor_run_post",
         "responses": {
           "200": {
@@ -7627,6 +7627,15 @@
               }
             ],
             "title": "Last Run"
+          },
+          "collection": {
+            "type": "string",
+            "enum": [
+              "on_demand",
+              "automatic"
+            ],
+            "title": "Collection",
+            "default": "on_demand"
           }
         },
         "type": "object",

@@ -127,7 +127,8 @@ How a team asks for Elasticsearch, and the DBA team sets it up:
    never stores it. **Keep it in this tab for 30 minutes** (on by default) saves typing it again for the next
    applies on the same cluster: it stays in that browser tab's memory only, and reloading the page or signing
    out forgets it. New API keys are shown once (copy them then). Or **Download script** (Kibana Dev Tools or
-   bash) and run it yourselves: ES Manager checks the cluster every 5 minutes and marks the request set up.
+   bash) and run it yourselves, then press **Check the cluster**: ES Manager marks the request set up when
+   everything is there.
 4. **Guide**: the team's own instructions: where to write, with which key, how to search, and the portal's
    guides for the way they write their data (a guide tagged `logstash` shows for requests written by Logstash).
 
@@ -266,7 +267,9 @@ Who did what needs the clusters' audit logs connected (Admin → Audit logs).
 
 ## Advisor
 
-Every 15 minutes ES Manager checks each cluster against best practices: shards, lifecycle and retention,
+When an admin presses **Check now**, ES Manager checks each cluster against best practices, on what the scans
+stored (the check does not read the clusters; scan a cluster first to check it as it is now): shards, lifecycle
+and retention,
 mappings, index modes, resilience (health, replicas, disk, heap, snapshots, license, versions), security and
 ownership. Each finding says why it matters and how to fix it, as Kibana Dev Tools requests to copy: ES Manager
 never runs them.

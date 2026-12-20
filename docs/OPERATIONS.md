@@ -147,9 +147,10 @@ the indices of each cluster now and then (a weekly scan is enough), or their qui
 
 What on demand gives up: change events (an index created, a node leaving, a template changed) are found at the
 next scan, not within minutes; the charts have points only where a scan or the health check measured; the
-advisor works on what the last scans found. A red cluster or an unreachable one is still noticed within 5
-minutes. Setups that wait to be checked (approved requests run as a script) are still checked every 5 minutes,
-one small request per waiting setup.
+advisor checks, and sends its notifications, only when an admin presses **Check now** on the Advisor page, on
+what the last scans found. A red cluster or an unreachable one is still noticed within 5 minutes. A setup run as a
+script is checked when an admin presses **Check the cluster** on its request. With `automatic`, the advisor also
+runs every 15 minutes and waiting setups are checked every 5 minutes.
 - The low watermark comes from the cluster's settings (`cluster.routing.allocation.disk.watermark.low`, its
   `max_headroom` on 8.5 and later, and `threshold_enabled`), per data node; the Capacity report uses it too.
 - **Naming rule…** (admins, audited as `report.naming`) is one setting for the portal: the separators between the

@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import structlog
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -11,14 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from esm import i18n
 from esm.advisor.engine import ACTIVE, RESOLVED, SETTING, last_run, rule_configs, run_advisor, set_status
+from esm.advisor.notify import notify
 from esm.advisor.rule import CATEGORIES, RULES
 from esm.api.access import can_view_family, can_view_project
-from esm.api.deps import AdminUser, AnyUser, DbSession, ViewerUser, client_ip
+from esm.api.deps import AdminUser, AnyUser, AppSettings, DbSession, ViewerUser, client_ip
 from esm.db.models import AdvisorFinding, Cluster, EsFamily, Project
 from esm.i18n import t
 from esm.portal_audit import record
 from esm.telemetry.config import load_setting, save_setting
 
+log = structlog.get_logger("esm.advisor")
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 
 Status = Literal["active", "open", "acknowledged", "suppressed", "resolved", "all"]
@@ -61,6 +64,8 @@ class AdvisorSummary(BaseModel):
     suppressed: int
     resolved_week: int
     last_run: dict[str, Any] | None
+    # on_demand: the checks run only on Check now; automatic: every 15 minutes as well
+    collection: Literal["on_demand", "automatic"] = "on_demand"
 
 
 class FindingStatusIn(BaseModel):
@@ -151,7 +156,7 @@ def _by_severity(rows: list[AdvisorFinding]) -> list[AdvisorFinding]:
 
 
 @router.get("/summary")
-async def summary(db: DbSession, _: ViewerUser) -> AdvisorSummary:
+async def summary(db: DbSession, _: ViewerUser, settings: AppSettings) -> AdvisorSummary:
     rows = list(await db.scalars(select(AdvisorFinding)))
     active = [r for r in rows if r.status in ACTIVE]
     week = (datetime.now(UTC) - timedelta(days=7)).timestamp()
@@ -161,6 +166,7 @@ async def summary(db: DbSession, _: ViewerUser) -> AdvisorSummary:
         suppressed=sum(1 for r in rows if r.status == "suppressed"),
         resolved_week=sum(1 for r in rows if r.resolved_at and r.resolved_at.timestamp() >= week),
         last_run=await last_run(db),
+        collection=settings.collection,
     )
 
 
@@ -326,10 +332,17 @@ async def update_rule(
 
 
 @router.post("/run")
-async def run_now(request: Request, _: AdminUser) -> dict[str, Any]:
-    """Check everything now (the worker does it every 15 minutes)."""
+async def run_now(request: Request, _: AdminUser, settings: AppSettings) -> dict[str, Any]:
+    """Check everything now, then send the notifications (on demand the only way; automatic: also every 15
+    minutes)."""
     result = await run_advisor(request.app.state.sessionmaker)
+    try:
+        told = await notify(request.app.state.sessionmaker, settings)
+    except Exception:  # a mail server down must not hide the findings
+        log.exception("advisor.notify_failed")
+        told = 0
     return {
+        "notified": told,
         "findings": result.seen,
         "opened": len(result.opened),
         "resolved": result.resolved,

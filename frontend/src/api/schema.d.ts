@@ -1513,7 +1513,8 @@ export interface paths {
         put?: never;
         /**
          * Run Now
-         * @description Check everything now (the worker does it every 15 minutes).
+         * @description Check everything now, then send the notifications (on demand the only way; automatic: also every 15
+         *     minutes).
          */
         post: operations["run_now_api_advisor_run_post"];
         delete?: never;
@@ -2523,6 +2524,12 @@ export interface components {
             last_run: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Collection
+             * @default on_demand
+             * @enum {string}
+             */
+            collection: "on_demand" | "automatic";
         };
         /** ApplyOut */
         ApplyOut: {

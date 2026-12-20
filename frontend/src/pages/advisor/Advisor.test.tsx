@@ -38,7 +38,7 @@ describe('advisor', () => {
       'GET /api/fleet': () => json(FLEET),
       'GET /api/projects': () => json([]),
       'GET /api/advisor/summary': () =>
-        json({ open: { critical: 1 }, categories: { mappings: 1 }, suppressed: 0, resolved_week: 2, last_run: { at: '2026-11-18T09:00:00Z', errors: [] } }),
+        json({ open: { critical: 1 }, categories: { mappings: 1 }, suppressed: 0, resolved_week: 2, last_run: { at: '2026-11-18T09:00:00Z', errors: [] }, collection: 'on_demand' }),
       'GET /api/advisor/findings': () => json([{ ...FINDING, status, status_by: status === 'open' ? null : 'admin' }]),
       'POST /api/advisor/findings/9/status': async (request) => {
         status = ((await request.json()) as { action: string }).action === 'acknowledge' ? 'acknowledged' : status
@@ -49,6 +49,9 @@ describe('advisor', () => {
     // A link from a notification opens its finding with the fix.
     expect(await screen.findByText('events-dynamic: 971 of 1,000 fields (97%)')).toBeInTheDocument()
     expect(await screen.findByText(/"dynamic": "false"/)).toBeInTheDocument()
+    // On demand (the default) the checks run when an admin asks, not every 15 minutes.
+    expect(screen.getByText(/when an admin presses Check now/)).toBeInTheDocument()
+    expect(screen.queryByText(/Every 15 minutes/)).toBeNull()
     await user.click(screen.getByRole('button', { name: /Acknowledge$/ }))
     // The status column of its row (the open row below it repeats the title in its fix).
     const [row] = await screen.findAllByRole('row', { name: /events-dynamic: 971/ })

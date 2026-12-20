@@ -108,8 +108,8 @@ usage, audit logs) or **Scan everything**. A scan runs its parts one after anoth
 | Templates, policies, pipelines, snapshots; users, roles, API keys | on **Templates and settings**; on **Security** | 15 minutes |
 | Logstash, Beats, Kibana, LLMs and models (Components) | on **Components** | every hour |
 | Audit log streams (who did what) | on **Audit logs** | 1 minute |
-| Setups that wait to be checked | 5 minutes | 5 minutes |
-| Advisor checks, then notifications (reads only what the portal stored) | 15 minutes | 15 minutes |
+| Setups that wait to be checked (approved requests run as a script) | on **Check the cluster** | 5 minutes |
+| Advisor checks, then notifications (reads only what the portal stored) | on **Check now** (Advisor page) | 15 minutes, and on **Check now** |
 | Cleanup of history past its retention (in PostgreSQL) | daily | daily |
 
 On demand, a cluster's page shows it as it was at its last scan: each button says when it last ran and who
@@ -386,8 +386,8 @@ The portal's own checklist is in **Help → Set up a new environment's portal**.
 3. On **Setup**, **Dry run** shows each step against the cluster. Then **Apply…** with a DBA's admin account
    (used for that apply, never stored), or **Download script** and run it yourself. New API keys are shown once,
    to whoever applies: hand them to the team.
-4. The portal checks the cluster with its read-only account and marks the request set up (within 5 minutes after
-   a script). The team's **Guide** tab tells them where to write, with which key, and how to search.
+4. The portal checks the cluster with its read-only account and marks the request set up: at once after an apply,
+   and on **Check the cluster** after a script (on its own every 5 minutes with automatic collection). The team's **Guide** tab tells them where to write, with which key, and how to search.
 5. Later, anyone in the project can ask for a **change** or to **retire** the project, from its page. Retiring
    ends its access and keeps its data: only the DBA team deletes data, with a script the portal gives and never
    runs.

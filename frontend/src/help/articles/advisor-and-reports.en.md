@@ -6,12 +6,12 @@ order: 140
 ---
 ## Advisor
 
-Every 15 minutes ES Manager checks every cluster against best practices: shards, lifecycle and retention, mappings, index modes, resilience (health, replicas, disk, heap, snapshots, license, versions), security and ownership.
+When an admin presses **Check now**, ES Manager checks every cluster against best practices, on what the scans of each cluster stored (the check itself does not read the clusters, so scan a cluster first to check it as it is now): shards, lifecycle and retention, mappings, index modes, resilience (health, replicas, disk, heap, snapshots, license, versions), security and ownership.
 
 - **Findings**: what is wrong, why it matters, and how to fix it: Kibana Dev Tools requests to copy. ES Manager never runs them.
 - Filter by status (**Open and acknowledged**, **Open**, **Acknowledged**, **Suppressed**, **Resolved**, **All**), severity, kind, cluster and project.
 - A finding resolves by itself when the problem is gone, and opens again if it comes back.
-- **Check now** runs the checks at once.
+- **Check now** (admins) runs the checks, then sends the notifications of what is new. Nothing runs by itself, unless your administrator chose automatic collection: then also every 15 minutes.
 
 Two checks need the **Indices** scan to have run more than once, some time apart (once a week is enough):
 

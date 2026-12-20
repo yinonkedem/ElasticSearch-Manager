@@ -147,7 +147,7 @@ export function PlanPanel({ request, plan }: { request: OnboardingRequest; plan:
         </Dropdown>
         <Button icon={<SafetyCertificateOutlined />} loading={verify.isPending} disabled={busy} onClick={() => verify.mutate()}>{t('Check the cluster')}</Button>
       </Flex>
-      <Typography.Text type="secondary">{t("The dry run and the check use the portal's read-only account. After a script runs, ES Manager checks the cluster every 5 minutes and marks the request set up.")}</Typography.Text>
+      <Typography.Text type="secondary">{t("The dry run and the check use the portal's read-only account. After a script runs, press Check the cluster: when everything is there, the request is marked set up. (When the portal reads the clusters by itself, it also checks every 5 minutes.)")}</Typography.Text>
       <Table<PlanStep>
         rowKey="key"
         size="small"

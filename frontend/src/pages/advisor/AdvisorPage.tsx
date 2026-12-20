@@ -139,10 +139,18 @@ export function AdvisorPage() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') ?? 'findings'
   const finding = Number(params.get('finding')) || undefined
+  const summary = useQuery({
+    queryKey: ['advisor-summary'],
+    queryFn: async () => unwrap(await api.GET('/api/advisor/summary')),
+  })
   return (
     <>
       <Typography.Title level={2}>{t('Advisor')}</Typography.Title>
-      <Typography.Paragraph type="secondary" style={{ maxWidth: 900 }}>{t('Every 15 minutes ES Manager checks each cluster against best practices, from what it already collects: shards, lifecycle, mappings, index modes, resilience, security and ownership. Each finding says why it matters and how to fix it, as requests to run in Kibana Dev Tools: ES Manager never runs them.')}</Typography.Paragraph>
+      <Typography.Paragraph type="secondary" style={{ maxWidth: 900 }}>
+        {summary.data?.collection === 'automatic'
+          ? t('Every 15 minutes ES Manager checks each cluster against best practices, from what it already collects: shards, lifecycle, mappings, index modes, resilience, security and ownership. Each finding says why it matters and how to fix it, as requests to run in Kibana Dev Tools: ES Manager never runs them.')
+          : t('ES Manager checks the clusters against best practices when an admin presses Check now, from what the scans of each cluster stored (the check itself does not read the clusters): shards, lifecycle, mappings, index modes, resilience, security and ownership. Scan a cluster first to check it as it is now. Each finding says why it matters and how to fix it, as requests to run in Kibana Dev Tools: ES Manager never runs them.')}
+      </Typography.Paragraph>
       <Tabs
         activeKey={tab}
         onChange={(key) => setParams({ tab: key }, { replace: true })}

@@ -77,13 +77,21 @@ async def _lead_while_possible(lock_engine: AsyncEngine, settings: Settings, sto
         scheduler = Scheduler(sessionmaker, settings, Ingestor(sessionmaker, telemetry))
         collecting = asyncio.create_task(scheduler.run(stop), name="scheduler")
         cleaning = asyncio.create_task(_housekeeping_loop(sessionmaker, settings, stop), name="housekeeping")
-        verifying = asyncio.create_task(_verification_loop(sessionmaker, settings, stop), name="verification")
+        # On demand nothing runs by itself but the health check: the advisor runs on its Check now button
+        # (it reads only what the scans stored), and a setup is checked on the cluster by its Check button.
+        automatic = settings.collection == "automatic"
+        verifying = asyncio.create_task(
+            _verification_loop(sessionmaker, settings, stop) if automatic else stop.wait(),
+            name="verification",
+        )
         # On demand, the audit logs are read by the audit scan of each cluster (esm.collect.scheduler).
         auditing = asyncio.create_task(
-            _audit_loop(sessionmaker, settings, stop) if settings.collection == "automatic" else stop.wait(),
+            _audit_loop(sessionmaker, settings, stop) if automatic else stop.wait(),
             name="audit",
         )
-        advising = asyncio.create_task(_advisor_loop(sessionmaker, settings, stop), name="advisor")
+        advising = asyncio.create_task(
+            _advisor_loop(sessionmaker, settings, stop) if automatic else stop.wait(), name="advisor"
+        )
         try:
             while not stop.is_set() and not collecting.done():
                 await conn.execute(text("SELECT 1"))  # keeps the lock's session alive and checks it

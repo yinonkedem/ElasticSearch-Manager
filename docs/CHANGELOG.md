@@ -1,5 +1,17 @@
 # Changes
 
+## 2.5.1
+
+**On demand, nothing runs by itself but the 5-minute health check.**
+
+- The **Advisor** checks only when an admin presses **Check now** on the Advisor page, no longer every 15
+  minutes. **Check now** also sends the notifications of what is new (webhook and email), which the 15-minute run
+  used to do. The check reads only what the scans stored, never the clusters: scan a cluster first to check it as
+  it is now. The Advisor page says how it runs.
+- A setup run as a script is checked on the cluster when an admin presses **Check the cluster** on its request,
+  no longer every 5 minutes. After an **Apply** it is checked at once, as before.
+- With `config.collection: automatic` both run on their schedules as before (and the buttons still work).
+
 ## 2.5.0
 
 **Indices nobody uses, indices to force merge, and clusters as old as Elasticsearch 7.5.**
