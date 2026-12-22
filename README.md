@@ -193,6 +193,9 @@ You bring one file into the environment: `esm-bundle-<version>.tar`, built outsi
 Helm chart, the install script, an example values file, the files to prepare the clusters, the documents, and a
 software bill of materials and vulnerability scan for your security review.
 
+Building on Windows with Docker Desktop from the GitHub zip, with no ingress and no certificates at first:
+[INSTALL-FROM-WINDOWS.md](docs/INSTALL-FROM-WINDOWS.md).
+
 Do this once in each environment:
 
 1. **Transfer the bundle and verify it** on the admin host:
@@ -437,6 +440,7 @@ Upgrades, backups, the master key, logs, sizes, the network policy and troublesh
 |---|---|---|
 | This README | `README.md` | `README.md` |
 | Installing, step by step, with troubleshooting | [`deploy/airgap/INSTALL.md`](deploy/airgap/INSTALL.md) | `docs/INSTALL.md` |
+| Building on Windows from the zip; installing without ingress or certificates | [`docs/INSTALL-FROM-WINDOWS.md`](docs/INSTALL-FROM-WINDOWS.md) | `docs/INSTALL-FROM-WINDOWS.md` |
 | Preparing the clusters: roles, audit logs, Filebeat | [`deploy/es-setup/README.md`](deploy/es-setup/README.md) | `es-setup/README.md` |
 | Running it: upgrades, backups, master key, logs, network | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | `docs/OPERATIONS.md` |
 | Using it, page by page | [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | `docs/USER-GUIDE.md` |
