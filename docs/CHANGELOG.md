@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- The runbooks that come with ES Manager have a new one: **replace the Elasticsearch node certificates on RHEL
+  VMs (same CA)**, under Certificates, On VMs: one rolling restart, checks before it, clean-up and rollback.
+- New guide: [building on Windows and installing without ingress or certificates](INSTALL-FROM-WINDOWS.md).
+
 ## 2.5.1
 
 **On demand, nothing runs by itself but the 5-minute health check.**
