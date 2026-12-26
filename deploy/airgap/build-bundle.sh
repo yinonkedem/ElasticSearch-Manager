@@ -37,6 +37,8 @@ cp "$ROOT/deploy/airgap/portal.example.yaml" "$OUT/values/"
 cp "$ROOT/deploy/airgap/INSTALL.md" "$ROOT"/docs/*.md "$OUT/docs/"
 # The portal's own help (also inside the portal, under Help): one Markdown file per article and language.
 mkdir -p "$OUT/docs/help" && cp "$ROOT"/frontend/src/help/articles/*.md "$OUT/docs/help/"
+# The Troubleshooting page's articles (also in the portal, under Troubleshooting).
+mkdir -p "$OUT/docs/troubleshooting" && cp "$ROOT"/frontend/src/troubleshooting/articles/*.md "$OUT/docs/troubleshooting/"
 mkdir -p "$OUT/es-setup" && cp "$ROOT"/deploy/es-setup/* "$OUT/es-setup/"
 # The cluster report on its own, for hosts without the portal (Python 3.6+, standard library only).
 mkdir -p "$OUT/tools" && cp -L "$ROOT/tools/es_index_report.py" "$OUT/tools/" && chmod 755 "$OUT/tools/es_index_report.py"

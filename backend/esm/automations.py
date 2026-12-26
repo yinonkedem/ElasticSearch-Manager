@@ -213,6 +213,136 @@ BUILTIN: dict[str, AutomationSpec] = {
             ],
         }
     ),
+    # The fixes of the Troubleshooting page (esm.troubleshooting): each one request, filled in from what the
+    # scans found, and run like any automation (dry run, then an admin account for the run).
+    "remove-disk-block": AutomationSpec.model_validate(
+        {
+            "name": N_("Remove the disk write block from indices"),
+            "description": N_(
+                "Removes the block Elasticsearch puts on every index of a node that passed the flood-stage "
+                "disk watermark (index.blocks.read_only_allow_delete). Free disk space first: while the disk "
+                "is still that full, Elasticsearch puts the block back. A write block set on purpose "
+                "(index.blocks.write) stays."
+            ),
+            "fields": [{"key": "indices", "label": N_("Indices"), "kind": "patterns"}],
+            "steps": [
+                {
+                    "title": N_("Remove the disk block from {{indices}}"),
+                    "method": "PUT",
+                    "path": "{{indices}}/_settings",
+                    "body": {"index.blocks.read_only_allow_delete": None},
+                }
+            ],
+        }
+    ),
+    "retry-failed-shards": AutomationSpec.model_validate(
+        {
+            "name": N_("Retry shards that failed to allocate"),
+            "description": N_(
+                "Elasticsearch stops trying to allocate a shard after 5 failed attempts. Once the cause is "
+                "fixed (disk space, a node back, a setting), this tries them again."
+            ),
+            "steps": [
+                {
+                    "title": N_("Retry the failed shard allocations"),
+                    "method": "POST",
+                    "path": "_cluster/reroute?retry_failed=true",
+                }
+            ],
+        }
+    ),
+    "enable-allocation": AutomationSpec.model_validate(
+        {
+            "name": N_("Switch shard allocation back on"),
+            "description": N_(
+                "Removes cluster.routing.allocation.enable (persistent and transient), as after a restart or "
+                "an upgrade: every shard may be allocated again."
+            ),
+            "steps": [
+                {
+                    "title": N_("Shard allocation back to all"),
+                    "method": "PUT",
+                    "path": "_cluster/settings",
+                    "body": {
+                        "persistent": {"cluster.routing.allocation.enable": None},
+                        "transient": {"cluster.routing.allocation.enable": None},
+                    },
+                }
+            ],
+        }
+    ),
+    "retry-lifecycle": AutomationSpec.model_validate(
+        {
+            "name": N_("Retry the failed lifecycle step"),
+            "description": N_(
+                "Runs the failed ILM step of the indices again. Fix the cause first (the error says it, for "
+                "example a missing rollover alias)."
+            ),
+            "fields": [{"key": "indices", "label": N_("Indices"), "kind": "patterns"}],
+            "steps": [
+                {
+                    "title": N_("Retry the lifecycle of {{indices}}"),
+                    "method": "POST",
+                    "path": "{{indices}}/_ilm/retry",
+                }
+            ],
+        }
+    ),
+    "clear-fielddata": AutomationSpec.model_validate(
+        {
+            "name": N_("Clear the fielddata cache"),
+            "description": N_(
+                "Frees the heap that fielddata (sorting or aggregating on text fields) holds. It fills again "
+                "with the same searches: fix the mapping or the search too."
+            ),
+            "steps": [
+                {
+                    "title": N_("Clear the fielddata cache"),
+                    "method": "POST",
+                    "path": "_cache/clear?fielddata=true",
+                }
+            ],
+        }
+    ),
+    "cancel-task": AutomationSpec.model_validate(
+        {
+            "name": N_("Cancel a running search or task"),
+            "description": N_(
+                "Cancels one task, for example a search that keeps a node's CPU busy. Find its id with GET "
+                "_tasks?actions=*search*&detailed."
+            ),
+            "fields": [
+                {
+                    "key": "task",
+                    "label": N_("Task id"),
+                    "help": N_(
+                        "As GET _tasks shows it: the node id, a colon and a number "
+                        "(oTUltX4IQMOUUVeiohTt8A:12345)."
+                    ),
+                }
+            ],
+            "steps": [
+                {"title": N_("Cancel the task {{task}}"), "method": "POST", "path": "_tasks/{{task}}/_cancel"}
+            ],
+        }
+    ),
+    "run-snapshot-policy": AutomationSpec.model_validate(
+        {
+            "name": N_("Take a snapshot now with a policy"),
+            "description": N_(
+                "Runs a snapshot lifecycle (SLM) policy now, for example after fixing why its last run "
+                "failed."
+            ),
+            "fields": [{"key": "policy", "label": N_("Snapshot policy"), "kind": "name"}],
+            "steps": [
+                {
+                    "title": N_("Run the snapshot policy {{policy}}"),
+                    "method": "POST",
+                    "path": "_slm/policy/{{policy}}/_execute",
+                }
+            ],
+        }
+    ),
 }
 
 

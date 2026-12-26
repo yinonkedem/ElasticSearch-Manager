@@ -239,6 +239,10 @@ Built in:
 | **Snapshot repository on S3** | name, bucket, S3 client, folder | the repository (the bucket's keys go in the nodes' keystore first) |
 | **Lifecycle policy: roll over, then delete after some days** | name, rollover size and age, days | the ILM policy |
 
+The fixes of the Troubleshooting page are built-in automations too: **Remove the disk write block from indices**,
+**Retry shards that failed to allocate**, **Switch shard allocation back on**, **Retry the failed lifecycle step**,
+**Clear the fielddata cache**, **Cancel a running search or task** and **Take a snapshot now with a policy**.
+
 To run one: choose the cluster, fill in the fields, **Dry run** (with the portal's read-only account: each step
 says create, update and what, unchanged, or cannot check), then **Apply…** with an Elasticsearch account that
 may make the changes, or **Download script** for Kibana Dev Tools. Steps already as wanted are skipped; a
@@ -252,6 +256,28 @@ the list. Values only ever fill in those places: they cannot change the request 
 Elasticsearch for the run and nowhere else: the dry run, the run history and the audit log show `********`, and
 a downloaded script has `<field>` in its place for you to fill in. To change a built-in automation, **Copy to
 change** it.
+
+## Troubleshooting
+
+**Troubleshooting** in the menu (admins) holds the common Elasticsearch problems, one page each: a node whose
+service stopped, a red or yellow cluster, a full disk with indices blocked for writes, heap pressure and circuit
+breakers, a busy CPU and slow searches, rejected requests, lifecycle errors, too many fields, too many shards,
+failing snapshots, and a cluster ES Manager cannot reach. Each page says how to see the problem, its usual causes
+and how to fix each one, in Kibana Dev Tools or on the servers (written for RPM installs on RHEL).
+
+The list starts with what the last scans found, and on which clusters. It runs the advisor's checks for these
+problems over what the scans stored, with the thresholds of **Advisor → Rules** (also for a check switched off
+there): opening the page asks no cluster anything. Each finding says which scan it is from and how long ago, and
+brings that cluster's commands with its index and node names. For a node that left: its server, and the first
+commands to run there as root (ES Manager never connects to the servers). **Apply** opens the built-in automation
+that fixes it, with the cluster and the fields filled in: a dry run first, then an admin account for that run.
+
+The health check, every 5 minutes, also counts the nodes: when fewer answer than the last **Nodes** scan saw, the
+cluster's page says so in red and Activity records it once, and again when they are all back. A **Nodes** scan
+names the missing node.
+
+Your team's own entries show on the page too: guides with the tag `troubleshooting`, and runbooks whose header
+says `kind: troubleshooting`.
 
 ## Activity
 

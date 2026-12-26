@@ -31,6 +31,7 @@ from esm.api.routers import (
     requests,
     runbooks,
     system,
+    troubleshooting,
     users,
 )
 from esm.config import Settings, get_settings
@@ -151,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         project_report.router,
         cluster_report.router,
         runbooks.router,
+        troubleshooting.router,
     ):
         app.include_router(router)
     mount_ui(app, settings.static_dir)

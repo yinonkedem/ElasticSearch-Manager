@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.5.1"
+    "version": "2.6.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -7284,6 +7284,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/troubleshooting": {
+      "get": {
+        "tags": [
+          "troubleshooting"
+        ],
+        "summary": "Found",
+        "description": "Each topic with what it finds now, from what the scans stored (no cluster is asked anything).",
+        "operationId": "found_api_troubleshooting_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TroubleOut"
                 }
               }
             }
@@ -21197,6 +21219,250 @@
           "action"
         ],
         "title": "TransitionIn"
+      },
+      "TroubleApply": {
+        "properties": {
+          "automation": {
+            "type": "string",
+            "title": "Automation"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "automation",
+          "name",
+          "values"
+        ],
+        "title": "TroubleApply"
+      },
+      "TroubleFound": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "rule_title": {
+            "type": "string",
+            "title": "Rule Title"
+          },
+          "cluster_id": {
+            "type": "integer",
+            "title": "Cluster Id"
+          },
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix"
+          },
+          "fix_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix Note"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evidence"
+          },
+          "apply": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TroubleApply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "server": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TroubleServer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scan": {
+            "type": "string",
+            "title": "Scan"
+          },
+          "scanned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanned At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "rule_title",
+          "cluster_id",
+          "cluster",
+          "environment",
+          "severity",
+          "title",
+          "detail",
+          "fix",
+          "fix_note",
+          "evidence",
+          "apply",
+          "server",
+          "scan",
+          "scanned_at"
+        ],
+        "title": "TroubleFound"
+      },
+      "TroubleOut": {
+        "properties": {
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TroubleTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked_at",
+          "topics"
+        ],
+        "title": "TroubleOut"
+      },
+      "TroubleServer": {
+        "properties": {
+          "node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "host",
+          "ip"
+        ],
+        "title": "TroubleServer"
+      },
+      "TroubleTopic": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "scan": {
+            "type": "string",
+            "title": "Scan"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/TroubleFound"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "scan",
+          "rules",
+          "found"
+        ],
+        "title": "TroubleTopic"
       },
       "UnownedFamily": {
         "properties": {

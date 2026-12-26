@@ -18,6 +18,7 @@ export function helpFor(pathname: string, isAdmin: boolean, seesEverything: bool
     [/^\/(advisor|reports)/, 'advisor-and-reports'],
     [/^\/guides/, 'guides', 'admin-guides'],
     [/^\/runbooks/, 'admin-runbooks'],
+    [/^\/troubleshooting/, 'admin-troubleshooting-es'],
     [/^\/admin\/clusters/, 'admin-clusters'],
     [/^\/admin\/(environments|notifications)/, 'admin-new-portal'],
     [/^\/admin\/(telemetry|audit)/, 'admin-audit-logs'],

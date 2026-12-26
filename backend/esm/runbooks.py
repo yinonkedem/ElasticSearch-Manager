@@ -5,7 +5,7 @@ A runbook is a Markdown file that starts with a header:
     ---
     topic: Filebeat          # runbooks with the same topic are grouped together
     platform: vms            # vms or kubernetes (without it: from the folder, rhel-vms/ or kubernetes/)
-    kind: runbook            # runbook (steps), explainer or reference
+    kind: runbook            # runbook (steps), explainer, reference or troubleshooting (also on that page)
     order: 6                 # place in the list (optional)
     ---
 
@@ -33,7 +33,7 @@ MAX_FILES = 2000  # in the archive
 MAX_RUNBOOK = 1024 * 1024
 MAX_FILE = 512 * 1024  # a script, template or settings file
 PLATFORMS = ("kubernetes", "vms", "any")
-KINDS = ("runbook", "explainer", "reference")
+KINDS = ("runbook", "explainer", "reference", "troubleshooting")
 RESERVED = frozenset({"files", "variables", "import", "versions", "builtin"})
 SKIP_FOLDERS = frozenset({"archive", ".git", "node_modules", "__pycache__", "__MACOSX"})
 

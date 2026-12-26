@@ -308,7 +308,18 @@ def health(facts: ClusterFacts, values: dict[str, Any]) -> Iterator[Finding]:
             count=count,
         ),
         detail=Join(" ", parts) if parts else T("Some shards are not assigned."),
-        evidence={"unassigned": count, "indices": names},
+        evidence={
+            "unassigned": count,
+            "indices": names,
+            "reasons": sorted(
+                {
+                    str(s.get("unassigned.reason"))
+                    for s in unassigned
+                    if isinstance(s, dict) and s.get("unassigned.reason")
+                }
+            ),
+            "explanation": reason,
+        },
         fix=request("GET", "_cluster/allocation/explain"),
         fix_note=(
             T(

@@ -34,13 +34,16 @@ in each environment, how to connect your clusters, and how to use it. Each part 
 - **Requests:** a team asks for Elasticsearch; ES Manager sizes it and recommends a setup; the DBA team reviews,
   approves and sets it up (one click, or a script), and the team gets its own usage guide.
 - **Activity:** every change in the clusters, and who made it, from the clusters' security audit logs.
-- **Advisor and reports:** about 35 best-practice checks with ready fixes; disk capacity forecasts, growth,
+- **Advisor and reports:** about 40 best-practice checks with ready fixes; disk capacity forecasts, growth,
   usage by project, request turnaround.
 - **Guides, runbooks and automations:** guides for the teams and runbooks for the DBA team (a visual editor
   like a word processor, or Markdown; Word files import), and changes made from a few fields with a dry run.
 - **Runbooks from git:** the DBA team's runbooks, scripts and templates from their git repository, by topic with
   an option per platform (VMs, Kubernetes), with your values filled in every command. They come with ES Manager
   (a new portal starts with them, an upgrade offers what is new), and a .zip of the repository brings newer ones.
+- **Troubleshooting:** the common Elasticsearch problems (a node whose service stopped, red or yellow, a full
+  disk, heap, CPU, rejections, lifecycle errors, too many fields or shards, snapshots), where the last scans found
+  them, that cluster's commands for Kibana Dev Tools and the servers, and fixes to apply with a dry run first.
 - **Hebrew and English, light and dark,** chosen by each person; **help** for every page, with tours.
 
 ## How it is built
@@ -445,6 +448,7 @@ Upgrades, backups, the master key, logs, sizes, the network policy and troublesh
 | Running it: upgrades, backups, master key, logs, network | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | `docs/OPERATIONS.md` |
 | Using it, page by page | [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | `docs/USER-GUIDE.md` |
 | The help articles (also in the portal) | [`frontend/src/help/articles/`](frontend/src/help/articles/) | `docs/help/` |
+| The Troubleshooting articles (also in the portal) | [`frontend/src/troubleshooting/articles/`](frontend/src/troubleshooting/articles/) | `docs/troubleshooting/` |
 | What changed in each version | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | `docs/CHANGELOG.md` |
 | The cluster report as a script, for hosts without the portal | [`tools/es_index_report.py`](tools/es_index_report.py) | `tools/es_index_report.py` |
 | Building a release, local development and tests | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | `docs/DEVELOPMENT.md` |

@@ -19,6 +19,7 @@ const KINDS: Record<string, string> = {
   runbook: msg('Runbook'),
   explainer: msg('Explainer'),
   reference: msg('Reference'),
+  troubleshooting: msg('Troubleshooting'),
 }
 const FILE_KINDS: Record<string, string> = {
   script: msg('Script'),

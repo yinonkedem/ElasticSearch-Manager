@@ -22,7 +22,7 @@ PostgreSQL (for example a Tanzu Postgres instance): the bundle has no database, 
 | `es-setup/` | The read-only roles to create on each cluster, with instructions |
 | `tools/helm-*-linux-amd64.tar.gz` | The Helm CLI, used automatically if your host has no `helm` |
 | `tools/es_index_report.py` | The cluster report as a script, for hosts without the portal (Python 3.6+) |
-| `docs/` | This guide, the user and operations guides, the release notes, and the help articles (`docs/help`) |
+| `docs/` | This guide, the user and operations guides, the release notes, the help articles (`docs/help`) and the Troubleshooting articles (`docs/troubleshooting`) |
 | `sbom/`, `scan/` | Software bill of materials and vulnerability scan, for your security review |
 | `SHA256SUMS` | Checksums of every file |
 

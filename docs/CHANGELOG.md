@@ -1,7 +1,23 @@
 # Changes
 
-## Unreleased
+## 2.6.0
 
+**Troubleshooting: common Elasticsearch problems, where the scans found them, and how to fix them.**
+
+- A **Troubleshooting** page (admins), in English and Hebrew: a node whose service stopped (with the steps on the
+  RHEL server), a red or yellow cluster, a full disk with indices blocked for writes, heap pressure and circuit
+  breakers, a busy CPU and slow searches, rejected requests, lifecycle errors, too many fields, too many shards,
+  failing snapshots, and a cluster ES Manager cannot reach. Each says how to see it, its causes, and the fixes in
+  Kibana Dev Tools or on the servers.
+- Each problem says where the last scans found it, from what they stored (no request to the clusters), with that
+  cluster's commands, and for a node that left, its server and the commands to run there.
+- **Apply** opens the fix as a built-in automation, filled in, with a dry run first and an admin account for that
+  run. Seven new built-in automations: remove the disk write block, retry failed shards, switch allocation back
+  on, retry a lifecycle step, clear the fielddata cache, cancel a task, take a snapshot now.
+- The 5-minute health check notices when fewer nodes answer than the last Nodes scan saw (with no request of its
+  own): the cluster's page says so, and Activity records it once, and again when they are back.
+- Three new advisor checks: **Node not in the cluster**, **Shard allocation switched off**, **Busy CPU**.
+- Guides tagged `troubleshooting`, and runbooks with `kind: troubleshooting`, show on the page too.
 - The runbooks that come with ES Manager have a new one: **replace the Elasticsearch node certificates on RHEL
   VMs (same CA)**, under Certificates, On VMs: one rolling restart, checks before it, clean-up and rollback.
 - New guide: [building on Windows and installing without ingress or certificates](INSTALL-FROM-WINDOWS.md).

@@ -41,6 +41,12 @@ const RunbookPage = lazy(() => import('./pages/runbooks/RunbookPage').then((m) =
 const RunbookFilePage = lazy(() =>
   import('./pages/runbooks/RunbookFilePage').then((m) => ({ default: m.RunbookFilePage })),
 )
+const TroubleshootingPage = lazy(() =>
+  import('./pages/troubleshooting/TroubleshootingPage').then((m) => ({ default: m.TroubleshootingPage })),
+)
+const TroubleshootingEntryPage = lazy(() =>
+  import('./pages/troubleshooting/TroubleshootingEntryPage').then((m) => ({ default: m.TroubleshootingEntryPage })),
+)
 const HelpPage = lazy(() => import('./pages/help/HelpPage').then((m) => ({ default: m.HelpPage })))
 const HelpArticlePage = lazy(() => import('./pages/help/HelpArticlePage').then((m) => ({ default: m.HelpArticlePage })))
 const AutomationsPage = lazy(() =>
@@ -106,6 +112,22 @@ export const routes: RouteObject[] = [
       { path: 'requests/:requestId', element: <RequestPage /> },
       { path: 'requests/:requestId/edit', element: <RequestWizard /> },
       // ES Manager's own help: every article this person may read (the page checks the audience).
+      {
+        path: 'troubleshooting',
+        element: (
+          <RequireRole role="admin">
+            <TroubleshootingPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: 'troubleshooting/:slug',
+        element: (
+          <RequireRole role="admin">
+            <TroubleshootingEntryPage />
+          </RequireRole>
+        ),
+      },
       { path: 'help', element: <HelpPage /> },
       { path: 'help/:slug', element: <HelpArticlePage /> },
       // Everyone reads the guides; runbooks (the DBA team's) only show for admins (the API decides).

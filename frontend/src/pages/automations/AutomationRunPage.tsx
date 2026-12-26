@@ -2,7 +2,7 @@ import { CopyOutlined, DownloadOutlined, EditOutlined, ExperimentOutlined, Histo
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, AutoComplete, Button, Card, Flex, Form, Input, InputNumber, Select, Skeleton, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { api, ApiError, type Automation, type AutomationField, type AutomationStepResult, errorMessage, unwrap } from '../../api/client'
 import { forgetAccount, keepAccount } from '../../auth/applyAccount'
@@ -43,11 +43,13 @@ function download(filename: string, content: string) {
   URL.revokeObjectURL(url)
 }
 
-function initial(field: AutomationField): string | number | string[] | undefined {
-  if (field.default === null || field.default === undefined || field.default === '') return field.kind === 'patterns' ? [] : undefined
-  if (field.kind === 'patterns') return field.default.split(/[\s,]+/).filter(Boolean)
-  if (field.kind === 'number') return Number(field.default)
-  return field.default
+/** A field's first value: the one in the address (?v.<key>=..., from the Troubleshooting page), else its default. */
+function initial(field: AutomationField, given?: string | null): string | number | string[] | undefined {
+  const value = field.kind === 'secret' ? field.default : (given ?? field.default) // a password never comes in a link
+  if (value === null || value === undefined || value === '') return field.kind === 'patterns' ? [] : undefined
+  if (field.kind === 'patterns') return value.split(/[\s,]+/).filter(Boolean)
+  if (field.kind === 'number') return Number(value)
+  return value
 }
 
 /** The input for one field; an element, not a component, so the form item binds its value to it. */
@@ -80,6 +82,7 @@ function fieldInput(field: AutomationField, roles: string[]) {
 /** Runs one automation on a cluster: fill the fields in, dry run, then apply (or download the script). */
 export function AutomationRunPage() {
   const { slug = '' } = useParams()
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const { message } = App.useApp()
   const queryClient = useQueryClient()
@@ -217,8 +220,8 @@ export function AutomationRunPage() {
           form={form}
           layout="vertical"
           initialValues={{
-            cluster_id: clusters.length === 1 ? clusters[0]?.value : undefined,
-            values: Object.fromEntries((a.fields ?? []).map((field) => [field.key, initial(field)])),
+            cluster_id: Number(params.get('cluster')) || (clusters.length === 1 ? clusters[0]?.value : undefined),
+            values: Object.fromEntries((a.fields ?? []).map((field) => [field.key, initial(field, params.get(`v.${field.key}`))])),
           }}
           onValuesChange={() => {
             setSteps(null)

@@ -15,7 +15,7 @@ import { findTour, TOURS } from './tours'
 const slugs = new Set(ARTICLES.map((a) => a.slug))
 const LINK = /\]\((\/[^)\s]*)\)/g
 // Pages an article may link to (with ?tour=... when it starts a tour there).
-const PAGES = [/^\/$/, /^\/requests(\/new)?$/, /^\/guides$/, /^\/projects$/, /^\/catalog$/, /^\/activity$/, /^\/advisor$/, /^\/reports$/, /^\/admin\/[a-z]+$/]
+const PAGES = [/^\/$/, /^\/requests(\/new)?$/, /^\/guides$/, /^\/projects$/, /^\/catalog$/, /^\/activity$/, /^\/advisor$/, /^\/reports$/, /^\/troubleshooting$/, /^\/admin\/[a-z]+$/]
 
 describe('help articles', () => {
   it('exist in English and Hebrew, with the same audience, order and tour', () => {

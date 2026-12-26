@@ -12,7 +12,7 @@ import { fileKindLabel, KindTag, PLATFORM_ORDER, platformLabel, useBuiltin, useL
 const HEADER = `---
 topic: Filebeat          # runbooks with the same topic are grouped together
 platform: vms            # vms or kubernetes
-kind: runbook            # runbook (steps), explainer, or reference
+kind: runbook            # runbook (steps), explainer, reference, or troubleshooting
 order: 6                 # place in the list (optional)
 ---
 

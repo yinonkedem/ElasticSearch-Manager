@@ -63,6 +63,7 @@ class ClusterFacts:
     production: bool
     now: datetime
     nodes: list[EsNode] = field(default_factory=list)
+    left_nodes: list[EsNode] = field(default_factory=list)  # left the cluster in the last 7 days
     indices: list[EsIndex] = field(default_factory=list)
     families: list[EsFamily] = field(default_factory=list)
     data_streams: dict[str, EsDataStream] = field(default_factory=dict)
@@ -142,6 +143,13 @@ async def load_cluster(db: AsyncSession, cluster: Cluster, now: datetime | None 
     )
     facts.nodes = list(
         await db.scalars(select(EsNode).where(EsNode.cluster_id == cid, EsNode.left_at.is_(None)))
+    )
+    facts.left_nodes = list(
+        await db.scalars(
+            select(EsNode).where(
+                EsNode.cluster_id == cid, EsNode.left_at.is_not(None), EsNode.left_at >= now - RECENT
+            )
+        )
     )
     facts.indices = list(
         await db.scalars(select(EsIndex).where(EsIndex.cluster_id == cid, EsIndex.deleted_at.is_(None)))

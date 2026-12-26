@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { api, type ClusterDetail, unwrap } from '../../api/client'
+import { useAuth } from '../../auth/AuthContext'
 import { ActivityTable } from '../../components/ActivityTable'
 import { FindingsTable } from '../../components/Findings'
 import { DiskMeter, HeapMeter } from '../../components/Meter'
@@ -18,6 +19,24 @@ import { ComponentsTab } from './ComponentsTab'
 import { ReportTab } from './ReportTab'
 import { ScanBar } from './ScanBar'
 import { t } from '../../i18n'
+
+/** Fewer nodes answer than the last Nodes scan saw: say so, and where to start (admins). */
+function NodesMissing({ missing, known }: { missing: number; known: number }) {
+  const { hasRole } = useAuth()
+  return (
+    <Alert
+      type="error"
+      showIcon
+      title={t('{missing} of {known} nodes are not in the cluster', { missing, known })}
+      description={
+        <Flex gap={8} wrap>
+          <span>{t('Counted by the health check. Scan Nodes to see which ones are missing.')}</span>
+          {hasRole('admin') && <Link to="/troubleshooting/node-down">{t("What to do when a node's service stopped")}</Link>}
+        </Flex>
+      }
+    />
+  )
+}
 
 function Tile({ label, value, note, alert }: { label: string; value: string; note?: string; alert?: boolean }) {
   return (
@@ -53,9 +72,12 @@ function Overview({ cluster }: { cluster: ClusterDetail }) {
     return !cap.ok && !cap.optional
   })
   const unassigned = cluster.unassigned_shards ?? 0
+  // The 5-minute health check counts the nodes; the last Nodes scan says which ones there were.
+  const missingNodes = typeof health.nodes === 'number' && typeof health.known_nodes === 'number' ? health.known_nodes - health.nodes : 0
 
   return (
     <Flex vertical gap={16}>
+      {missingNodes > 0 && <NodesMissing missing={missingNodes} known={health.known_nodes ?? 0} />}
       {missing.length > 0 && (
         <Alert
           type="warning"

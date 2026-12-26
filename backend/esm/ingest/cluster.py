@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from esm import components
 from esm.db.models import EsNode
@@ -134,9 +134,11 @@ async def apply_health(ctx: IngestContext, item: dict[str, Any]) -> None:
         )
     cluster.health = status
     ctx.mark_reachable()
+    known = await _missing_nodes(ctx, health.get("number_of_nodes"))
     summary = {
         "status": status,
         "nodes": health.get("number_of_nodes"),
+        "known_nodes": known,
         "data_nodes": health.get("number_of_data_nodes"),
         "active_primary_shards": health.get("active_primary_shards"),
         "active_shards": health.get("active_shards"),
@@ -163,6 +165,48 @@ async def apply_health(ctx: IngestContext, item: dict[str, Any]) -> None:
             "tasks": {"pending": summary["pending_tasks"]},
         },
     )
+
+
+async def _missing_nodes(ctx: IngestContext, answering: Any) -> int:
+    """How many nodes the last Nodes scan saw in the cluster. The health check reads only how many answer now
+    (no request of its own): when fewer answer, it says so once, and again when they are all back."""
+    cluster = ctx.cluster
+    known = int(
+        await ctx.db.scalar(
+            select(func.count())
+            .select_from(EsNode)
+            .where(EsNode.cluster_id == cluster.id, EsNode.left_at.is_(None))
+        )
+        or 0
+    )
+    previous = (ctx.state.summary or {}).get("health") or {}
+    if not (ctx.baseline_done("health") and known and isinstance(answering, int)):
+        return known
+    # Short at the previous check, against the nodes known then (a Nodes scan may have changed them since).
+    before, known_before = previous.get("nodes"), previous.get("known_nodes")
+    was_short = isinstance(before, int) and isinstance(known_before, int) and before < known_before
+    if answering < known and not was_short:
+        ctx.event(
+            "cluster.nodes_missing",
+            "cluster",
+            cluster.slug,
+            T(
+                "{missing} of {known} nodes are not in the cluster: scan Nodes to see which",
+                missing=known - answering,
+                known=known,
+            ),
+            severity="critical" if cluster.environment.is_production else "warning",
+            details={"answering": answering, "known": known},
+        )
+    elif answering >= known and was_short:
+        ctx.event(
+            "cluster.nodes_back",
+            "cluster",
+            cluster.slug,
+            T("All {known} nodes are in the cluster again", known=known),
+            details={"answering": answering, "known": known},
+        )
+    return known
 
 
 def _node_stats(stats: dict[str, Any], allocation: dict[str, Any]) -> dict[str, Any]:
