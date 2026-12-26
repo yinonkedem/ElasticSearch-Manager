@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ES Manager",
-    "version": "2.6.0"
+    "version": "2.7.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -14014,6 +14014,14 @@
           "change": {
             "type": "string",
             "title": "Change"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "default": []
           }
         },
         "type": "object",
@@ -18952,6 +18960,14 @@
             "type": "string",
             "title": "Title"
           },
+          "languages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RunbookTitle"
+            },
+            "type": "object",
+            "title": "Languages",
+            "default": {}
+          },
           "topic": {
             "type": "string",
             "title": "Topic"
@@ -19005,6 +19021,14 @@
           "body": {
             "type": "string",
             "title": "Body"
+          },
+          "bodies": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Bodies",
+            "default": {}
           },
           "links": {
             "additionalProperties": {
@@ -19060,6 +19084,14 @@
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "languages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RunbookTitle"
+            },
+            "type": "object",
+            "title": "Languages",
+            "default": {}
           },
           "topic": {
             "type": "string",
@@ -19126,6 +19158,30 @@
           "imported_by"
         ],
         "title": "RunbookSummary"
+      },
+      "RunbookTitle": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "RunbookTitle"
       },
       "RunbookVersion": {
         "properties": {

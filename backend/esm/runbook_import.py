@@ -24,6 +24,7 @@ class ImportChange(BaseModel):
     platform: str | None = None
     kind: str
     change: str  # new | changed | unchanged | removed
+    languages: list[str] = []  # besides English, for a runbook
 
 
 class ImportSkipped(BaseModel):
@@ -71,6 +72,7 @@ async def changes(db: AsyncSession, parsed: runbooks.Library) -> ImportOut:
                 platform=book.platform,
                 kind=book.kind,
                 change=change,
+                languages=sorted(book.translations),
             )
         )
     for file in parsed.files:
@@ -140,6 +142,7 @@ async def apply(
             book.order,
         )
         old.body, old.sha256, old.removed = book.body, book.sha256, False
+        old.translations = book.translations
         old.version = (old.version or 0) + 1
         old.imported_at, old.imported_by = now, who
         await db.flush()
@@ -149,6 +152,7 @@ async def apply(
                 version=old.version,
                 title=old.title,
                 content=old.body,
+                translations=book.translations,
                 saved_by=who,
             )
         )

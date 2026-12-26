@@ -298,3 +298,46 @@ describe('runbooks', () => {
     expect(screen.getByRole('link', { name: /Deploy a cluster/ })).toHaveAttribute('href', '/runbooks/01-deploy')
   })
 })
+
+describe('a runbook in two languages', () => {
+  afterEach(() => localStorage.clear())
+
+  it('shows a choice of language, keeps it, and fills in the values in either one', async () => {
+    const hebrew = {
+      ...DEPLOY,
+      languages: { he: { title: 'Elasticsearch על ECK', topic: 'פריסת cluster' } },
+      bodies: { he: '## שלב 1 — דחיפת ה-images\n\n```bash\nexport HARBOR=harbor.example.local   # כתובת Harbor\nkubectl get es ${CLUSTER} -n $HARBOR\n```\n\n## שלב 2 — בדיקה' },
+    }
+    fakeApi({
+      ...base(),
+      'GET /api/runbooks': () => json({ ...LIBRARY, runbooks: [{ ...LIBRARY.runbooks[0], languages: hebrew.languages }, ...LIBRARY.runbooks.slice(1)] }),
+      'GET /api/runbooks/01-deploy': () => json(hebrew),
+      'GET /api/runbooks/variables': () => json(VARIABLES.map((v) => (v.name === 'CLUSTER' ? { ...v, value: 'es-prod' } : v))),
+    })
+    show('/runbooks/01-deploy')
+    expect(await screen.findByRole('heading', { name: 'Elasticsearch on ECK' })).toBeInTheDocument() // the portal is in English
+    const user = userEvent.setup()
+    await user.click(screen.getByText('עברית'))
+    expect(await screen.findByRole('heading', { name: 'Elasticsearch על ECK' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'שלב 1 — דחיפת ה-images' })).toBeInTheDocument()
+    expect(screen.getByText('0 of 2 steps done')).toBeInTheDocument()
+    expect(screen.getAllByText('es-prod', { selector: 'mark' }).length).toBeGreaterThan(0)
+    expect(localStorage.getItem('esm.runbook.language')).toBe('he')
+  })
+
+  it('lists runbooks in the language chosen last, and finds them in both', async () => {
+    localStorage.setItem('esm.runbook.language', 'he')
+    fakeApi({
+      ...base(),
+      'GET /api/runbooks': () =>
+        json({ ...LIBRARY, runbooks: [{ ...LIBRARY.runbooks[0], languages: { he: { title: 'Elasticsearch על ECK', topic: 'פריסת cluster' } } }, ...LIBRARY.runbooks.slice(1)] }),
+      'GET /api/runbooks/builtin': () => json({ available: false, runbooks: 0, files: 0, newer: 0 }),
+    })
+    show('/runbooks')
+    expect(await screen.findByText('פריסת cluster')).toBeInTheDocument()
+    expect(screen.getByText('Elasticsearch על ECK')).toBeInTheDocument()
+    expect(screen.getByText('Filebeat on ECK')).toBeInTheDocument() // only in English: shown in English
+    await userEvent.setup().type(screen.getByPlaceholderText(/Search/), 'Deploy a')
+    expect(screen.getByText('Elasticsearch על ECK')).toBeInTheDocument()
+  })
+})

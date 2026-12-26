@@ -31,8 +31,8 @@ GET _cluster/allocation/explain
 | מה `unassigned.reason` או ההסבר אומרים | מה עושים |
 |---|---|
 | `NODE_LEFT` | Node עזב: ראו [השירות של node נעצר](/troubleshooting/node-down) |
-| `cluster.routing.allocation.enable` הוא `primaries` או `none` | ההקצאה נשארה מוגבלת אחרי הפעלה מחדש או שדרוג: מחזירים אותה (למטה). הדף מוצא את זה, עם **החלה** |
-| `ALLOCATION_FAILED`, ‏"exceeded the maximum number of retries" | מתקנים את מה שנכשל (ההסבר אומר מה), ואז מנסים שוב: `POST _cluster/reroute?retry_failed=true`. הדף מציע את זה עם **החלה** |
+| `cluster.routing.allocation.enable` הוא `primaries` או `none` | ההקצאה נשארה מוגבלת אחרי הפעלה מחדש או שדרוג: מחזירים אותה (למטה). הדף מוצא את זה, עם **ביצוע** |
+| `ALLOCATION_FAILED`, ‏"exceeded the maximum number of retries" | מתקנים את מה שנכשל (ההסבר אומר מה), ואז מנסים שוב: `POST _cluster/reroute?retry_failed=true`. הדף מציע את זה עם **ביצוע** |
 | "above the low watermark" או "high watermark" | אין מספיק דיסק: ראו [הדיסק מלא](/troubleshooting/disk-full) |
 | "a copy of this shard is already allocated to this node" ב-cluster של node אחד | Replica לא יכול להיות על אותו node עם ה-primary שלו: מגדירים שם 0 replicas, או מוסיפים node |
 | "does not match index setting [index.routing.allocation…]" | Allocation filter על ה-index מוציא את כל ה-nodes: בודקים אותו ומסירים |

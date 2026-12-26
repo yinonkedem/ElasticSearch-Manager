@@ -40,4 +40,4 @@ POST _snapshot/my-repository/_verify
 POST _slm/policy/nightly/_execute
 ```
 
-הדף מציע את זה עם **החלה** למדיניות שנכשלה.
+הדף מציע את זה עם **ביצוע** למדיניות שנכשלה.

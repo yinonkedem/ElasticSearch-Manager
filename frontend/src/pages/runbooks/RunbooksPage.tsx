@@ -7,7 +7,7 @@ import type { RunbookFileSummary, RunbookLibrary, RunbookSummary } from '../../a
 import { t } from '../../i18n'
 import { ago, date } from '../../utils/format'
 import { ImportModal, type ImportSource } from './ImportModal'
-import { fileKindLabel, KindTag, PLATFORM_ORDER, platformLabel, useBuiltin, useLibrary, VariablesForm } from './shared'
+import { fileKindLabel, KindTag, PLATFORM_ORDER, platformLabel, runbookLanguage, titleDir, titleIn, topicIn, useBuiltin, useLibrary, VariablesForm } from './shared'
 
 const HEADER = `---
 topic: Filebeat          # runbooks with the same topic are grouped together
@@ -20,14 +20,16 @@ order: 6                 # place in the list (optional)
 
 interface Topic {
   name: string
+  dir: 'rtl' | 'auto'
   order: number
   runbooks: RunbookSummary[]
 }
 
-function topicsOf(runbooks: RunbookSummary[]): Topic[] {
+/** The runbooks by topic (its English name groups them; it shows in the runbooks' language when they have one). */
+function topicsOf(runbooks: RunbookSummary[], lang = runbookLanguage()): Topic[] {
   const topics = new Map<string, Topic>()
-  for (const r of runbooks) {
-    const topic = topics.get(r.topic) ?? { name: r.topic, order: Number.MAX_SAFE_INTEGER, runbooks: [] }
+  for (const r of runbooks.map((one) => ({ ...one, title: titleIn(one, lang) }))) {
+    const topic = topics.get(r.topic) ?? { name: topicIn(r, lang), dir: titleDir(r, lang), order: Number.MAX_SAFE_INTEGER, runbooks: [] }
     topic.order = Math.min(topic.order, r.order ?? Number.MAX_SAFE_INTEGER)
     topic.runbooks.push(r)
     topics.set(r.topic, topic)
@@ -36,12 +38,18 @@ function topicsOf(runbooks: RunbookSummary[]): Topic[] {
   return [...topics.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
 }
 
+/** What a search looks in: the title and topic in every language the runbook is written in. */
+function searchText(r: RunbookSummary): string {
+  const others = Object.values(r.languages ?? {}).flatMap((l) => [l.title, l.topic ?? ''])
+  return [r.title, r.topic, ...others].join(' ').toLowerCase()
+}
+
 function TopicCard({ topic }: { topic: Topic }) {
   const platforms = new Set(topic.runbooks.map((r) => r.platform))
   const steps = topic.runbooks.some((r) => r.kind === 'runbook')
   const missing = steps && !platforms.has('any') ? ['kubernetes', 'vms'].filter((p) => !platforms.has(p)) : []
   return (
-    <Card title={<span dir="auto">{topic.name}</span>} size="small" style={{ height: '100%' }}>
+    <Card title={<span dir={topic.dir}>{topic.name}</span>} size="small" style={{ height: '100%' }}>
       <Flex vertical gap={10}>
         {topic.runbooks.map((r) => (
           <Link key={r.slug} to={`/runbooks/${r.slug}`} className="esm-runbook-option">
@@ -50,7 +58,7 @@ function TopicCard({ topic }: { topic: Topic }) {
                 <Typography.Text strong>{platformLabel(r.platform)}</Typography.Text>
                 <KindTag kind={r.kind} />
               </Flex>
-              <Typography.Text type="secondary" dir="auto" style={{ fontSize: 13 }}>
+              <Typography.Text type="secondary" dir={titleDir(r, runbookLanguage())} style={{ fontSize: 13 }}>
                 {r.title}
               </Typography.Text>
             </Flex>
@@ -102,7 +110,7 @@ function FilesByRunbook({ library, platform, query }: { library: RunbookLibrary;
     .flatMap((topic) => topic.runbooks)
     .map((r) => {
       const all = (library.uses[r.slug] ?? []).map((id) => byId.get(id)).filter((f): f is RunbookFileSummary => !!f)
-      const titled = !!q && `${r.title} ${r.topic}`.toLowerCase().includes(q)
+      const titled = !!q && searchText(r).includes(q)
       return { runbook: r, files: titled ? all : all.filter(matches) }
     })
     .filter((g) => g.files.length)
@@ -118,15 +126,15 @@ function FilesByRunbook({ library, platform, query }: { library: RunbookLibrary;
           size="small"
           title={
             <Flex gap={8} align="center" wrap>
-              <Link to={`/runbooks/${r.slug}`} dir="auto">
+              <Link to={`/runbooks/${r.slug}`} dir={titleDir(r, runbookLanguage())}>
                 {r.title}
               </Link>
             </Flex>
           }
           extra={
             <Flex gap={6} align="center">
-              <Typography.Text type="secondary" dir="auto" style={{ fontSize: 12 }}>
-                {r.topic}
+              <Typography.Text type="secondary" dir={titleDir(r, runbookLanguage())} style={{ fontSize: 12 }}>
+                {topicIn(r, runbookLanguage())}
               </Typography.Text>
               <Tag color={r.platform === 'vms' ? 'geekblue' : 'cyan'}>{platformLabel(r.platform)}</Tag>
             </Flex>
@@ -160,7 +168,7 @@ export function RunbooksPage() {
     const shown = (library.data?.runbooks ?? []).filter(
       (r) =>
         (platform === 'all' || r.platform === platform || r.platform === 'any') &&
-        (!q || `${r.topic} ${r.title} ${r.path}`.toLowerCase().includes(q)),
+        (!q || `${searchText(r)} ${r.path.toLowerCase()}`.includes(q)),
     )
     return topicsOf(shown)
   }, [library.data, platform, query])

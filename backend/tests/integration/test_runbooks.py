@@ -10,7 +10,7 @@ from sqlalchemy import select
 from esm import runbook_import, runbook_library
 from esm.db.models import PortalAudit, Runbook
 from tests.conftest import Login, MakeUser
-from tests.unit.test_runbooks import DEPLOY, ENV, PUSH, UPGRADE, make_zip
+from tests.unit.test_runbooks import DEPLOY, DEPLOY_HE, ENV, PUSH, UPGRADE, make_zip
 
 
 def upload(files: dict[str, str | bytes], dry_run: bool) -> dict[str, object]:
@@ -192,3 +192,29 @@ async def test_a_new_portal_starts_with_them(app: FastAPI) -> None:
         assert {b.imported_by for b in books} == {"ES Manager"}
         audit = list(await db.scalars(select(PortalAudit).where(PortalAudit.action == "runbook.import")))
         assert len(audit) == 1 and audit[0].username == "ES Manager" and audit[0].user_id is None
+
+
+async def test_a_runbook_in_two_languages(
+    client: httpx.AsyncClient, make_user: MakeUser, login: Login
+) -> None:
+    await make_user("admin1")
+    admin = {"X-CSRF-Token": await login("admin1")}
+    await client.post("/api/runbooks/import", json=upload(REPO, False), headers=admin)
+
+    # The Hebrew comes later, next to the English: the runbook changes, it does not become a second one.
+    both = {**REPO, "k8s/01-deploy.he.md": DEPLOY_HE}
+    preview = (await client.post("/api/runbooks/import", json=upload(both, True), headers=admin)).json()
+    deploy_change = next(c for c in preview["runbooks"] if c["path"] == "k8s/01-deploy.md")
+    assert (deploy_change["change"], deploy_change["languages"]) == ("changed", ["he"])
+    assert len(preview["runbooks"]) == 3
+    await client.post("/api/runbooks/import", json=upload(both, False), headers=admin)
+
+    listed = next(
+        r for r in (await client.get("/api/runbooks")).json()["runbooks"] if r["slug"] == "01-deploy"
+    )
+    assert listed["languages"] == {"he": {"title": "פריסת Elasticsearch על ECK", "topic": "פריסת cluster"}}
+    deploy = (await client.get("/api/runbooks/01-deploy")).json()
+    assert deploy["bodies"]["he"].lstrip().startswith("ראו") and "Deploy" not in deploy["bodies"]["he"]
+    assert deploy["links"]["scripts/push-images.sh"].startswith("/runbooks/files/")  # from either language
+    versions = (await client.get("/api/runbooks/01-deploy/versions")).json()
+    assert [v["version"] for v in versions] == [2, 1]

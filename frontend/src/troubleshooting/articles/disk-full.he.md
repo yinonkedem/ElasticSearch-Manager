@@ -36,7 +36,7 @@ find /var/lib/elasticsearch -name '*.hprof' -size +100M
    { "index.blocks.read_only_allow_delete": null }
    ```
 
-   הדף מוצא את ה-indices החסומים בכל cluster, ו-**החלה** מסירה את החסימה בדיוק מהם.
+   הדף מוצא את ה-indices החסומים בכל cluster, ו-**ביצוע** מסיר את החסימה בדיוק מהם.
 
 > [!NOTE]
 > ‏`index.blocks.write` היא חסימה אחרת: מישהו הגדיר אותה בכוונה (למשל לפני force merge). התיקון שלמעלה לא נוגע בה.

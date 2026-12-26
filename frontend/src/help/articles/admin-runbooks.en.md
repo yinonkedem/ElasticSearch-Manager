@@ -14,7 +14,7 @@ A runbook is a Markdown file that starts with a short header:
 ---
 topic: Filebeat          # runbooks with the same topic are grouped together
 platform: vms            # vms or kubernetes
-kind: runbook            # runbook (steps), explainer, or reference
+kind: runbook            # runbook (steps), explainer, reference, or troubleshooting
 order: 6                 # place in the list (optional)
 ---
 
@@ -27,6 +27,8 @@ order: 6                 # place in the list (optional)
 - The files in the runbook's folder and its subfolders come with it: scripts (`.sh`, `.py`, `.ps1`), templates (`.yaml` with `${VARIABLES}`), the variables file (`env.example.sh`) and settings files. A folder called `archive` is left out.
 
 Two runbooks with the same **topic** and different **platforms** (Filebeat on VMs, Filebeat on Kubernetes) show as one topic with a choice of platform.
+
+**In Hebrew too:** the Hebrew version sits next to the runbook, with `.he` before the extension: `01-deploy.he.md` next to `01-deploy.md`. The portal shows them as one runbook with a choice of language. The Hebrew file needs only `topic:` in its header (the topic in Hebrew); its first heading is its title. Keep its code blocks exactly as in the English. `kind: troubleshooting` also lists the runbook on the **Troubleshooting** page.
 
 ## The runbooks that come with ES Manager
 
@@ -54,6 +56,7 @@ Do the same in each environment's portal. The next import of the same repository
 - **Runbooks** shows one card per topic, with an option for each platform. **All platforms**, **On Kubernetes** and **On VMs** filter them; the search finds topics, titles and file names.
 - A runbook opens with its steps on the side: tick each one as you finish it. Your browser remembers the ticks for that version.
 - When the topic also has a runbook for another platform, the switch under the title opens it.
+- A runbook written in Hebrew too has an **English / עברית** switch under the title. It opens in the language you chose last on a runbook (else the portal's), and the list shows titles and topics in it. Your values fill in the commands in either language.
 - Links to other runbooks and to scripts open them in the portal. A link to a file that is not in the portal shows in italics.
 - **Export** takes a runbook away as a **PDF** or one **Markdown (.md)** file: with your values or as in git, and with the scripts and files it uses in full at the end. For a PDF the print window opens: choose **Save as PDF** as the printer. The PDF starts with where the runbook comes from, which values its commands show, and who exported it when. Passwords are never in it.
 - **Scripts and files** shows each runbook with the scripts it uses under it, in the order it names them, each with the line it says about itself. **All files** gives the plain list.

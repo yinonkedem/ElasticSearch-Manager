@@ -26,7 +26,7 @@ GET _tasks?actions=*search*&detailed&group_by=none
 POST _tasks/oTUltX4IQMOUUVeiohTt8A:12345/_cancel
 ```
 
-הדף מציע את זה עם **החלה** ל-node עם CPU עמוס: מקלידים את ה-id של ה-task.
+הדף מציע את זה עם **ביצוע** ל-node עם CPU עמוס: מקלידים את ה-id של ה-task.
 
 אם הלקוחות שולחים header ‏`X-Opaque-Id`, הוא מופיע ב-task ואומר מי שלח את החיפוש.
 

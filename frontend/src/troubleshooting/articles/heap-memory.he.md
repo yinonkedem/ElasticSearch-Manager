@@ -33,7 +33,7 @@ GET _cat/fielddata?v&s=size:desc
 POST _cache/clear?fielddata=true
 ```
 
-הדף מציע את זה עם **החלה** ל-node שיש עליו לחץ heap.
+הדף מציע את זה עם **ביצוע** ל-node שיש עליו לחץ heap.
 
 ## גודל ה-heap
 

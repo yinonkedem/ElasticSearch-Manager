@@ -3,8 +3,10 @@ values filled in for the runbooks' variables (one set per portal, so per environ
 delete: what left the repository is kept as removed, with its versions."""
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from esm.db.base import Base, created_at_column
@@ -22,6 +24,8 @@ class Runbook(Base):
     kind: Mapped[str] = mapped_column(String(16))  # runbook | explainer | reference
     order: Mapped[int | None] = mapped_column(Integer)
     body: Mapped[str] = mapped_column(Text)  # Markdown, without the header and the title
+    # In other languages (01-deploy.he.md next to 01-deploy.md): {"he": {"title", "body", "topic"?}}
+    translations: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     sha256: Mapped[str] = mapped_column(String(64))
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     removed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -61,6 +65,7 @@ class RunbookRevision(Base):
     version: Mapped[int] = mapped_column(Integer)
     title: Mapped[str | None] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
+    translations: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     saved_at: Mapped[datetime] = created_at_column()
     saved_by: Mapped[str | None] = mapped_column(String(128))
 

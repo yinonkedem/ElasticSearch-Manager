@@ -91,7 +91,8 @@ def main() -> int:
     if not library.runbooks:
         print(f"No runbook in {repo}: a runbook is a Markdown file that starts with a topic: header.")
         return 1
-    chosen = {b.path for b in library.runbooks} | {f.path for f in library.files}
+    chosen = {b.path for b in library.runbooks} | {p for b in library.runbooks for p in b.others}
+    chosen |= {f.path for f in library.files}
     entries = repository_files(repo)
     wanted = {path: entries[path] for path in sorted(chosen)}
     current = library_files()
@@ -108,6 +109,9 @@ def main() -> int:
 
     def describe(path: str) -> str:
         book = titles.get(path) or old_books.get(path)
+        other = runbooks.TRANSLATION.match(path)
+        if book is None and other:
+            return f"  {path}\n      the {other['lang']} version of {other['base']}.{other['ext']}"
         if book is None:
             return f"  {path}"
         changed_on = git(repo, "log", "-1", "--format=%cs", "--", path)

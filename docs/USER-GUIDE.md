@@ -197,11 +197,13 @@ copy of the repository, and a new portal starts with it), or as a .zip of the re
   ---
   topic: Filebeat          # runbooks with the same topic are grouped together
   platform: vms            # vms or kubernetes (without it: the folder, rhel-vms/ or kubernetes/)
-  kind: runbook            # runbook (steps), explainer, or reference
+  kind: runbook            # runbook (steps), explainer, reference, or troubleshooting
   order: 6                 # place in the list (optional)
   ---
   ```
-  Its title is the first `# heading`. Markdown without a `topic` (a README) stays in git. The scripts (`.sh`,
+  Its title is the first `# heading`. Markdown without a `topic` (a README) stays in git. A Hebrew version sits
+  next to it as `<name>.he.md` (only `topic:` in its header): the portal shows the two as one runbook with an
+  **English / עברית** switch, remembered in the browser. The scripts (`.sh`,
   `.py`, `.ps1`), templates (`.yaml` with `${VARIABLES}`), the variables file (`env.example.sh`) and settings
   files in the runbook's folder and its subfolders come with it; a folder called `archive` does not.
 - **Import from git**: choose the .zip (on GitHub: **Code → Download ZIP**), **Check**, read what is new,

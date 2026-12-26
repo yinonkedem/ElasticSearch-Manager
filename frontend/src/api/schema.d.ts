@@ -4448,6 +4448,11 @@ export interface components {
             kind: string;
             /** Change */
             change: string;
+            /**
+             * Languages
+             * @default []
+             */
+            languages: string[];
         };
         /** ImportIn */
         ImportIn: {
@@ -5955,6 +5960,13 @@ export interface components {
             path: string;
             /** Title */
             title: string;
+            /**
+             * Languages
+             * @default {}
+             */
+            languages: {
+                [key: string]: components["schemas"]["RunbookTitle"];
+            };
             /** Topic */
             topic: string;
             /** Platform */
@@ -5971,6 +5983,13 @@ export interface components {
             imported_by: string | null;
             /** Body */
             body: string;
+            /**
+             * Bodies
+             * @default {}
+             */
+            bodies: {
+                [key: string]: string;
+            };
             /** Links */
             links: {
                 [key: string]: string;
@@ -5988,6 +6007,13 @@ export interface components {
             path: string;
             /** Title */
             title: string;
+            /**
+             * Languages
+             * @default {}
+             */
+            languages: {
+                [key: string]: components["schemas"]["RunbookTitle"];
+            };
             /** Topic */
             topic: string;
             /** Platform */
@@ -6002,6 +6028,13 @@ export interface components {
             imported_at: string | null;
             /** Imported By */
             imported_by: string | null;
+        };
+        /** RunbookTitle */
+        RunbookTitle: {
+            /** Title */
+            title: string;
+            /** Topic */
+            topic?: string | null;
         };
         /** RunbookVersion */
         RunbookVersion: {

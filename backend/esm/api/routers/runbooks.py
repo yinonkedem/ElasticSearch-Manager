@@ -21,10 +21,17 @@ from esm.runbook_import import ImportOut
 router = APIRouter(prefix="/api/runbooks", tags=["runbooks"])
 
 
+class RunbookTitle(BaseModel):
+    title: str
+    topic: str | None = None
+
+
 class RunbookSummary(BaseModel):
     slug: str
     path: str
     title: str
+    # Its title (and topic) in its other languages: {"he": {...}}. English is `title` and `topic`.
+    languages: dict[str, RunbookTitle] = {}
     topic: str
     platform: str
     kind: str
@@ -52,6 +59,7 @@ class Library(BaseModel):
 
 class RunbookOut(RunbookSummary):
     body: str
+    bodies: dict[str, str] = {}  # the body in each other language
     links: dict[str, str]  # relative link in the body -> its page in the portal
     variables: list[str]  # the variables its commands set or use
     files: list[RunbookFileSummary]  # the files it links to
@@ -147,7 +155,16 @@ def _file_summary(f: RunbookFile) -> RunbookFileSummary:
 
 
 def _summary(r: Runbook) -> RunbookSummary:
-    return RunbookSummary.model_validate(r, from_attributes=True)
+    out = RunbookSummary.model_validate(r, from_attributes=True)
+    out.languages = {
+        lang: RunbookTitle(title=str(text.get("title") or r.title), topic=text.get("topic"))
+        for lang, text in (r.translations or {}).items()
+    }
+    return out
+
+
+def _bodies(r: Runbook) -> dict[str, str]:
+    return {lang: str(text.get("body") or "") for lang, text in (r.translations or {}).items()}
 
 
 def _targets(books: list[Runbook], files: list[RunbookFile]) -> dict[str, str]:
@@ -412,13 +429,17 @@ async def get_runbook(slug: str, db: DbSession, admin: AdminUser) -> RunbookOut:
     found = await _runbook(db, slug)
     books, files = await _active_runbooks(db), await _active_files(db)
     targets = _targets(books, files)
-    resolved = runbooks.links(found.body, found.path, targets)
+    bodies = _bodies(found)
+    resolved: dict[str, str] = {}
+    for body in [found.body, *bodies.values()]:  # each language links to the same runbooks and files
+        resolved |= runbooks.links(body, found.path, targets)
     by_path = {f.path: f for f in files}
     used = runbooks.files_of(found.body, found.path, list(by_path))
     known = {v.name for v in _catalog(books, files)}
     return RunbookOut(
         **_summary(found).model_dump(),
         body=found.body,
+        bodies=bodies,
         links=resolved,
         variables=runbooks.names_used("\n".join(runbooks.code_blocks(found.body)), known),
         files=[_file_summary(by_path[p]) for p in used],

@@ -1,5 +1,22 @@
 # Changes
 
+## 2.7.0
+
+**Every runbook in Hebrew and English, and the portal's Hebrew reviewed.**
+
+- **Runbooks in two languages.** A Hebrew version sits next to a runbook in git as `<name>.he.md`
+  (`01-deploy.he.md` next to `01-deploy.md`, with only `topic:` in its header). The portal shows the two as one
+  runbook with an **English / עברית** switch, opens it in the language chosen last (else the portal's), and lists
+  titles and topics in it. Your values fill in the commands in either language; links from either language work;
+  the import preview tags runbooks that come with Hebrew. A change in the Hebrew alone is a new version.
+- **All 11 runbooks that come with ES Manager are in Hebrew too**: the commands, code blocks and file names exactly
+  as in English (checked block by block), the text translated, and in-page links pointing at the Hebrew headings.
+- **The portal's Hebrew, reviewed string by string** (about 3,000 texts and every help article): over 130 fixes.
+  Wrong meanings corrected (for example "a license about to expire", "will expire in", "no permission" instead of
+  "forbidden"), the same words for the same things everywhere (lifecycle, health, Apply, credentials), and one
+  way of addressing the reader.
+- Runbooks may say `kind: troubleshooting`, which also lists them on the Troubleshooting page.
+
 ## 2.6.0
 
 **Troubleshooting: common Elasticsearch problems, where the scans found them, and how to fix them.**

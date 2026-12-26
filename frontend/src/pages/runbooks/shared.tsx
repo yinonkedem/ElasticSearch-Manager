@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Drawer, Empty, Flex, Form, Input, Modal, Skeleton, Table, Tag, Tooltip, Typography } from 'antd'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 
-import { api, type RunbookBuiltin, type RunbookLibrary, type RunbookVariable, type RunbookVersion, type RunbookVersionDetail, unwrap } from '../../api/client'
+import { api, type RunbookBuiltin, type RunbookLibrary, type RunbookSummary, type RunbookVariable, type RunbookVersion, type RunbookVersionDetail, unwrap } from '../../api/client'
 import { CodeBlock, Markdown } from '../../components/Markdown'
-import { msg, t } from '../../i18n'
+import { language, msg, t } from '../../i18n'
 import { usePortal } from '../../portal'
 import { ago, dateTime } from '../../utils/format'
 import { download, envFile } from './variables'
@@ -26,6 +26,32 @@ const FILE_KINDS: Record<string, string> = {
   template: msg('Template file'),
   env: msg('Variables file'),
   config: msg('Settings file'),
+}
+
+/** Where the language chosen on a runbook is kept (this browser): the list shows runbooks in it too. */
+export const RUNBOOK_LANGUAGE = 'esm.runbook.language'
+
+/** The language to show runbooks in: the one chosen last on a runbook, else the portal's. */
+export function runbookLanguage(): string {
+  try {
+    return localStorage.getItem(RUNBOOK_LANGUAGE) ?? language()
+  } catch {
+    return language()
+  }
+}
+
+/** A runbook's title and topic in this language, when it is written in it (else in English). */
+export function titleIn(r: RunbookSummary, lang: string): string {
+  return r.languages?.[lang]?.title ?? r.title
+}
+export function topicIn(r: RunbookSummary, lang: string): string {
+  return r.languages?.[lang]?.topic ?? r.topic
+}
+
+/** The direction of a runbook's title in this language: Hebrew reads right to left, even when it starts with
+ * an English word ("Runbook לשדרוג..."), which would make the browser's own guess left to right. */
+export function titleDir(r: RunbookSummary, lang: string): 'rtl' | 'auto' {
+  return lang === 'he' && r.languages?.he ? 'rtl' : 'auto'
 }
 
 export const platformLabel = (platform: string) => t(PLATFORMS[platform] ?? platform)

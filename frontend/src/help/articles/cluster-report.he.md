@@ -35,4 +35,4 @@ order: 112
 
 ## בלי הפורטל
 
-אותו דוח רץ בכל מחשב עם Python 3.6 ומעלה, בלי להתקין כלום: `tools/es_index_report.py` שב-bundle (OPERATIONS.md, "The cluster report without the portal").
+אותו דוח רץ בכל מחשב עם Python 3.6 ומעלה, בלי להתקין כלום: `tools/es_index_report.py` שבחבילה (OPERATIONS.md, "The cluster report without the portal").

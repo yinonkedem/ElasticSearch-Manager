@@ -14,6 +14,9 @@ import {
   KindTag,
   PLATFORM_ORDER,
   platformLabel,
+  RUNBOOK_LANGUAGE,
+  runbookLanguage,
+  titleDir,
   useArrays,
   useLibrary,
   useValues,
@@ -57,13 +60,38 @@ function useDone(key: string) {
   }
 }
 
-function Steps({ runbook }: { runbook: Runbook }) {
+/** The languages a runbook is written in, as their speakers write them. */
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', he: 'עברית' }
+/** The runbook's language: the one chosen last on a runbook, else the portal's, when it is written in it. */
+function useRunbookLanguage(available: string[]) {
+  const [wanted, setWanted] = useState<string>(runbookLanguage)
+  const shown = available.includes(wanted) ? wanted : 'en'
+  const choose = (next: string) => {
+    setWanted(next)
+    try {
+      localStorage.setItem(RUNBOOK_LANGUAGE, next)
+    } catch {
+      // storage blocked: the choice lasts until the page closes
+    }
+  }
+  return [shown, choose] as const
+}
+
+/** The runbook in one language: its title, topic and body (English is the runbook itself). */
+export function inLanguage(runbook: Runbook, lang: string): Runbook {
+  const other = runbook.languages?.[lang]
+  const body = runbook.bodies?.[lang]
+  if (lang === 'en' || !other || body === undefined) return runbook
+  return { ...runbook, title: other.title, topic: other.topic ?? runbook.topic, body }
+}
+
+function Steps({ runbook, lang, dir }: { runbook: Runbook; lang: string; dir: 'rtl' | 'auto' }) {
   const headings = useMemo(() => {
     const all = outline(runbook.body)
     const top = Math.min(...all.map((h) => h.level))
     return all.filter((h) => h.level === top)
   }, [runbook.body])
-  const { done, toggle, clear } = useDone(`esm.runbook.${runbook.slug}.v${runbook.version}`)
+  const { done, toggle, clear } = useDone(`esm.runbook.${runbook.slug}.v${runbook.version}${lang === 'en' ? '' : `.${lang}`}`)
   if (headings.length < 2) return null
   const count = headings.filter((h) => done.has(h.id)).length
   return (
@@ -86,7 +114,7 @@ function Steps({ runbook }: { runbook: Runbook }) {
             {runbook.kind === 'runbook' && <Checkbox checked={done.has(h.id)} onChange={() => toggle(h.id)} aria-label={h.text} />}
             <a
               href={`#${h.id}`}
-              dir="auto"
+              dir={dir}
               className={done.has(h.id) ? 'esm-md-done' : undefined}
               style={done.has(h.id) ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}
               onClick={(event) => {
@@ -118,7 +146,9 @@ export function RunbookPage() {
     queryKey: ['runbook', slug],
     queryFn: async (): Promise<Runbook> => unwrap(await api.GET('/api/runbooks/{slug}', { params: { path: { slug } } })),
   })
-  const r = runbook.data
+  const available = ['en', ...Object.keys(runbook.data?.bodies ?? {})]
+  const [lang, setLang] = useRunbookLanguage(available)
+  const r = runbook.data ? inLanguage(runbook.data, lang) : undefined
   const options = useMemo<MarkdownOptions>(
     () => ({
       link: (href) => r?.links[href] ?? null,
@@ -141,10 +171,10 @@ export function RunbookPage() {
 
   return (
     <Flex vertical gap={12}>
-      <Breadcrumb className="esm-no-print" items={[{ title: <Link to="/runbooks">{t('Runbooks')}</Link> }, { title: <span dir="auto">{r.topic}</span> }]} />
+      <Breadcrumb className="esm-no-print" items={[{ title: <Link to="/runbooks">{t('Runbooks')}</Link> }, { title: <span dir={titleDir(r, lang)}>{r.topic}</span> }]} />
       <Flex justify="space-between" align="start" gap={12} wrap>
         <Flex vertical gap={6} style={{ minWidth: 0, flex: 1 }}>
-          <Typography.Title level={3} style={{ margin: 0 }} dir="auto">
+          <Typography.Title level={3} style={{ margin: 0 }} dir={titleDir(r, lang)}>
             {r.title}
           </Typography.Title>
           <Flex gap={6} wrap align="center">
@@ -157,6 +187,16 @@ export function RunbookPage() {
               {r.path}
             </Typography.Text>
           </Flex>
+          {available.length > 1 && (
+            <Segmented
+              className="esm-no-print"
+              aria-label={t('Language of the runbook')}
+              value={lang}
+              onChange={(value) => setLang(String(value))}
+              options={available.map((code) => ({ value: code, label: LANGUAGE_NAMES[code] ?? code }))}
+              style={{ alignSelf: 'start' }}
+            />
+          )}
           {siblings.length > 1 && (
             <Segmented
               className="esm-no-print"
@@ -206,7 +246,7 @@ export function RunbookPage() {
       )}
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={6}>
-          <Steps runbook={r} />
+          <Steps runbook={r} lang={lang} dir={titleDir(runbook.data ?? r, lang)} />
         </Col>
         <Col xs={24} xl={18}>
           <Card>

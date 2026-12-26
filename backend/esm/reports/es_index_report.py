@@ -79,12 +79,13 @@ def N_(text):
     """Marks a text of the page for translation (ES Manager shows the page in Hebrew too)."""
     return text
 
-CAT_COLUMNS = ("index,health,status,pri,rep,docs.count,"
-               "store.size,pri.store.size,creation.date")
+
+CAT_COLUMNS = "index,health,status,pri,rep,docs.count,store.size,pri.store.size,creation.date"
 
 # --------------------------------------------------------------------------- #
 # Elasticsearch access
 # --------------------------------------------------------------------------- #
+
 
 def build_ssl_context(args):
     if not args.url.lower().startswith("https"):
@@ -94,8 +95,7 @@ def build_ssl_context(args):
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     else:
-        ctx = ssl.create_default_context(cafile=args.cacert) if args.cacert \
-            else ssl.create_default_context()
+        ctx = ssl.create_default_context(cafile=args.cacert) if args.cacert else ssl.create_default_context()
     if args.cert:
         ctx.load_cert_chain(args.cert, args.key)
     return ctx
@@ -109,8 +109,9 @@ def es_get(args, ctx, path, params=None):
     if args.api_key:
         req.add_header("Authorization", "ApiKey " + args.api_key)
     elif args.user:
-        token = base64.b64encode(
-            "{}:{}".format(args.user, args.password or "").encode("utf-8")).decode("ascii")
+        token = base64.b64encode("{}:{}".format(args.user, args.password or "").encode("utf-8")).decode(
+            "ascii"
+        )
         req.add_header("Authorization", "Basic " + token)
     try:
         if ctx is not None:
@@ -126,7 +127,7 @@ def es_get(args, ctx, path, params=None):
         raise CollectError("Cannot reach {}: {}".format(args.url, e.reason)) from e
     except ValueError as e:
         raise CollectError("Response from {} is not valid JSON: {}".format(path, e)) from e
-    except OSError as e:                       # socket timeout, reset, ...
+    except OSError as e:  # socket timeout, reset, ...
         raise CollectError("Connection to {} failed: {}".format(args.url, e)) from e
 
 
@@ -144,24 +145,25 @@ def fetch_live(args):
     target = "/_cat/indices"
     if args.index_filter:
         target += "/" + urllib.parse.quote(args.index_filter, safe=",*")
-    rows = es_get(args, ctx, target,
-                  {"format": "json", "bytes": "b", "h": CAT_COLUMNS, "s": "index"})
+    rows = es_get(args, ctx, target, {"format": "json", "bytes": "b", "h": CAT_COLUMNS, "s": "index"})
     meta = {
         "source": args.url,
         "cluster_name": info.get("cluster_name", "unknown"),
         "es_version": (info.get("version") or {}).get("number", "unknown"),
     }
     raw = {"warnings": []}
-    for key, path, params in (("health", "/_cluster/health", None),
-                              ("allocation", "/_cat/allocation", {"format": "json", "bytes": "b"}),
-                              ("settings", "/_cluster/settings", {"flat_settings": "true", "include_defaults": "true"}),
-                              ("data_streams", "/_data_stream", {"expand_wildcards": "all"})):
+    for key, path, params in (
+        ("health", "/_cluster/health", None),
+        ("allocation", "/_cat/allocation", {"format": "json", "bytes": "b"}),
+        ("settings", "/_cluster/settings", {"flat_settings": "true", "include_defaults": "true"}),
+        ("data_streams", "/_data_stream", {"expand_wildcards": "all"}),
+    ):
         try:
             raw[key] = es_get(args, ctx, path, params)
         except CollectError as e:
             raw[key] = None
             if key == "data_streams" and e.status in (400, 404):
-                continue                      # a version without data streams
+                continue  # a version without data streams
             raw["warnings"].append("{}: {}".format(path, str(e).splitlines()[0]))
     raw["settings"] = disk_settings(raw.get("settings"))
     attach_streams(rows, streams_of(raw.pop("data_streams", None)))
@@ -173,8 +175,11 @@ def streams_of(response: Any) -> Dict[str, Dict[str, Any]]:
     out = {}
     for ds in (response or {}).get("data_streams") or []:
         if ds.get("name"):
-            out[ds["name"]] = {"hidden": bool(ds.get("hidden")), "system": bool(ds.get("system")),
-                               "indices": [i.get("index_name") for i in ds.get("indices") or []]}
+            out[ds["name"]] = {
+                "hidden": bool(ds.get("hidden")),
+                "system": bool(ds.get("system")),
+                "indices": [i.get("index_name") for i in ds.get("indices") or []],
+            }
     return out
 
 
@@ -199,20 +204,18 @@ def load_file(path):
             data = json.load(fh)
     except (OSError, ValueError) as e:
         die("Cannot read {}: {}".format(path, e))
-    if isinstance(data, dict):            # tolerate {"indices":[...]} wrappers
+    if isinstance(data, dict):  # tolerate {"indices":[...]} wrappers
         data = data.get("indices") or data.get("rows") or []
     if not isinstance(data, list):
         die("{} must contain the JSON array returned by _cat/indices?format=json".format(path))
-    return data, {"source": os.path.abspath(path), "cluster_name": "from file",
-                  "es_version": "unknown"}, None
+    return data, {"source": os.path.abspath(path), "cluster_name": "from file", "es_version": "unknown"}, None
 
 
 # --------------------------------------------------------------------------- #
 # Parsing helpers
 # --------------------------------------------------------------------------- #
 
-_SIZE_UNITS = {"b": 1, "kb": 1024, "mb": 1024 ** 2, "gb": 1024 ** 3,
-               "tb": 1024 ** 4, "pb": 1024 ** 5}
+_SIZE_UNITS = {"b": 1, "kb": 1024, "mb": 1024**2, "gb": 1024**3, "tb": 1024**4, "pb": 1024**5}
 _SIZE_RE = re.compile(r"^\s*([\d.]+)\s*([kmgtp]?b)?\s*$", re.I)
 
 
@@ -260,12 +263,11 @@ def die(msg):
 # Pattern detection
 # --------------------------------------------------------------------------- #
 # Checked in priority order; the right-most match of the first regex that hits wins.
-RE_DAILY = re.compile(
-    r"(?<!\d)((?:19|20)\d{2})([-._]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)")
-RE_ISOWEEK = re.compile(
-    r"(?<!\d)((?:19|20)\d{2})[-._]?[wW](5[0-3]|[1-4]\d|0[1-9]|[1-9])(?!\d)")
-RE_YEARNUM = re.compile(            # YYYY.MM or YYYY.ww -- resolved per group later
-    r"(?<!\d)((?:19|20)\d{2})([-._]?)(5[0-3]|[1-4]\d|0[1-9])(?!\d)")
+RE_DAILY = re.compile(r"(?<!\d)((?:19|20)\d{2})([-._]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)")
+RE_ISOWEEK = re.compile(r"(?<!\d)((?:19|20)\d{2})[-._]?[wW](5[0-3]|[1-4]\d|0[1-9]|[1-9])(?!\d)")
+RE_YEARNUM = re.compile(  # YYYY.MM or YYYY.ww -- resolved per group later
+    r"(?<!\d)((?:19|20)\d{2})([-._]?)(5[0-3]|[1-4]\d|0[1-9])(?!\d)"
+)
 RE_YEAR = re.compile(r"(?<![\d])((?:19|20)\d{2})(?![\d])")
 RE_ROLLOVER = re.compile(r"^(.*[-_])(\d{4,6})$")
 RE_TRAIL_COUNTER = re.compile(r"^[-_.]?\d{1,6}$")
@@ -280,16 +282,20 @@ def _last(regex, s):
 
 def derive(name):
     """Return (pattern, kind, period_key, yearnum_value)."""
-    for kind, rx in (("daily", RE_DAILY), ("weekly", RE_ISOWEEK),
-                     ("yearnum", RE_YEARNUM), ("yearly", RE_YEAR)):
+    for kind, rx in (
+        ("daily", RE_DAILY),
+        ("weekly", RE_ISOWEEK),
+        ("yearnum", RE_YEARNUM),
+        ("yearly", RE_YEAR),
+    ):
         m = _last(rx, name)
         if not m:
             continue
-        prefix, suffix = name[:m.start()], name[m.end():]
-        if RE_TRAIL_COUNTER.match(suffix):   # -000001 rollover counter after the date
+        prefix, suffix = name[: m.start()], name[m.end() :]
+        if RE_TRAIL_COUNTER.match(suffix):  # -000001 rollover counter after the date
             suffix = ""
         if kind == "yearly" and not prefix:
-            continue                          # a bare "2023" is not a series
+            continue  # a bare "2023" is not a series
         if kind == "daily":
             key = "{}-{}-{}".format(m.group(1), m.group(3), m.group(4))
             num = None
@@ -354,24 +360,26 @@ def normalise(rows, include_system):
         pri = to_int(r.get("pri"))
         rep = to_int(r.get("rep"))
         docs = r.get("docs_top")
-        out.append({
-            "index": name,
-            "data_stream": stream,
-            "owner": r.get("owner"),
-            "health": (r.get("health") or "unknown").lower(),
-            "status": (r.get("status") or "open").lower(),
-            "pri": pri,
-            "rep": rep,
-            "shards": pri * (1 + rep),
-            "docs": to_int(docs if docs is not None else r.get("docs.count")),
-            "store_bytes": to_bytes(r.get("store.size")),
-            "pri_store_bytes": to_bytes(r.get("pri.store.size")),
-            "created_ms": to_int(r.get("creation.date")),
-        })
+        out.append(
+            {
+                "index": name,
+                "data_stream": stream,
+                "owner": r.get("owner"),
+                "health": (r.get("health") or "unknown").lower(),
+                "status": (r.get("status") or "open").lower(),
+                "pri": pri,
+                "rep": rep,
+                "shards": pri * (1 + rep),
+                "docs": to_int(docs if docs is not None else r.get("docs.count")),
+                "store_bytes": to_bytes(r.get("store.size")),
+                "pri_store_bytes": to_bytes(r.get("pri.store.size")),
+                "created_ms": to_int(r.get("creation.date")),
+            }
+        )
     return out
 
 
-RE_DATEWORD = re.compile(r"^\d[\d.wW]*$")      # 2024.01.01, 202401, 000001, 2024w05
+RE_DATEWORD = re.compile(r"^\d[\d.wW]*$")  # 2024.01.01, 202401, 000001, 2024w05
 
 
 def split_name(name, sep_re):
@@ -383,13 +391,13 @@ def split_name(name, sep_re):
     customers          -> ('customers', '', '')
     """
     lead = "." if name.startswith(".") else ""
-    body = name[len(lead):]
+    body = name[len(lead) :]
     m = sep_re.search(body)
     if not m or m.start() == 0:
         return lead + body, "", ""
-    system, sep, rest = lead + body[:m.start()], m.group(0), body[m.end():]
+    system, sep, rest = lead + body[: m.start()], m.group(0), body[m.end() :]
     m2 = sep_re.search(rest)
-    word = rest[:m2.start()] if m2 else rest
+    word = rest[: m2.start()] if m2 else rest
     if not word or RE_DATEWORD.match(word):
         return system, sep, ""
     return system, sep, re.sub(r"\d+$", "", word) or word
@@ -432,11 +440,17 @@ def group_indices(indices, explicit_patterns, sep_re, separators="-_"):
     groups = OrderedDict()
     for ix in indices:
         name = ix["index"]
-        _, kind, key, num = derive(name)          # date info for type + ordering
+        _, kind, key, num = derive(name)  # date info for type + ordering
         ix["_kind"], ix["_key"], ix["_num"] = kind, key, num
         stream = ix.get("data_stream")
-        forced = next((p for p in explicit_patterns
-                       if fnmatch.fnmatchcase(name, p) or (stream and fnmatch.fnmatchcase(stream, p))), None)
+        forced = next(
+            (
+                p
+                for p in explicit_patterns
+                if fnmatch.fnmatchcase(name, p) or (stream and fnmatch.fnmatchcase(stream, p))
+            ),
+            None,
+        )
         sub = None
         if forced:
             pattern, stream = forced, None
@@ -452,7 +466,9 @@ def group_indices(indices, explicit_patterns, sep_re, separators="-_"):
                 pattern = system + sep + "*"
             else:
                 pattern = name
-        g = groups.setdefault(pattern, {"system": system, "subsystem": sub, "stream": bool(stream), "members": []})
+        g = groups.setdefault(
+            pattern, {"system": system, "subsystem": sub, "stream": bool(stream), "members": []}
+        )
         g["members"].append(ix)
 
     total_store = sum(ix["store_bytes"] for ix in indices) or 1
@@ -468,7 +484,7 @@ def group_indices(indices, explicit_patterns, sep_re, separators="-_"):
         if grp["stream"]:
             subsystem = grp["subsystem"] or "-"
         else:
-            subsystem = pattern[len(grp["system"]):].strip(separators + "*") or "-"
+            subsystem = pattern[len(grp["system"]) :].strip(separators + "*") or "-"
         gran = "data stream" if grp["stream"] else resolve_granularity(members)
         for m in members:
             m["_month"], m["_month_src"] = data_month(m, gran)
@@ -478,41 +494,55 @@ def group_indices(indices, explicit_patterns, sep_re, separators="-_"):
         for m in members:
             if m.get("owner"):
                 owners.setdefault(m["owner"].get("id"), m["owner"])
-        result.append({
-            "pattern": pattern,
-            "system": grp["system"],
-            "subsystem": subsystem,
-            "granularity": gran,
-            "index_count": n,
-            "pri_shards": pri,
-            "rep_shards": rep,
-            "total_shards": pri + rep,
-            "docs": sum(m["docs"] for m in members),
-            "store_bytes": store,
-            "pri_store_bytes": pstore,
-            "avg_index_bytes": store // n if n else 0,
-            "avg_pri_index_bytes": pstore // n if n else 0,
-            "avg_pri_shard_bytes": pstore // pri if pri else 0,
-            "max_index_bytes": max(m["store_bytes"] for m in members),
-            "pct": round(100.0 * store / total_store, 3),
-            "health": worst,
-            "health_counts": dict(health),
-            "closed": sum(1 for m in members if m["status"] == "close"),
-            "replicas": sorted({m["rep"] for m in members}),
-            "first": ordered[0]["index"],
-            "last": ordered[-1]["index"],
-            "owners": sorted(owners.values(), key=lambda o: str(o.get("name", "")).lower()),
-            "unowned": sum(1 for m in members if not m.get("owner")),
-            "first_created": iso_from_ms(min((m["created_ms"] for m in members if m["created_ms"]), default=0)),
-            "last_created": iso_from_ms(max((m["created_ms"] for m in members), default=0)),
-            "members": [{
-                "index": m["index"], "health": m["health"], "status": m["status"],
-                "pri": m["pri"], "rep": m["rep"], "shards": m["shards"], "docs": m["docs"],
-                "store_bytes": m["store_bytes"], "pri_store_bytes": m["pri_store_bytes"],
-                "created": iso_from_ms(m["created_ms"]),
-                "month": m["_month"], "month_src": m["_month_src"],
-            } for m in ordered],
-        })
+        result.append(
+            {
+                "pattern": pattern,
+                "system": grp["system"],
+                "subsystem": subsystem,
+                "granularity": gran,
+                "index_count": n,
+                "pri_shards": pri,
+                "rep_shards": rep,
+                "total_shards": pri + rep,
+                "docs": sum(m["docs"] for m in members),
+                "store_bytes": store,
+                "pri_store_bytes": pstore,
+                "avg_index_bytes": store // n if n else 0,
+                "avg_pri_index_bytes": pstore // n if n else 0,
+                "avg_pri_shard_bytes": pstore // pri if pri else 0,
+                "max_index_bytes": max(m["store_bytes"] for m in members),
+                "pct": round(100.0 * store / total_store, 3),
+                "health": worst,
+                "health_counts": dict(health),
+                "closed": sum(1 for m in members if m["status"] == "close"),
+                "replicas": sorted({m["rep"] for m in members}),
+                "first": ordered[0]["index"],
+                "last": ordered[-1]["index"],
+                "owners": sorted(owners.values(), key=lambda o: str(o.get("name", "")).lower()),
+                "unowned": sum(1 for m in members if not m.get("owner")),
+                "first_created": iso_from_ms(
+                    min((m["created_ms"] for m in members if m["created_ms"]), default=0)
+                ),
+                "last_created": iso_from_ms(max((m["created_ms"] for m in members), default=0)),
+                "members": [
+                    {
+                        "index": m["index"],
+                        "health": m["health"],
+                        "status": m["status"],
+                        "pri": m["pri"],
+                        "rep": m["rep"],
+                        "shards": m["shards"],
+                        "docs": m["docs"],
+                        "store_bytes": m["store_bytes"],
+                        "pri_store_bytes": m["pri_store_bytes"],
+                        "created": iso_from_ms(m["created_ms"]),
+                        "month": m["_month"],
+                        "month_src": m["_month_src"],
+                    }
+                    for m in ordered
+                ],
+            }
+        )
     result.sort(key=lambda g: g["store_bytes"], reverse=True)
     return result
 
@@ -520,6 +550,7 @@ def group_indices(indices, explicit_patterns, sep_re, separators="-_"):
 # --------------------------------------------------------------------------- #
 # Growth: storage per month / year
 # --------------------------------------------------------------------------- #
+
 
 def data_month(ix, gran):
     """Month (YYYY-MM) the index's data belongs to: the date in its name when it has
@@ -547,8 +578,14 @@ def _next_month(ym):
 
 
 def _bucket(period):
-    return {"period": period, "store_bytes": 0, "pri_store_bytes": 0, "index_count": 0,
-            "docs": 0, "by_system": {}}
+    return {
+        "period": period,
+        "store_bytes": 0,
+        "pri_store_bytes": 0,
+        "index_count": 0,
+        "docs": 0,
+        "by_system": {},
+    }
 
 
 def _add(b, system, m):
@@ -571,8 +608,9 @@ def _finish(rows):
         cum += r["store_bytes"]
         r["cumulative_bytes"] = cum
         ok = prev is not None and prev["store_bytes"] and not prev["partial"] and not r["partial"]
-        r["change_pct"] = (round(100.0 * (r["store_bytes"] - prev["store_bytes"]) / prev["store_bytes"], 1)
-                           if ok else None)
+        r["change_pct"] = (
+            round(100.0 * (r["store_bytes"] - prev["store_bytes"]) / prev["store_bytes"], 1) if ok else None
+        )
         prev = r
     return rows
 
@@ -593,7 +631,7 @@ def build_timeline(groups, now):
 
     cur_month, cur_year = now.strftime("%Y-%m"), now.strftime("%Y")
     ordered, ym, last = [], min(months), max(months)
-    while ym <= last:                      # fill gaps so a quiet month shows as 0
+    while ym <= last:  # fill gaps so a quiet month shows as 0
         ordered.append(months.get(ym, _bucket(ym)))
         ym = _next_month(ym)
     years = OrderedDict()
@@ -611,21 +649,25 @@ def build_timeline(groups, now):
     for y in years:
         # incomplete: current year, or a year whose data only starts after January.  A year with no
         # data at all (a gap between older and newer indices) is a quiet year: 0, and complete.
-        starts = min((r["period"] for r in ordered if r["period"][:4] == y["period"] and r["index_count"]),
-                     default=None)
+        starts = min(
+            (r["period"] for r in ordered if r["period"][:4] == y["period"] and r["index_count"]),
+            default=None,
+        )
         y["partial"] = y["period"] >= cur_year or (starts is not None and starts[5:] != "01")
         y["months"] = sum(1 for r in ordered if r["period"][:4] == y["period"] and not r["partial"])
-    return {"months": _finish(ordered), "years": _finish(years),
-            "undated": undated, "sources": dict(src)}
+    return {"months": _finish(ordered), "years": _finish(years), "undated": undated, "sources": dict(src)}
 
 
 def growth_stats(rows, window):
     full = [r for r in rows if not r["partial"]]
     recent = full[-window:]
-    out = {"avg": (sum(r["store_bytes"] for r in recent) // len(recent)) if recent else 0,
-           "window": len(recent), "last": full[-1] if full else None,
-           "prev": full[-2] if len(full) > 1 else None,
-           "peak": max(full, key=lambda r: r["store_bytes"]) if full else None}
+    out = {
+        "avg": (sum(r["store_bytes"] for r in recent) // len(recent)) if recent else 0,
+        "window": len(recent),
+        "last": full[-1] if full else None,
+        "prev": full[-2] if len(full) > 1 else None,
+        "peak": max(full, key=lambda r: r["store_bytes"]) if full else None,
+    }
     return out
 
 
@@ -641,16 +683,24 @@ def update_history(path, meta, tot, systems):
                 die("{} is not a history file written by this tool".format(path))
         except ValueError as e:
             die("Cannot parse history file {}: {}".format(path, e))
-    same_day = [i for i, h in enumerate(hist) if h.get("cluster") == meta["cluster_name"]
-                and str(h.get("time", ""))[:10] == meta["generated"][:10]]
-    for i in reversed(same_day):               # keep one snapshot per day: the latest
+    same_day = [
+        i
+        for i, h in enumerate(hist)
+        if h.get("cluster") == meta["cluster_name"] and str(h.get("time", ""))[:10] == meta["generated"][:10]
+    ]
+    for i in reversed(same_day):  # keep one snapshot per day: the latest
         del hist[i]
-    hist.append({
-        "time": meta["generated"], "cluster": meta["cluster_name"],
-        "store_bytes": tot["store_bytes"], "pri_store_bytes": tot["pri_store_bytes"],
-        "index_count": tot["index_count"], "docs": tot["docs"],
-        "by_system": {x["system"]: x["store_bytes"] for x in systems},
-    })
+    hist.append(
+        {
+            "time": meta["generated"],
+            "cluster": meta["cluster_name"],
+            "store_bytes": tot["store_bytes"],
+            "pri_store_bytes": tot["pri_store_bytes"],
+            "index_count": tot["index_count"],
+            "docs": tot["docs"],
+            "by_system": {x["system"]: x["store_bytes"] for x in systems},
+        }
+    )
     d = os.path.dirname(os.path.abspath(path))
     os.makedirs(d, exist_ok=True)
     tmp = path + ".tmp"
@@ -665,8 +715,8 @@ def update_history(path, meta, tot, systems):
 # --------------------------------------------------------------------------- #
 
 DISK = "cluster.routing.allocation.disk."
-DEFAULT_LOW = 0.85                      # cluster.routing.allocation.disk.watermark.low
-DEFAULT_HEADROOM = 200 * 1024 ** 3      # 8.5+: the most free space a large disk is asked to keep
+DEFAULT_LOW = 0.85  # cluster.routing.allocation.disk.watermark.low
+DEFAULT_HEADROOM = 200 * 1024**3  # 8.5+: the most free space a large disk is asked to keep
 RE_NUMBER = re.compile(r"^\d+(\.\d+)?$")
 
 
@@ -675,8 +725,10 @@ def disk_settings(response: Any) -> Optional[List[Dict[str, Any]]]:
     include_defaults=true when available): [transient, persistent, defaults]."""
     if not isinstance(response, dict):
         return None
-    return [{k: v for k, v in (response.get(section) or {}).items() if k.startswith(DISK)}
-            for section in ("transient", "persistent", "defaults")]
+    return [
+        {k: v for k, v in (response.get(section) or {}).items() if k.startswith(DISK)}
+        for section in ("transient", "persistent", "defaults")
+    ]
 
 
 def parse_watermark(value: Any) -> Optional[Tuple[str, float]]:
@@ -746,10 +798,13 @@ def watermark_limit(total: int, watermark: Dict[str, Any]) -> int:
 
 
 def watermark_out(watermark: Dict[str, Any]) -> Dict[str, Any]:
-    return {"kind": watermark["kind"],
-            "pct": round(watermark["value"] * 100, 1) if watermark["kind"] == "ratio" else None,
-            "free_bytes": int(watermark["value"]) if watermark["kind"] == "bytes" else None,
-            "headroom_bytes": watermark.get("headroom"), "explicit": watermark.get("explicit")}
+    return {
+        "kind": watermark["kind"],
+        "pct": round(watermark["value"] * 100, 1) if watermark["kind"] == "ratio" else None,
+        "free_bytes": int(watermark["value"]) if watermark["kind"] == "bytes" else None,
+        "headroom_bytes": watermark.get("headroom"),
+        "explicit": watermark.get("explicit"),
+    }
 
 
 def watermark_text(w):
@@ -789,10 +844,18 @@ def allocation_nodes(allocation):
         total = to_bytes(a.get("disk.total"))
         if not total:
             continue
-        nodes.append({"node": a.get("node") or "?", "host": a.get("host") or "", "ip": a.get("ip") or "",
-                      "shards": to_int(a.get("shards")), "indices_bytes": to_bytes(a.get("disk.indices")),
-                      "used_bytes": to_bytes(a.get("disk.used")), "avail_bytes": to_bytes(a.get("disk.avail")),
-                      "total_bytes": total})
+        nodes.append(
+            {
+                "node": a.get("node") or "?",
+                "host": a.get("host") or "",
+                "ip": a.get("ip") or "",
+                "shards": to_int(a.get("shards")),
+                "indices_bytes": to_bytes(a.get("disk.indices")),
+                "used_bytes": to_bytes(a.get("disk.used")),
+                "avail_bytes": to_bytes(a.get("disk.avail")),
+                "total_bytes": total,
+            }
+        )
     return nodes, unassigned
 
 
@@ -820,14 +883,22 @@ def build_cluster(raw, history, timeline, version=None, growth=None):
     headroom = sum(max(0, n["limit_bytes"] - n["used_bytes"]) for n in nodes)
     return {
         "status": h.get("status"),
-        "nodes": h.get("number_of_nodes"), "data_nodes": h.get("number_of_data_nodes"),
-        "active_primary_shards": h.get("active_primary_shards"), "active_shards": h.get("active_shards"),
-        "relocating_shards": h.get("relocating_shards"), "initializing_shards": h.get("initializing_shards"),
+        "nodes": h.get("number_of_nodes"),
+        "data_nodes": h.get("number_of_data_nodes"),
+        "active_primary_shards": h.get("active_primary_shards"),
+        "active_shards": h.get("active_shards"),
+        "relocating_shards": h.get("relocating_shards"),
+        "initializing_shards": h.get("initializing_shards"),
         "unassigned_shards": h.get("unassigned_shards", unassigned),
         "active_shards_percent": h.get("active_shards_percent_as_number"),
-        "disk_nodes": nodes, "disk_total": disk_total, "disk_used": disk_used,
-        "headroom_bytes": int(headroom), "watermark": watermark_out(watermark),
-        "growth_per_day": per_day, "growth_method": method, "growth_basis": basis,
+        "disk_nodes": nodes,
+        "disk_total": disk_total,
+        "disk_used": disk_used,
+        "headroom_bytes": int(headroom),
+        "watermark": watermark_out(watermark),
+        "growth_per_day": per_day,
+        "growth_method": method,
+        "growth_basis": basis,
         "runway_days": round(headroom / per_day) if per_day and per_day > 0 and nodes else None,
         "warnings": raw.get("warnings", []),
     }
@@ -835,54 +906,95 @@ def build_cluster(raw, history, timeline, version=None, growth=None):
 
 def build_payload(args, rows, meta, raw):
     meta["history_source"] = "file" if args.history else None
-    meta["docs_include_nested"] = True          # _cat/indices docs.count counts nested documents
-    return build_report(rows, meta, raw, separators=args.separators, patterns=args.pattern,
-                        include_system=args.include_system, history_path=args.history)
+    meta["docs_include_nested"] = True  # _cat/indices docs.count counts nested documents
+    return build_report(
+        rows,
+        meta,
+        raw,
+        separators=args.separators,
+        patterns=args.pattern,
+        include_system=args.include_system,
+        history_path=args.history,
+    )
 
 
-def build_report(rows: List[Dict[str, Any]], meta: Dict[str, Any], raw: Optional[Dict[str, Any]],
-                 separators: str = "-_", patterns: Optional[List[str]] = None, include_system: bool = False,
-                 history_path: Optional[str] = None, history: Optional[List[Dict[str, Any]]] = None,
-                 growth: Optional[Tuple[float, Optional[str], Optional[int]]] = None,
-                 now: Optional[datetime.datetime] = None, allow_empty: bool = False) -> Dict[str, Any]:
+def build_report(
+    rows: List[Dict[str, Any]],
+    meta: Dict[str, Any],
+    raw: Optional[Dict[str, Any]],
+    separators: str = "-_",
+    patterns: Optional[List[str]] = None,
+    include_system: bool = False,
+    history_path: Optional[str] = None,
+    history: Optional[List[Dict[str, Any]]] = None,
+    growth: Optional[Tuple[float, Optional[str], Optional[int]]] = None,
+    now: Optional[datetime.datetime] = None,
+    allow_empty: bool = False,
+) -> Dict[str, Any]:
     """The whole report: patterns, systems, totals, storage per month and year, history, cluster.
     history: snapshots measured elsewhere (ES Manager); else read and updated from history_path."""
     indices = normalise(rows, include_system)
     if not indices and not allow_empty:
-        raise CollectError("No indices returned. Check --index-filter, permissions (monitor privilege), "
-                           "or use --include-system.")
+        raise CollectError(
+            "No indices returned. Check --index-filter, permissions (monitor privilege), "
+            "or use --include-system."
+        )
     sep_re = separators_re(separators)
     groups = group_indices(indices, list(patterns or []), sep_re, separators)
     systems = system_rollup(groups)
     tot = totals(groups)
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    meta.update({
-        "generated": now.strftime("%Y-%m-%d %H:%M:%S"),
-        "timezone": "UTC",
-        "tool_version": __version__,
-        "include_system": include_system,
-        "explicit_patterns": list(patterns or []),
-        "separators": separators,
-        "projects": bool(meta.get("projects")) or any(g["owners"] for g in groups),
-    })
+    meta.update(
+        {
+            "generated": now.strftime("%Y-%m-%d %H:%M:%S"),
+            "timezone": "UTC",
+            "tool_version": __version__,
+            "include_system": include_system,
+            "explicit_patterns": list(patterns or []),
+            "separators": separators,
+            "projects": bool(meta.get("projects")) or any(g["owners"] for g in groups),
+        }
+    )
     timeline = build_timeline(groups, now)
     if history is None:
         history = update_history(history_path, meta, tot, systems) if history_path else []
-    return {"meta": meta, "totals": tot, "groups": groups, "systems": systems,
-            "timeline": timeline, "history": history,
-            "history_file": os.path.abspath(history_path) if history_path else "",
-            "cluster": build_cluster(raw, history, timeline, meta.get("es_version"), growth)}
+    return {
+        "meta": meta,
+        "totals": tot,
+        "groups": groups,
+        "systems": systems,
+        "timeline": timeline,
+        "history": history,
+        "history_file": os.path.abspath(history_path) if history_path else "",
+        "cluster": build_cluster(raw, history, timeline, meta.get("es_version"), growth),
+    }
 
 
-ADDITIVE = ("index_count", "pri_shards", "rep_shards", "total_shards", "docs",
-            "store_bytes", "pri_store_bytes")
+ADDITIVE = (
+    "index_count",
+    "pri_shards",
+    "rep_shards",
+    "total_shards",
+    "docs",
+    "store_bytes",
+    "pri_store_bytes",
+)
 
 
 def system_rollup(groups):
     systems = OrderedDict()
     for g in groups:
-        s = systems.setdefault(g["system"], dict({k: 0 for k in ADDITIVE}, system=g["system"], patterns=[],
-                                                 pct=0.0, owners=OrderedDict(), unowned=0))
+        s = systems.setdefault(
+            g["system"],
+            dict(
+                {k: 0 for k in ADDITIVE},
+                system=g["system"],
+                patterns=[],
+                pct=0.0,
+                owners=OrderedDict(),
+                unowned=0,
+            ),
+        )
         s["patterns"].append(g["pattern"])
         s["pct"] = round(s["pct"] + g["pct"], 3)
         for k in ADDITIVE:
@@ -900,9 +1012,18 @@ def system_rollup(groups):
 
 
 def totals(groups):
-    t = {k: sum(g[k] for g in groups) for k in
-         ("index_count", "pri_shards", "rep_shards", "total_shards", "docs",
-          "store_bytes", "pri_store_bytes")}
+    t = {
+        k: sum(g[k] for g in groups)
+        for k in (
+            "index_count",
+            "pri_shards",
+            "rep_shards",
+            "total_shards",
+            "docs",
+            "store_bytes",
+            "pri_store_bytes",
+        )
+    }
     t["patterns"] = len(groups)
     t["systems"] = len({g["system"] for g in groups})
     t["avg_index_bytes"] = t["store_bytes"] // t["index_count"] if t["index_count"] else 0
@@ -913,10 +1034,31 @@ def totals(groups):
 # Output writers
 # --------------------------------------------------------------------------- #
 
-CSV_FIELDS = ["system", "subsystem", "pattern", "granularity", "index_count", "pri_shards", "rep_shards",
-              "total_shards", "docs", "store_bytes", "pri_store_bytes", "avg_index_bytes",
-              "avg_pri_index_bytes", "avg_pri_shard_bytes", "max_index_bytes", "pct",
-              "health", "closed", "first", "last", "first_created", "last_created", "projects"]
+CSV_FIELDS = [
+    "system",
+    "subsystem",
+    "pattern",
+    "granularity",
+    "index_count",
+    "pri_shards",
+    "rep_shards",
+    "total_shards",
+    "docs",
+    "store_bytes",
+    "pri_store_bytes",
+    "avg_index_bytes",
+    "avg_pri_index_bytes",
+    "avg_pri_shard_bytes",
+    "max_index_bytes",
+    "pct",
+    "health",
+    "closed",
+    "first",
+    "last",
+    "first_created",
+    "last_created",
+    "projects",
+]
 
 
 def write_csv(path, groups):
@@ -925,22 +1067,54 @@ def write_csv(path, groups):
         w.writerow(CSV_FIELDS + ["store_human", "avg_index_human"])
         for g in groups:
             row = dict(g, projects="; ".join(str(o.get("name", "")) for o in g["owners"]))
-            w.writerow([row[k] for k in CSV_FIELDS] +
-                       [human_bytes(g["store_bytes"]), human_bytes(g["avg_index_bytes"])])
+            w.writerow(
+                [row[k] for k in CSV_FIELDS]
+                + [human_bytes(g["store_bytes"]), human_bytes(g["avg_index_bytes"])]
+            )
 
 
 def write_timeline_csv(path, timeline):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["unit", "period", "system", "index_count", "store_bytes", "pri_store_bytes",
-                    "store_human", "partial"])
+        w.writerow(
+            [
+                "unit",
+                "period",
+                "system",
+                "index_count",
+                "store_bytes",
+                "pri_store_bytes",
+                "store_human",
+                "partial",
+            ]
+        )
         for unit in ("months", "years"):
             for r in timeline[unit]:
-                w.writerow([unit[:-1], r["period"], "ALL", r["index_count"], r["store_bytes"],
-                            r["pri_store_bytes"], human_bytes(r["store_bytes"]), r["partial"]])
+                w.writerow(
+                    [
+                        unit[:-1],
+                        r["period"],
+                        "ALL",
+                        r["index_count"],
+                        r["store_bytes"],
+                        r["pri_store_bytes"],
+                        human_bytes(r["store_bytes"]),
+                        r["partial"],
+                    ]
+                )
                 for sysname, x in sorted(r["by_system"].items()):
-                    w.writerow([unit[:-1], r["period"], sysname, x["n"], x["s"], x["p"],
-                                human_bytes(x["s"]), r["partial"]])
+                    w.writerow(
+                        [
+                            unit[:-1],
+                            r["period"],
+                            sysname,
+                            x["n"],
+                            x["s"],
+                            x["p"],
+                            human_bytes(x["s"]),
+                            r["partial"],
+                        ]
+                    )
 
 
 def write_json(path, payload):
@@ -961,9 +1135,13 @@ def render_html(payload: Dict[str, Any], strings: Optional[Dict[str, str]] = Non
     strings = strings or {}
     title = strings.get(TITLE, TITLE).replace("{name}", str(payload["meta"]["cluster_name"]))
     rtl = lang.split("-")[0].lower() in RTL_LANGUAGES
-    return (HTML_TEMPLATE.replace("__LANG__", _esc(lang)).replace("__DIR__", "rtl" if rtl else "ltr")
-            .replace("__TITLE__", _esc(title)).replace("__STRINGS__", _script_json(strings))
-            .replace("__DATA__", _script_json(payload)))
+    return (
+        HTML_TEMPLATE.replace("__LANG__", _esc(lang))
+        .replace("__DIR__", "rtl" if rtl else "ltr")
+        .replace("__TITLE__", _esc(title))
+        .replace("__STRINGS__", _script_json(strings))
+        .replace("__DATA__", _script_json(payload))
+    )
 
 
 def write_html(path, payload):
@@ -972,15 +1150,20 @@ def write_html(path, payload):
 
 
 def _esc(s):
-    return (s.replace("&", "&amp;").replace("<", "&lt;")
-             .replace(">", "&gt;").replace('"', "&quot;"))
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 def print_summary(groups, tot, limit):
-    cols = [("Pattern", 40, "pattern", str), ("System", 14, "system", str), ("Type", 9, "granularity", str),
-            ("Idx", 6, "index_count", str), ("Pri", 6, "pri_shards", str),
-            ("Rep", 6, "rep_shards", str), ("Total", 12, "store_bytes", human_bytes),
-            ("Avg/idx", 12, "avg_index_bytes", human_bytes)]
+    cols = [
+        ("Pattern", 40, "pattern", str),
+        ("System", 14, "system", str),
+        ("Type", 9, "granularity", str),
+        ("Idx", 6, "index_count", str),
+        ("Pri", 6, "pri_shards", str),
+        ("Rep", 6, "rep_shards", str),
+        ("Total", 12, "store_bytes", human_bytes),
+        ("Avg/idx", 12, "avg_index_bytes", human_bytes),
+    ]
     line = "  ".join(h.ljust(w) if i < 3 else h.rjust(w) for i, (h, w, _, _) in enumerate(cols))
     print(line)
     print("-" * len(line))
@@ -989,15 +1172,23 @@ def print_summary(groups, tot, limit):
         for i, (_, w, k, fmt) in enumerate(cols):
             v = fmt(g[k])
             if i < 2 and len(v) > w:
-                v = v[:w - 1] + "~"
+                v = v[: w - 1] + "~"
             cells.append(v.ljust(w) if i < 3 else v.rjust(w))
         print("  ".join(cells))
     if len(groups) > limit:
         print("... {} more patterns in the HTML report".format(len(groups) - limit))
     print("-" * len(line))
-    print("{} systems, {} patterns, {} indices, {} primary + {} replica shards, {} total, avg index {}".format(
-        tot["systems"], tot["patterns"], tot["index_count"], tot["pri_shards"], tot["rep_shards"],
-        human_bytes(tot["store_bytes"]), human_bytes(tot["avg_index_bytes"])))
+    print(
+        "{} systems, {} patterns, {} indices, {} primary + {} replica shards, {} total, avg index {}".format(
+            tot["systems"],
+            tot["patterns"],
+            tot["index_count"],
+            tot["pri_shards"],
+            tot["rep_shards"],
+            human_bytes(tot["store_bytes"]),
+            human_bytes(tot["avg_index_bytes"]),
+        )
+    )
 
 
 def print_growth(timeline, history):
@@ -1010,30 +1201,52 @@ def print_growth(timeline, history):
     print("-" * 57)
     for y in years:
         ch = "" if y["change_pct"] is None else "{:+.1f}%".format(y["change_pct"])
-        print("{:<8}  {:>8}  {:>12}  {:>9}  {:>12}".format(
-            y["period"] + ("*" if y["partial"] else ""), y["index_count"],
-            human_bytes(y["store_bytes"]), ch, human_bytes(y["cumulative_bytes"])))
+        print(
+            "{:<8}  {:>8}  {:>12}  {:>9}  {:>12}".format(
+                y["period"] + ("*" if y["partial"] else ""),
+                y["index_count"],
+                human_bytes(y["store_bytes"]),
+                ch,
+                human_bytes(y["cumulative_bytes"]),
+            )
+        )
     print()
     print("Last 12 months")
     print("{:<8}  {:>8}  {:>12}  {:>9}".format("Month", "Indices", "Size", "vs prev"))
     print("-" * 43)
     for r in months[-12:]:
         ch = "" if r["change_pct"] is None else "{:+.1f}%".format(r["change_pct"])
-        print("{:<8}  {:>8}  {:>12}  {:>9}".format(
-            r["period"] + ("*" if r["partial"] else ""), r["index_count"],
-            human_bytes(r["store_bytes"]), ch))
+        print(
+            "{:<8}  {:>8}  {:>12}  {:>9}".format(
+                r["period"] + ("*" if r["partial"] else ""),
+                r["index_count"],
+                human_bytes(r["store_bytes"]),
+                ch,
+            )
+        )
     st = growth_stats(months, 12)
     if st["window"]:
-        print("Average per month over the last {} full months: {}".format(st["window"], human_bytes(st["avg"])))
+        print(
+            "Average per month over the last {} full months: {}".format(st["window"], human_bytes(st["avg"]))
+        )
     print("* = incomplete period (still in progress, or the year the data starts); no % change shown for it")
     if timeline["undated"]["index_count"]:
-        print("{} indices ({}) have neither a date in their name nor a creation date and are not counted".format(
-            timeline["undated"]["index_count"], human_bytes(timeline["undated"]["store_bytes"])))
+        print(
+            "{} indices ({}) have neither a date in their name nor a creation date and are not counted".format(
+                timeline["undated"]["index_count"], human_bytes(timeline["undated"]["store_bytes"])
+            )
+        )
     if len(history) >= 2:
         a, b = history[-2], history[-1]
-        print("Measured since previous run ({} -> {}): {} -> {} ({:+.2f} GB)".format(
-            a["time"], b["time"], human_bytes(a["store_bytes"]), human_bytes(b["store_bytes"]),
-            (b["store_bytes"] - a["store_bytes"]) / 1024.0 ** 3))
+        print(
+            "Measured since previous run ({} -> {}): {} -> {} ({:+.2f} GB)".format(
+                a["time"],
+                b["time"],
+                human_bytes(a["store_bytes"]),
+                human_bytes(b["store_bytes"]),
+                (b["store_bytes"] - a["store_bytes"]) / 1024.0**3,
+            )
+        )
 
 
 def print_cluster(c):
@@ -1041,18 +1254,32 @@ def print_cluster(c):
         return
     print()
     if c["status"]:
-        print("Cluster health: {}  nodes {} (data {})  active shards {}  unassigned {}".format(
-            c["status"].upper(), c["nodes"], c["data_nodes"], c["active_shards"], c["unassigned_shards"]))
+        print(
+            "Cluster health: {}  nodes {} (data {})  active shards {}  unassigned {}".format(
+                c["status"].upper(), c["nodes"], c["data_nodes"], c["active_shards"], c["unassigned_shards"]
+            )
+        )
     if c["disk_nodes"]:
-        print("Disk: {} used of {} ({:.1f}%), {} free before the low watermark ({})".format(
-            human_bytes(c["disk_used"]), human_bytes(c["disk_total"]),
-            100.0 * c["disk_used"] / c["disk_total"], human_bytes(c["headroom_bytes"]),
-            watermark_text(c["watermark"])))
+        print(
+            "Disk: {} used of {} ({:.1f}%), {} free before the low watermark ({})".format(
+                human_bytes(c["disk_used"]),
+                human_bytes(c["disk_total"]),
+                100.0 * c["disk_used"] / c["disk_total"],
+                human_bytes(c["headroom_bytes"]),
+                watermark_text(c["watermark"]),
+            )
+        )
         if c["runway_days"] is not None:
-            how = ("measured over {} days".format(c["growth_basis"]) if c["growth_method"] == "measured"
-                   else "from data per month, ignores retention")
-            print("At {}/day ({}) that is about {} days".format(
-                human_bytes(c["growth_per_day"]), how, c["runway_days"]))
+            how = (
+                "measured over {} days".format(c["growth_basis"])
+                if c["growth_method"] == "measured"
+                else "from data per month, ignores retention"
+            )
+            print(
+                "At {}/day ({}) that is about {} days".format(
+                    human_bytes(c["growth_per_day"]), how, c["runway_days"]
+                )
+            )
     for w in c["warnings"]:
         print("note: could not read " + w)
 
@@ -1061,13 +1288,21 @@ def print_systems(systems, limit):
     multi = systems
     print()
     head = "{:<28}  {:>8}  {:>6}  {:>7}  {:>12}  {:>7}".format(
-        "System", "Patterns", "Idx", "Shards", "Total", "Share")
+        "System", "Patterns", "Idx", "Shards", "Total", "Share"
+    )
     print(head)
     print("-" * len(head))
     for s in multi[:limit]:
-        print("{:<28}  {:>8}  {:>6}  {:>7}  {:>12}  {:>6.2f}%".format(
-            s["system"][:28], s["pattern_count"], s["index_count"], s["total_shards"],
-            human_bytes(s["store_bytes"]), s["pct"]))
+        print(
+            "{:<28}  {:>8}  {:>6}  {:>7}  {:>12}  {:>6.2f}%".format(
+                s["system"][:28],
+                s["pattern_count"],
+                s["index_count"],
+                s["total_shards"],
+                human_bytes(s["store_bytes"]),
+                s["pct"],
+            )
+        )
     if len(systems) > limit:
         print("... {} more systems in the HTML report".format(len(systems) - limit))
 
@@ -1076,10 +1311,13 @@ def print_systems(systems, limit):
 # CLI
 # --------------------------------------------------------------------------- #
 
+
 def parse_args(argv):
     p = argparse.ArgumentParser(
         description="Group Elasticsearch indices into patterns and report shard/storage metrics.",
-        formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("Examples", 1)[-1])
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__.split("Examples", 1)[-1],
+    )
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--url", help="Cluster URL, e.g. https://es01:9200")
     src.add_argument("--from-file", metavar="JSON", help="Saved output of _cat/indices?format=json&bytes=b")
@@ -1092,25 +1330,49 @@ def parse_args(argv):
     p.add_argument("--insecure", action="store_true", help="Skip TLS verification (lab use only)")
     p.add_argument("--timeout", type=int, default=60, help="HTTP timeout in seconds (default 60)")
     p.add_argument("--index-filter", help="Limit to an index expression, e.g. 'logs-*,metrics-*'")
-    p.add_argument("--pattern", action="append", default=[],
-                   help="Force a pattern for matching indices (fnmatch, repeatable, first match wins)")
-    p.add_argument("--separators", default="-_", metavar="CHARS",
-                   help="Characters that separate system / subsystem words (default '-_')")
-    p.add_argument("--serve", action="store_true",
-                   help="Run as a small web site that re-collects every --interval minutes")
-    p.add_argument("--bind", default="127.0.0.1",
-                   help="Address the web site listens on (default 127.0.0.1; 0.0.0.0 = all interfaces)")
+    p.add_argument(
+        "--pattern",
+        action="append",
+        default=[],
+        help="Force a pattern for matching indices (fnmatch, repeatable, first match wins)",
+    )
+    p.add_argument(
+        "--separators",
+        default="-_",
+        metavar="CHARS",
+        help="Characters that separate system / subsystem words (default '-_')",
+    )
+    p.add_argument(
+        "--serve",
+        action="store_true",
+        help="Run as a small web site that re-collects every --interval minutes",
+    )
+    p.add_argument(
+        "--bind",
+        default="127.0.0.1",
+        help="Address the web site listens on (default 127.0.0.1; 0.0.0.0 = all interfaces)",
+    )
     p.add_argument("--port", type=int, default=8080, help="Web site port (default 8080)")
-    p.add_argument("--interval", type=int, default=60, help="Minutes between collections in --serve (default 60)")
+    p.add_argument(
+        "--interval", type=int, default=60, help="Minutes between collections in --serve (default 60)"
+    )
     p.add_argument("--web-user", help="Require this user name to open the web site (password: $WEB_PASSWORD)")
-    p.add_argument("--include-system", action="store_true", help="Include internal indices whose name starts with '.' (e.g. .kibana)")
+    p.add_argument(
+        "--include-system",
+        action="store_true",
+        help="Include internal indices whose name starts with '.' (e.g. .kibana)",
+    )
     p.add_argument("--output-dir", default=".", help="Where to write reports (default: cwd)")
     p.add_argument("--name", help="Base file name (default: es_index_report_<cluster>_<timestamp>)")
-    p.add_argument("--csv", action="store_true",
-                   help="Also write CSVs: pattern metrics and storage per month/year")
-    p.add_argument("--history", metavar="FILE",
-                   help="Append this run's totals to FILE (JSON) and chart growth between runs. "
-                        "Use the same FILE every time, e.g. from a monthly cron job")
+    p.add_argument(
+        "--csv", action="store_true", help="Also write CSVs: pattern metrics and storage per month/year"
+    )
+    p.add_argument(
+        "--history",
+        metavar="FILE",
+        help="Append this run's totals to FILE (JSON) and chart growth between runs. "
+        "Use the same FILE every time, e.g. from a monthly cron job",
+    )
     p.add_argument("--json", action="store_true", help="Also write full JSON (patterns + member indices)")
     p.add_argument("--top", type=int, default=25, help="Rows printed to the terminal (default 25)")
     p.add_argument("--quiet", action="store_true", help="Do not print the terminal summary")
@@ -1180,14 +1442,18 @@ def main(argv=None):
         print("wrote " + f)
     if args.history:
         n = len(payload["history"])
-        print("history updated: {} ({} daily snapshot{} for this cluster)".format(
-            args.history, n, "" if n == 1 else "s"))
+        print(
+            "history updated: {} ({} daily snapshot{} for this cluster)".format(
+                args.history, n, "" if n == 1 else "s"
+            )
+        )
     return 0
 
 
 # --------------------------------------------------------------------------- #
 # Web site mode (--serve): standard-library HTTP server + background collector
 # --------------------------------------------------------------------------- #
+
 
 def _log(msg):
     sys.stdout.write("[{}] {}\n".format(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg))
@@ -1216,10 +1482,15 @@ def collector_loop(args, state):
             payload = build_payload(args, rows, meta, raw)
             with state.lock:
                 state.payload, state.error, state.error_at = payload, None, None
-            _log("collected {} indices, {} patterns, {} total in {:.1f}s".format(
-                payload["totals"]["index_count"], payload["totals"]["patterns"],
-                human_bytes(payload["totals"]["store_bytes"]), time.time() - started))
-        except Exception as e:                 # keep serving the last good data
+            _log(
+                "collected {} indices, {} patterns, {} total in {:.1f}s".format(
+                    payload["totals"]["index_count"],
+                    payload["totals"]["patterns"],
+                    human_bytes(payload["totals"]["store_bytes"]),
+                    time.time() - started,
+                )
+            )
+        except Exception as e:  # keep serving the last good data
             msg = str(e) if isinstance(e, CollectError) else "{}: {}".format(type(e).__name__, e)
             with state.lock:
                 state.error = msg
@@ -1251,12 +1522,13 @@ def make_handler(args, state):
     expected = None
     if args.web_user:
         expected = "Basic " + base64.b64encode(
-            "{}:{}".format(args.web_user, args.web_password).encode("utf-8")).decode("ascii")
+            "{}:{}".format(args.web_user, args.web_password).encode("utf-8")
+        ).decode("ascii")
 
     class Handler(http.server.BaseHTTPRequestHandler):
         server_version = "es-index-report/" + __version__
 
-        def log_message(self, fmt, *a):          # quiet: only errors are logged
+        def log_message(self, fmt, *a):  # quiet: only errors are logged
             pass
 
         def _authorized(self):
@@ -1288,8 +1560,16 @@ def make_handler(args, state):
                 nxt, busy = state.next_at, state.collecting
             if p is None:
                 return None, err, busy
-            meta = dict(p["meta"], live={"interval_min": args.interval, "next_at": nxt,
-                                         "collecting": busy, "error": err, "error_at": err_at})
+            meta = dict(
+                p["meta"],
+                live={
+                    "interval_min": args.interval,
+                    "next_at": nxt,
+                    "collecting": busy,
+                    "error": err,
+                    "error_at": err_at,
+                },
+            )
             return dict(p, meta=meta), err, busy
 
         def do_GET(self):
@@ -1300,18 +1580,28 @@ def make_handler(args, state):
             path = self.path.split("?", 1)[0]
             payload, err, busy = self._live_payload()
             if path == "/api/status":
-                return self._send(200, json.dumps({
-                    "generated": payload["meta"]["generated"] if payload else None,
-                    "collecting": busy, "error": err}), "application/json")
+                return self._send(
+                    200,
+                    json.dumps(
+                        {
+                            "generated": payload["meta"]["generated"] if payload else None,
+                            "collecting": busy,
+                            "error": err,
+                        }
+                    ),
+                    "application/json",
+                )
             if path == "/api/report.json":
                 if payload is None:
                     return self._send(503, json.dumps({"error": err or "collecting"}), "application/json")
                 return self._send(200, json.dumps(payload), "application/json")
             if path in ("/", "/index.html"):
                 if payload is None:
-                    page = (WAITING_PAGE.replace("__H__", "Collecting the first snapshot\u2026")
-                            .replace("__P__", "This page refreshes by itself every 5 seconds.")
-                            .replace("__E__", "<pre>Last attempt failed:\n" + _esc(err) + "</pre>" if err else ""))
+                    page = (
+                        WAITING_PAGE.replace("__H__", "Collecting the first snapshot\u2026")
+                        .replace("__P__", "This page refreshes by itself every 5 seconds.")
+                        .replace("__E__", "<pre>Last attempt failed:\n" + _esc(err) + "</pre>" if err else "")
+                    )
                     return self._send(200, page, "text/html; charset=utf-8")
                 return self._send(200, render_html(payload), "text/html; charset=utf-8")
             self._send(404, "not found\n", "text/plain; charset=utf-8")
@@ -1332,8 +1622,11 @@ def make_handler(args, state):
             if not busy and not too_soon:
                 state.wake.set()
                 _log("manual refresh requested from " + self.client_address[0])
-            self._send(202, json.dumps({"accepted": not busy and not too_soon, "collecting": busy}),
-                       "application/json")
+            self._send(
+                202,
+                json.dumps({"accepted": not busy and not too_soon, "collecting": busy}),
+                "application/json",
+            )
 
     return Handler
 
@@ -1347,8 +1640,11 @@ def serve(args):
     except OSError as e:
         die("Cannot listen on {}:{}: {}".format(args.bind, args.port, e))
     shown = "localhost" if args.bind in ("127.0.0.1", "0.0.0.0", "") else args.bind
-    _log("serving http://{}:{}/  (collect every {} min, history {}{})".format(
-        shown, args.port, args.interval, args.history, ", login required" if args.web_user else ""))
+    _log(
+        "serving http://{}:{}/  (collect every {} min, history {}{})".format(
+            shown, args.port, args.interval, args.history, ", login required" if args.web_user else ""
+        )
+    )
     if args.bind not in ("127.0.0.1", "localhost", "::1") and not args.web_user:
         _log("warning: the site is reachable from the network without a login; consider --web-user")
     try:
@@ -1416,8 +1712,12 @@ PAGE_STRINGS = (
     N_("Primary size"),
     N_("Avg index size"),
     N_("Docs"),
-    N_("Total shards = primaries × (1 + replicas). Total size includes replica copies; Avg index size = total size ÷ index count. Avg primary shard = primary size ÷ primary shards. Click a row to list its indices."),
-    N_("A data stream is listed under its own name. For logs-, metrics- and traces- data streams the system is the first word of the dataset: logs-orders.events-prod belongs to system orders."),
+    N_(
+        "Total shards = primaries × (1 + replicas). Total size includes replica copies; Avg index size = total size ÷ index count. Avg primary shard = primary size ÷ primary shards. Click a row to list its indices."
+    ),
+    N_(
+        "A data stream is listed under its own name. For logs-, metrics- and traces- data streams the system is the first word of the dataset: logs-orders.events-prod belongs to system orders."
+    ),
     N_("Docs come from _cat/indices and count nested documents too."),
     N_("Share of total storage by system (primaries + replicas). Click a segment to filter."),
     N_("Share of total storage by pattern (primaries + replicas). Click a segment to filter."),
@@ -1440,12 +1740,20 @@ PAGE_STRINGS = (
     N_("at the average rate"),
     N_("Other"),
     N_("partial"),
-    N_("Only indices that exist today are counted, so data already deleted by retention is missing and older periods look smaller."),
-    N_("Faded bars are incomplete periods (in progress, or the year the data starts); they are left out of averages and % changes."),
+    N_(
+        "Only indices that exist today are counted, so data already deleted by retention is missing and older periods look smaller."
+    ),
+    N_(
+        "Faded bars are incomplete periods (in progress, or the year the data starts); they are left out of averages and % changes."
+    ),
     N_("Measured size over time"),
     N_("ES Manager measures the cluster's size every day: the chart appears after two days."),
-    N_("Not enabled. Add --history /path/history.json to every run to record the real cluster size over time, including data that retention later deletes."),
-    N_("The cluster's size as ES Manager measured it, once a day. Unlike the chart above, it includes the effect of retention."),
+    N_(
+        "Not enabled. Add --history /path/history.json to every run to record the real cluster size over time, including data that retention later deletes."
+    ),
+    N_(
+        "The cluster's size as ES Manager measured it, once a day. Unlike the chart above, it includes the effect of retention."
+    ),
     N_("Change in the period"),
     N_("Average growth per month"),
     N_("Latest size"),
@@ -1481,10 +1789,16 @@ PAGE_STRINGS = (
     N_("Last complete year ({period})"),
     N_("vs {period}"),
     N_("{period} so far"),
-    N_("Each index is counted in the month its data belongs to: the date in its name ({named} indices) or, when the name has no date, its creation date ({created} indices)."),
+    N_(
+        "Each index is counted in the month its data belongs to: the date in its name ({named} indices) or, when the name has no date, its creation date ({created} indices)."
+    ),
     N_("{count} indices without any date are left out."),
-    N_("First snapshot saved to {file}. Run the tool again with the same --history file (for example once a month) and the measured growth will appear here."),
-    N_("{count} snapshots from {file}. Unlike the chart above, this is the real cluster size at each run, so it includes the effect of retention."),
+    N_(
+        "First snapshot saved to {file}. Run the tool again with the same --history file (for example once a month) and the measured growth will appear here."
+    ),
+    N_(
+        "{count} snapshots from {file}. Unlike the chart above, this is the real cluster size at each run, so it includes the effect of retention."
+    ),
     N_("over {days} days"),
     N_("{free} free"),
     N_("{pct}%, or {free} free on large disks"),
@@ -1509,9 +1823,22 @@ PAGE_STRINGS = (
     N_("Newest index"),
 )
 # Values the page shows translated: kinds of pattern, health and index status.
-VALUE_STRINGS = (N_("daily"), N_("weekly"), N_("monthly"), N_("yearly"), N_("rollover"), N_("no date"),
-                 N_("mixed"), N_("data stream"), N_("green"), N_("yellow"), N_("red"), N_("unknown"),
-                 N_("open"), N_("close"))
+VALUE_STRINGS = (
+    N_("daily"),
+    N_("weekly"),
+    N_("monthly"),
+    N_("yearly"),
+    N_("rollover"),
+    N_("no date"),
+    N_("mixed"),
+    N_("data stream"),
+    N_("green"),
+    N_("yellow"),
+    N_("red"),
+    N_("unknown"),
+    N_("open"),
+    N_("close"),
+)
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="__LANG__" dir="__DIR__">

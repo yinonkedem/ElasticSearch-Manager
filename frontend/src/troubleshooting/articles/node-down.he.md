@@ -6,7 +6,7 @@ order: 10
 ---
 ## איך רואים את זה
 
-- בדף ה-cluster כתוב **"1 מתוך 3 nodes אינם ב-cluster"**: בדיקת התקינות סופרת את ה-nodes כל 5 דקות. אחרי סריקת **Nodes**, ב**פעילות** מופיע שם ה-node: **"ה-node … עזב את ה-cluster"**.
+- בדף ה-cluster כתוב **"1 מתוך 3 nodes אינם ב-cluster"**: בדיקת הבריאות סופרת את ה-nodes כל 5 דקות. אחרי סריקת **Nodes**, ב**פעילות** מופיע שם ה-node: **"ה-node … עזב את ה-cluster"**.
 - ה-cluster נהיה **צהוב** (חסרים חלק מה-replicas) או **אדום** (ל-primary shard לא היה replica).
 - ב-Kibana Dev Tools, ‏`GET _cat/nodes?v` מציג node אחד פחות.
 
@@ -35,7 +35,7 @@ GET _cluster/health?wait_for_status=yellow&timeout=60s
 GET _cat/recovery?v&active_only=true
 ```
 
-ה-node חזר כשהוא מופיע ב-`_cat/nodes`. ה-shards שלו חוזרים לבד: התקינות חוזרת לירוק כשה-recovery מסתיים (דקות עד שעות, לפי כמות המידע).
+ה-node חזר כשהוא מופיע ב-`_cat/nodes`. ה-shards שלו חוזרים לבד: הבריאות חוזרת לירוק כשה-recovery מסתיים (דקות עד שעות, לפי כמות המידע).
 
 > [!WARNING]
 > קודם קוראים את ה-log, ורק אחר כך מפעילים שוב. הפעלה חוזרת בלולאה בלי לתקן את הסיבה יכולה למלא את הדיסק ב-logs וב-heap dumps.
@@ -91,4 +91,4 @@ PUT _cluster/settings
 { "persistent": { "cluster.routing.allocation.enable": null } }
 ```
 
-אם שוכחים את הצעד האחרון, ה-cluster נשאר צהוב: הדף מוצא את זה תחת [ה-cluster אדום או צהוב](/troubleshooting/cluster-red-yellow), עם כפתור **החלה**.
+אם שוכחים את הצעד האחרון, ה-cluster נשאר צהוב: הדף מוצא את זה תחת [ה-cluster אדום או צהוב](/troubleshooting/cluster-red-yellow), עם כפתור **ביצוע**.

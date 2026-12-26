@@ -163,7 +163,21 @@ export function ImportModal({ open, onClose, initialSource = 'zip' }: { open: bo
                 { title: t('Change'), dataIndex: 'change', width: 110, render: (change: string) => <ChangeTag change={change} /> },
                 { title: t('Topic'), dataIndex: 'topic', render: (topic: string, c) => (<Flex gap={4} wrap>{topic}<KindTag kind={c.kind} /></Flex>) },
                 { title: t('Platform'), dataIndex: 'platform', width: 140, render: (p: string) => platformLabel(p) },
-                { title: t('Title'), dataIndex: 'title', render: (title: string, c) => (<Flex vertical><span dir="auto">{title}</span><Typography.Text type="secondary" style={{ fontSize: 12 }} code>{c.path}</Typography.Text></Flex>) },
+                {
+                  title: t('Title'),
+                  dataIndex: 'title',
+                  render: (title: string, c) => (
+                    <Flex vertical>
+                      <Flex gap={6} wrap align="center">
+                        <span dir="auto">{title}</span>
+                        {(c.languages ?? []).includes('he') && <Tag>{t('also in Hebrew')}</Tag>}
+                      </Flex>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }} code>
+                        {c.path}
+                      </Typography.Text>
+                    </Flex>
+                  ),
+                },
               ]}
             />
             {preview.files.length > 0 && (

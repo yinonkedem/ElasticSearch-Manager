@@ -26,7 +26,9 @@ def test_the_copy_reads_like_an_import() -> None:
     assert library.runbooks and not library.skipped  # the sync tool copies only what the import takes
     for book in library.runbooks:
         assert book.topic and book.title and book.platform in runbooks.PLATFORMS
-    paths = {b.path for b in library.runbooks} | {f.path for f in library.files}
+    paths = {b.path for b in library.runbooks} | {p for b in library.runbooks for p in b.others}
+    paths |= {f.path for f in library.files}
+    assert all(book.translations.get("he") for book in library.runbooks)  # every runbook in Hebrew too
     assert set(runbook_library.entries()) == paths  # nothing else in the folder
     # every file belongs to the folder of a runbook
     folders = {b.path.rsplit("/", 1)[0] for b in library.runbooks}

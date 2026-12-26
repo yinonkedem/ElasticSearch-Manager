@@ -8,7 +8,7 @@ order: 110
 
 דף הפתיחה של צוות ה-DBA ושל הצופים: כרטיס לכל cluster בסביבה הזאת, שמתרענן כל 30 שניות ממה שהפורטל קרא לאחרונה.
 
-בכל כרטיס: מצב הבריאות (ירוק, צהוב, אדום), גרסת Elasticsearch, הרישיון ומתי הוא פג, nodes, indices, גודל, מסמכים, shards שלא הוקצו, כמה נכתב, ומתי ה-cluster נאסף לאחרונה. **דורש תשומת לב** מסמן cluster שאינו ירוק, שלא עונה, או שהרישיון שלו פג בקרוב.
+בכל כרטיס: מצב הבריאות (ירוק, צהוב, אדום), גרסת Elasticsearch, הרישיון ומתי הוא יפוג, nodes, indices, גודל, מסמכים, shards שלא הוקצו, כמה נכתב, ומתי ה-cluster נאסף לאחרונה. **דורש תשומת לב** מסמן cluster שאינו ירוק, שלא עונה, או שהרישיון שלו יפוג בקרוב.
 
 ## Cluster
 
@@ -25,7 +25,7 @@ order: 110
 | **Indices** | כל index: בריאות, מסמכים, גודל, shards, שלב במחזור החיים, חיפוש וכתיבה, ו**שימוש אחרון**: כמה זמן הסריקות לא ראו עליו חיפוש וכתיבה |
 | **Data streams** | כל data stream, ה-backing indices שלו וה-template שלו |
 | **Templates** | Index templates ו-component templates, ואילו index patterns הם יוצרים |
-| **מחזור חיים** | מדיניות ILM, ו-indices בשגיאת lifecycle |
+| **Lifecycle** | מדיניות ILM, ו-indices בשגיאת lifecycle |
 | **Snapshots** | Snapshot repositories וה-snapshots האחרונים שלהם, מדיניות SLM |
 | **אבטחה** | משתמשים, roles, role mappings ו-API keys (עם התפוגה שלהם) |
 | **הגדרות** | הגדרות cluster ששונות מברירת המחדל |

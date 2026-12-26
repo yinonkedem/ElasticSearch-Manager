@@ -9,8 +9,11 @@ A runbook is a Markdown file that starts with a header:
     order: 6                 # place in the list (optional)
     ---
 
-Markdown without a `topic` is not a runbook (READMEs stay in git). The files next to the runbooks (the folder
-of each runbook and its subfolders, without `archive/`) come too: scripts, templates and settings, as text.
+Markdown without a `topic` is not a runbook (READMEs stay in git). A runbook in another language sits next
+to it with the language before the extension: `01-deploy.he.md` is the Hebrew of `01-deploy.md`. It needs no
+header (its first heading is its title; a `topic:` line names the topic in that language), and the portal
+shows a choice of language on the runbook. The files next to the runbooks (the folder of each runbook and its
+subfolders, without `archive/`) come too: scripts, templates and settings, as text.
 
 The variables of the runbooks (`export HARBOR=harbor.example.local  # comment`, in their code blocks and in
 `env*.sh` files) become one form: the values filled in show in every command. Passwords are never kept.
@@ -34,6 +37,8 @@ MAX_RUNBOOK = 1024 * 1024
 MAX_FILE = 512 * 1024  # a script, template or settings file
 PLATFORMS = ("kubernetes", "vms", "any")
 KINDS = ("runbook", "explainer", "reference", "troubleshooting")
+LANGUAGES = ("he",)  # besides English, the language of the runbook itself
+TRANSLATION = re.compile(r"^(?P<base>.+)\.(?P<lang>he)\.(?P<ext>md|markdown)$", re.I)
 RESERVED = frozenset({"files", "variables", "import", "versions", "builtin"})
 SKIP_FOLDERS = frozenset({"archive", ".git", "node_modules", "__pycache__", "__MACOSX"})
 
@@ -151,6 +156,9 @@ class ParsedRunbook:
     order: int | None
     body: str
     sha256: str
+    # Other languages: {"he": {"title", "topic", "body"}} ("topic" only when the file names one).
+    translations: dict[str, dict[str, str]] = field(default_factory=dict)
+    others: list[str] = field(default_factory=list)  # the paths of its translations in the repository
 
 
 @dataclass
@@ -198,6 +206,19 @@ def read_runbook(path: str, data: bytes) -> ParsedRunbook | None:
     )
 
 
+def read_translation(path: str, data: bytes, fallback_title: str) -> dict[str, str]:
+    """A runbook's text in another language: its title, its body, and the topic when its header names one."""
+    text = decode_text(data).replace("\r\n", "\n")
+    header, rest = front_matter(text)
+    title, body = split_title(rest, header.get("title") or fallback_title)
+    if header.get("title"):
+        title = header["title"]
+    out = {"title": title[:200], "body": body}
+    if header.get("topic", "").strip():
+        out["topic"] = header["topic"].strip()[:80]
+    return out
+
+
 def file_type(path: str, content: str) -> tuple[str, str] | None:
     """(kind, language) of a file next to the runbooks, or None for one the portal does not show."""
     name = posixpath.basename(path).lower()
@@ -215,14 +236,38 @@ def file_type(path: str, content: str) -> tuple[str, str] | None:
 def read_library(entries: dict[str, bytes]) -> Library:
     """The runbooks of an unpacked repository, and the files in their folders."""
     library = Library()
+    translations: dict[
+        str, list[tuple[str, str]]
+    ] = {}  # the runbook's path -> (language, path) of its translations
     for path in sorted(p for p in entries if p.lower().endswith((".md", ".markdown"))):
         data = entries[path]
         if len(data) > MAX_RUNBOOK:
             library.skipped.append((path, t("larger than {size} KB", size=MAX_RUNBOOK // 1024)))
             continue
+        other = TRANSLATION.match(path)
+        if other:
+            translations.setdefault(f"{other['base']}.{other['ext']}", []).append(
+                (other["lang"].lower(), path)
+            )
+            continue
         runbook = read_runbook(path, data)
         if runbook:
             library.runbooks.append(runbook)
+    by_path = {r.path: r for r in library.runbooks}
+    for base, others in translations.items():
+        for language, path in others:
+            runbook = by_path.get(base)
+            if runbook is None:
+                library.skipped.append(
+                    (path, t("a translation of {runbook}, which is not a runbook", runbook=base))
+                )
+                continue
+            runbook.translations[language] = read_translation(path, entries[path], runbook.title)
+            runbook.others.append(path)
+    for runbook in library.runbooks:
+        if runbook.translations:  # a change in any language is a new version of the runbook
+            parts = [entries[runbook.path]] + [entries[p] for _, p in sorted(translations[runbook.path])]
+            runbook.sha256 = _sha(b"\0".join(parts))
     folders = {posixpath.dirname(r.path) for r in library.runbooks}
     for path in sorted(entries):
         if path.lower().endswith((".md", ".markdown")):

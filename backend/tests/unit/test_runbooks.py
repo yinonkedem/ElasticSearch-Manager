@@ -239,3 +239,36 @@ def test_short_names_are_unique() -> None:
     assert runbooks.unique_slugs(["rhel-vms/elk-airgap/01-deploy.md"], {"01-deploy"}) == {
         "rhel-vms/elk-airgap/01-deploy.md": "elk-airgap-01-deploy"
     }
+
+
+DEPLOY_HE = """---
+topic: פריסת cluster
+---
+
+# פריסת Elasticsearch על ECK
+
+ראו [את הסקריפט](scripts/push-images.sh).
+
+```bash
+export HARBOR=harbor.example.local          # כתובת Harbor
+```
+"""
+
+
+def test_a_runbook_in_hebrew_sits_next_to_it_and_is_the_same_runbook() -> None:
+    files = {"k8s/01-deploy.md": DEPLOY, "k8s/01-deploy.he.md": DEPLOY_HE, "k8s/09-lost.he.md": DEPLOY_HE}
+    lib = runbooks.read_library(runbooks.unpack(make_zip(files)))
+    assert [r.path for r in lib.runbooks] == ["k8s/01-deploy.md"]  # one runbook, not two
+    deploy = lib.runbooks[0]
+    assert deploy.title == "Deploy Elasticsearch on ECK" and deploy.topic == "Deploy a cluster"
+    hebrew = deploy.translations["he"]
+    assert (hebrew["title"], hebrew["topic"]) == ("פריסת Elasticsearch על ECK", "פריסת cluster")
+    assert hebrew["body"].lstrip().startswith("ראו") and not hebrew["body"].startswith("---")
+    assert [path for path, _ in lib.skipped] == ["k8s/09-lost.he.md"]  # a translation of nothing
+    # A change in the Hebrew alone is a new version of the runbook.
+    changed = runbooks.read_library(
+        runbooks.unpack(make_zip({**files, "k8s/01-deploy.he.md": DEPLOY_HE + "\nעוד שורה.\n"}))
+    )
+    assert changed.runbooks[0].sha256 != deploy.sha256
+    english_only = runbooks.read_library(runbooks.unpack(make_zip({"k8s/01-deploy.md": DEPLOY})))
+    assert english_only.runbooks[0].translations == {}
